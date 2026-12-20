@@ -245,7 +245,11 @@ static void audioTask(void *) {
   static HornState horn;
   static LocoBell  loco;
   static Scene     scene;
+  static Voice     voice;
   uint32_t locoManualLeft = 0;   // samples left of a manual locomotive-bell ring
+  uint32_t whistleIn = 0;        // samples until the "All aboard!" whistle follows the voice
+  float    fade = 1.0f;          // OFF: master fade-out, then everything is reset
+  bool     fading = false;
 
   for (;;) {
     const uint8_t vi = bellVoice < NUM_BELL_VOICES ? bellVoice : 0;
@@ -276,7 +280,8 @@ static void audioTask(void *) {
       hornKindReq = 0;
     }
     if (locoBellReq) { locoBellReq = false; locoManualLeft = 8 * AUDIO_SAMPLE_RATE; }
-    if (allAboardReq) { allAboardReq = false; hornStart(horn, 5, ALL_ABOARD); }
+    if (allAboardReq) { allAboardReq = false; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
+    if (silenceAll) { silenceAll = false; fading = true; }
 
     float peak = 0.0f;
     for (int i = 0; i < FRAMES; i++) {
@@ -352,6 +357,7 @@ static void audioTask(void *) {
       // Peak limiter: instant gain reduction to the ceiling, ~150 ms release. Prevents clipping,
       // which would push a bridge-tied 4 ohm load well past the speaker's rating.
       s *= gain;
+      if (whistleIn && --whistleIn == 0) hornStart(horn, 5, ALL_ABOARD);
       {  // train effects share the bell's volume control
         const float sc = sceneSample(scene, horn, rng);
         const float hp = scene.on ? scene.pitch : 1.0f, hg = scene.on ? scene.gain : 1.0f;
@@ -364,7 +370,18 @@ static void audioTask(void *) {
         // as the crossing bell (rendered with tools/bell-analysis/host_render.cpp).
         // While the train passes, the crossing bell is ducked up to ~6 dB under it.
         if (scene.on) s *= 1.0f - 0.5f * fminf(1.0f, scene.rumble);
-        s += (8.0f * h + 3.0f * lb + 5.0f * sc) * bellGain;
+        s += (8.0f * h + 3.0f * lb + 5.0f * sc + VOICE_GAIN * voiceSample(voice, rng)) * bellGain;
+      }
+      if (fading) {   // OFF pressed: fade everything out over ~30 ms, then silence every source
+        s *= fade;
+        fade -= 1.0f / (0.03f * AUDIO_SAMPLE_RATE);
+        if (fade <= 0.0f) {
+          fade = 1.0f; fading = false;
+          horn = HornState(); loco = LocoBell(); voice = Voice(); scene.on = false;
+          locoManualLeft = 0; whistleIn = 0;
+          for (int p = 0; p < 6; p++) env[p] = 0.0f;
+          clickEnv = 0.0f; bounceIn = 0; samplesToStrike = 0; contEnv = 0.0f; strikeRequest = false;
+        }
       }
       float as = fabsf(s) * limGain;
       if (as > OUTPUT_CEILING) limGain = OUTPUT_CEILING / fabsf(s);
@@ -562,9 +579,15 @@ static void startTrainScene(int type) {
   Serial.printf("[xing] train scene: %s\n", TRAINS[type].name);
 }
 
+static uint32_t nextDemoMs = 0;   // auto demo: when the next train comes (0 = re-arm)
+
+// OFF: the crossing clears and every sound stops (train, horns, whistles, bells, voice).
+// It also restarts the auto-demo wait, so a demo train doesn't arrive right after OFF.
 static void stopCrossing() {
   if (sceneActive) sceneCancel = true;
+  silenceAll = true;
   setMode(MODE_OFF, SRC_NONE);
+  nextDemoMs = 0;
 }
 
 static void updateButtons(uint32_t now) {
@@ -626,7 +649,6 @@ static void updateControl() {
   if (sceneDone) { sceneDone = false; if (source == SRC_TRAIN) setMode(MODE_OFF, SRC_NONE); }
 
   // Auto demo: while idle, a train comes by every demoMin minutes (+/- 25 %).
-  static uint32_t nextDemoMs = 0;
   static uint8_t  lastDemoMin = 0;
   if (cfg.demoMin != lastDemoMin || nextDemoMs == 0) {
     lastDemoMin = cfg.demoMin;
@@ -783,8 +805,7 @@ static void handleSet() {
 
   if (server.hasArg("mode")) {
     Mode m = (Mode)argClamp("mode", 0, 2, mode);
-    if (m == MODE_OFF && sceneActive) sceneCancel = true;
-    setMode(m, SRC_WEB);
+    if (m == MODE_OFF) stopCrossing(); else setMode(m, SRC_WEB);
   }
   if ((server.hasArg("pat") || presetApplied) && mode == MODE_FLASH) activeSinceMs = millis();  // restart sequence
   updateControl();

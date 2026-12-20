@@ -74,3 +74,11 @@ Common to all six trains:
 | Europe | two-tone horn 660 / 370 Hz, the nominal pair in EN 15153-2 (per Zollner's Makrofon documentation; an ISVR paper measured a 368 Hz low tone) | 120 km/h; horn rhythm; 400 Hz motor hum |
 | Trolley | | 15 mph; gong tone and "clang-clang" timing; squeal pitch (2.6 kHz) |
 | All aboard! | Acme Thunderer 660 blow tone 3.6 kHz (retailer listing) | pea warble rate (28 Hz) and the tweet rhythm |
+## Spoken "All aboard!" (src/train_fx.h)
+A formant synthesiser: a glottal pulse train (noise for the "b" and "d" bursts) through three
+resonators. Vowel formants are the adult-male averages from Peterson & Barney (1952), "Control
+methods used in a study of the vowels", JASA 24: "aw" 570 / 840 / 2410 Hz, "uh" 520 / 1190 /
+2390 Hz. /r/ uses its characteristic F3 dip (about 1600 Hz) and /l/ a low F2 near 1000 Hz.
+Re-measured from a PC render of the firmware code: "aaall" peaks at 559 / 882 / 2390 Hz,
+"-boooo" at 581 / 796 / 2347 Hz, "r" F3 at 1701 Hz. Segment lengths, pitch contour and
+bandwidths are choices. Code only: about 2 KB of flash, no stored audio.

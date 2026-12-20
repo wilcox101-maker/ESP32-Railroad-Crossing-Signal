@@ -348,3 +348,79 @@ static float sceneSample(Scene &S, HornState &H, uint32_t &rng) {
   }
   return s;
 }
+
+// ---------------------------------------------------------------------------
+// Spoken "All aboard!" — a small formant (source-filter) speech synthesiser, so no recording
+// is stored: a glottal pulse train (or noise for the stop bursts) through three resonators at
+// the vowel formants. Vowel formants are the adult-male averages of Peterson & Barney (1952):
+// "aw" F1 570 / F2 840 / F3 2410 Hz, "uh" 520 / 1190 / 2390 Hz. /l/ and /r/ use the textbook
+// cues: /l/ low F1 and F2 near 1000 Hz; /r/ a deep F3 dip to about 1600 Hz. A conductor's shout:
+// pitch rises on "-BOARD" and falls at the end. Each segment glides from the previous one.
+// ---------------------------------------------------------------------------
+struct Phone { uint16_t ms; uint16_t f1, f2, f3; uint8_t voice, noise; uint16_t f0; };  // levels 0-100
+static const Phone ALL_ABOARD_SPEECH[] = {
+  { 60, 570,  840, 2410,  40, 0, 150},   // "aa" onset
+  {330, 570,  840, 2410, 100, 0, 165},   // "aaall"
+  { 90, 360, 1000, 2400,  60, 0, 160},   // l
+  { 80, 520, 1190, 2390,  80, 0, 150},   // "a-"
+  { 70, 250,  800, 2300,   6, 0, 150},   // b closure (voice bar)
+  { 12, 600,  900, 2400,  60, 35, 175},  // b release
+  {420, 570,  840, 2410, 100, 0, 195},   // "-boooo"
+  {130, 470, 1100, 1600,  85, 0, 150},   // r
+  { 55, 300, 1600, 2600,   4, 0, 120},   // d closure
+  { 25, 400, 1700, 2700,   0, 45, 120},  // d burst
+  {  0, 0, 0, 0, 0, 0, 0},
+};
+static volatile bool voiceReq = false;
+#define VOICE_GAIN 10.0f   // set so the voice is about as loud as the whistle after it
+
+struct Resonator { float a = 0, b = 0, c = 0, y1 = 0, y2 = 0; };
+static inline void resSet(Resonator &R, float f, float bw) {
+  const float T = 1.0f / AUDIO_SAMPLE_RATE;
+  R.c = -expf(-2.0f * 3.14159265f * bw * T);
+  R.b = 2.0f * expf(-3.14159265f * bw * T) * cosf(2.0f * 3.14159265f * f * T);
+  R.a = 1.0f - R.b - R.c;
+}
+static inline float resRun(Resonator &R, float x) {
+  float y = R.a * x + R.b * R.y1 + R.c * R.y2; R.y2 = R.y1; R.y1 = y; return y;
+}
+
+struct Voice {
+  bool on = false;
+  int seg = 0; uint32_t pos = 0, len = 0, n = 0;
+  float glot = 0, g1 = 0, g2 = 0, amp = 0, nAmp = 0;
+  Resonator r1, r2, r3;
+};
+
+static float voiceSample(Voice &V, uint32_t &rng) {
+  if (voiceReq) { voiceReq = false; V = Voice(); V.on = true; V.len = ALL_ABOARD_SPEECH[0].ms * (AUDIO_SAMPLE_RATE / 1000); }
+  if (!V.on) return 0.0f;
+  const Phone &P = ALL_ABOARD_SPEECH[V.seg];
+  const Phone &Q = ALL_ABOARD_SPEECH[V.seg > 0 ? V.seg - 1 : 0];
+  // glide from the previous segment over the first 40 % of this one
+  float k = fminf(1.0f, (float)V.pos / (0.4f * V.len + 1));
+  auto mix = [k](float a, float b) { return a + (b - a) * k; };
+  if ((V.n & 31) == 0) {   // update filters every 32 samples (~1.5 ms)
+    resSet(V.r1, mix(Q.f1, P.f1), 80); resSet(V.r2, mix(Q.f2, P.f2), 100); resSet(V.r3, mix(Q.f3, P.f3), 140);
+  }
+  V.amp += (P.voice / 100.0f - V.amp) * 0.004f;
+  V.nAmp += (P.noise / 100.0f - V.nAmp) * 0.05f;
+  // Glottal source: one pulse per period, smoothed by two one-pole low-passes (-12 dB/oct)
+  const float f0 = mix(Q.f0, P.f0) * (1.0f + 0.01f * (rand01(rng) - 0.5f));
+  V.glot += f0 / AUDIO_SAMPLE_RATE;
+  float pulse = 0.0f;
+  if (V.glot >= 1.0f) { V.glot -= 1.0f; pulse = 1.0f; }
+  V.g1 += (pulse * 60.0f - V.g1) * 0.25f; V.g2 += (V.g1 - V.g2) * 0.25f;
+  float src = V.g2 * V.amp + noise1(rng) * V.nAmp * 0.6f + noise1(rng) * 0.02f * V.amp;   // + breath
+  float s = resRun(V.r1, src) + 0.6f * resRun(V.r2, src) + 0.3f * resRun(V.r3, src);
+  V.n++;
+  if (++V.pos >= V.len) {
+    V.seg++; V.pos = 0;
+    if (ALL_ABOARD_SPEECH[V.seg].ms == 0) { V.on = false; return 0.0f; }
+    V.len = ALL_ABOARD_SPEECH[V.seg].ms * (AUDIO_SAMPLE_RATE / 1000);
+  }
+  return s * 0.12f;
+}
+
+// OFF: stop every sound (fades out over ~30 ms in the audio task)
+static volatile bool silenceAll = false;

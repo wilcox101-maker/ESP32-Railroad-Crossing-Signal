@@ -69,7 +69,7 @@ recording of them was found.
 ### Trains (the page a child uses)
 The top of the web page is made for a young child: big **ON / OFF**, a banner that says what
 is happening ("The steam train is coming!", "Wave at the caboose!"), a **Pick a train!** grid
-and **Make a sound!** buttons. Everything else is under **Grown-up settings**.
+a **Pick a crossing!** grid (country flags; a tap switches the crossing's lights and bell to that country and turns it on) and **Make a sound!** buttons. Everything else is under **Grown-up settings**.
 
 **Pick a train!** Each plays a whole "train comes by" scene: the crossing comes on, the train
 approaches with its horn or bell rising in pitch and volume (Doppler), passes over the rail
@@ -84,8 +84,12 @@ joint with wheel clicks and rumble, and leaves; then the crossing clears.
 | Europe | 120 km/h | two-tone horn (high/low), electric motor hum |
 | Trolley | 15 mph | "clang-clang" gong, wheels squealing on the curve |
 
-**Make a sound!** Horn, whistle, engine bell, crossing bell, and the conductor's
-"All aboard!" whistle.
+**Make a sound!** Horn, whistle, engine bell, crossing bell, and **All aboard!**: a spoken
+"All aboard!" (a small formant speech synthesiser, no recording stored) followed by the
+conductor's whistle.
+
+**OFF stops everything**: the crossing, any train, horns, whistles, bells and the voice fade
+out within 30 ms, and the auto-demo wait starts over.
 
 **No phone needed:** hold Button1 for 3 s and a train comes by; each hold plays the next type.
 The **auto demo** (grown-up settings) sends a random train every ~2-60 minutes while idle.

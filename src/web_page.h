@@ -67,6 +67,10 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 .sounds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .snd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;font-weight:700;background:#3a332c}
 .snd span{font-size:2rem}.snd.wide{grid-column:span 2;background:#7a5a12}
+.xtiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.xtile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;font-size:.85rem;font-weight:700;background:#3a332c;border:2px solid #4f463c}
+.xtile span{font-size:2rem;line-height:1}
+.xtile.sel{border-color:var(--sign);background:#4a3f1c}
 details.grown{margin-top:6px}
 details.grown>summary{cursor:pointer;padding:12px 14px;margin-bottom:14px;border-radius:10px;background:var(--card);
  border:1px solid #352e27;color:var(--mut);font-weight:700;list-style:none}
@@ -102,6 +106,11 @@ details.grown>summary::-webkit-details-marker{display:none}
   <button class="tile" onclick="train(4)"><span>&#128648;</span>Europe</button>
   <button class="tile" onclick="train(5)"><span>&#128651;</span>Trolley</button>
  </div>
+</div>
+
+<div class="card">
+ <b>Pick a crossing!</b>
+ <div class="xtiles" id="xtiles"></div>
 </div>
 
 <div class="card">
@@ -219,7 +228,14 @@ const TRAIN_EMOJI=['\u{1F683}','\u{1F682}','\u{1F686}','\u{1F684}','\u{1F688}','
 function post(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b||''}).then(r=>r.json()).then(s=>{t0=performance.now();apply(s);}).catch(()=>{});}
 function setv(o){post('/api/set',new URLSearchParams(o).toString());}
 function train(i){post('/api/scene','type='+i);}
-function stopAll(){if(S&&S.train)post('/api/scene','stop=1');else setv({mode:0});}
+// Crossing picker: preset index -> flag/picture and a short name a child can read
+const XINGS=[[1,'\u{1F1FA}\u{1F1F8}','USA bell'],[2,'\u{1F1FA}\u{1F1F8}','USA beep'],[3,'\u{1F1EF}\u{1F1F5}','Japan'],
+ [4,'\u{1F1E6}\u{1F1FA}','Australia'],[5,'\u{1F1EB}\u{1F1F7}','France'],[6,'\u{1F1E9}\u{1F1EA}','Germany'],
+ [7,'\u{1F1E9}\u{1F1EA}','Germany 2'],[8,'\u{1F1F5}\u{1F1F1}','Poland'],[9,'\u{1F1EC}\u{1F1E7}','UK'],
+ [10,'\u{1F1F7}\u{1F1FA}','Russia'],[11,'\u{1F570}\u{FE0F}','Old wig-wag']];
+XINGS.forEach(([p,e,n])=>{const b=document.createElement('button');b.className='xtile';b.dataset.p=p;
+ b.innerHTML=`<span>${e}</span>${n}`;b.onclick=()=>setv({preset:p,mode:1});$('xtiles').appendChild(b);});
+function stopAll(){post('/api/scene','stop=1');}
 function horn(k){post('/api/horn','type='+k+'&call='+$('hcall').value);}
 for(const id of ['fpm','bri','vol','brate','tune']){
  $(id).addEventListener('input',e=>$(id+'_v').textContent=e.target.value);
@@ -248,6 +264,7 @@ function apply(s){
   if($(id)!==ed||first)$(id).value=s[id];
   if($(id+'_v'))$(id+'_v').textContent=s[id];}
  for(const id of ['style','pat','btype','idle','preset','demo']) if($(id)!==ed)$(id).value=s[id];
+ document.querySelectorAll('.xtile').forEach(b=>b.classList.toggle('sel',+b.dataset.p===s.preset));
  $('banner').textContent=banner(s);$('banner').className='banner'+(s.mode?' live':'');
  $('sync').checked=!!s.sync;
  if($('vol2')!==ed)$('vol2').value=s.vol; $('vol2_v').textContent=s.vol;

@@ -79,9 +79,13 @@ int main(int argc, char **argv) {
     printf("%s: %s, %.1f s, train %.0f m, %d axles\n", name + 1, TRAINS[t].name,
            x.size() / (float)AUDIO_SAMPLE_RATE, sceneLengthM, sceneAxleCount);
   }
-  HornState h; uint32_t rng = 1; std::vector<float> x;
-  hornStart(h, 5, ALL_ABOARD);
-  for (int i = 0; i < 2 * AUDIO_SAMPLE_RATE; i++) x.push_back(hornSample(h, rng, 1.0f));
+  // "All aboard!": the spoken phrase, then the conductor's whistle (as in main.cpp)
+  HornState h; Voice v; uint32_t rng = 1; std::vector<float> x;
+  voiceReq = true;
+  for (int i = 0; i < 3 * AUDIO_SAMPLE_RATE; i++) {
+    if (i == (int)(1.35f * AUDIO_SAMPLE_RATE)) hornStart(h, 5, ALL_ABOARD);
+    x.push_back(VOICE_GAIN * voiceSample(v, rng) + 8.0f * hornSample(h, rng, 1.0f));
+  }
   writeWav(dir + "/all_aboard.wav", x);
   printf("all_aboard.wav\n");
   return 0;
