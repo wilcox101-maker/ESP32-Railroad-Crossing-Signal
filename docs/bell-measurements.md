@@ -82,3 +82,9 @@ methods used in a study of the vowels", JASA 24: "aw" 570 / 840 / 2410 Hz, "uh" 
 Re-measured from a PC render of the firmware code: "aaall" peaks at 559 / 882 / 2390 Hz,
 "-boooo" at 581 / 796 / 2347 Hz, "r" F3 at 1701 Hz. Segment lengths, pitch contour and
 bandwidths are choices. Code only: about 2 KB of flash, no stored audio.
+
+Voice v2 (warmer, after the first version sounded thin and metallic on the speaker): a Klatt-style
+cascade of five resonators (F4 3300 Hz, F5 3750 Hz and bandwidths 90/110/170/250/200 Hz, after
+Klatt 1980), a Rosenberg-style glottal pulse (open quotient 0.6) instead of an impulse, breath
+noise, jitter, shimmer, 4.5 Hz vibrato and a second source 0.6 % flat. On the PC render, energy
+above 2.5 kHz fell from -25 to -37 dB re the total, with the vowel formants still in place.

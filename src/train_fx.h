@@ -385,42 +385,67 @@ static inline float resRun(Resonator &R, float x) {
   float y = R.a * x + R.b * R.y1 + R.c * R.y2; R.y2 = R.y1; R.y1 = y; return y;
 }
 
+// Voice v2 ("warmer"): a Klatt-style CASCADE of five resonators (F1-F3 from the table, plus
+// fixed F4 3300 Hz / F5 3750 Hz, Klatt 1980 defaults) so the formant levels fall out naturally,
+// wider bandwidths (90/110/170/250/200 Hz) so the formants ring less, and a smooth
+// Rosenberg-style glottal pulse (open quotient 0.6) differentiated for lip radiation instead of
+// a raw impulse. Breathy aspiration follows the glottal opening; small jitter, shimmer and
+// vibrato, plus a second source 0.6 % flat, make it less buzzy. A 7 kHz low-pass removes fizz.
 struct Voice {
   bool on = false;
   int seg = 0; uint32_t pos = 0, len = 0, n = 0;
-  float glot = 0, g1 = 0, g2 = 0, amp = 0, nAmp = 0;
-  Resonator r1, r2, r3;
+  float ph1 = 0, ph2 = 0, prevFlow = 0, prevOut = 0, tilt = 0, lp = 0, amp = 0, nAmp = 0, shim = 1.0f;
+  uint32_t vib = 0;
+  Resonator r1, r2, r3, r4, r5;
 };
 
+static inline float rosenberg(float p) {        // glottal flow, 0..1, open quotient 0.6
+  const float OQ = 0.6f;
+  if (p >= OQ) return 0.0f;
+  float x = p / OQ;
+  return 6.75f * (x * x - x * x * x);           // peak 1 at x = 2/3
+}
+
 static float voiceSample(Voice &V, uint32_t &rng) {
-  if (voiceReq) { voiceReq = false; V = Voice(); V.on = true; V.len = ALL_ABOARD_SPEECH[0].ms * (AUDIO_SAMPLE_RATE / 1000); }
+  if (voiceReq) {
+    voiceReq = false; V = Voice(); V.on = true;
+    V.len = ALL_ABOARD_SPEECH[0].ms * (AUDIO_SAMPLE_RATE / 1000);
+    resSet(V.r4, 3300, 250); resSet(V.r5, 3750, 200);
+  }
   if (!V.on) return 0.0f;
   const Phone &P = ALL_ABOARD_SPEECH[V.seg];
   const Phone &Q = ALL_ABOARD_SPEECH[V.seg > 0 ? V.seg - 1 : 0];
-  // glide from the previous segment over the first 40 % of this one
-  float k = fminf(1.0f, (float)V.pos / (0.4f * V.len + 1));
+  float k = fminf(1.0f, (float)V.pos / (0.4f * V.len + 1));   // glide over 40 % of the segment
   auto mix = [k](float a, float b) { return a + (b - a) * k; };
-  if ((V.n & 31) == 0) {   // update filters every 32 samples (~1.5 ms)
-    resSet(V.r1, mix(Q.f1, P.f1), 80); resSet(V.r2, mix(Q.f2, P.f2), 100); resSet(V.r3, mix(Q.f3, P.f3), 140);
+  if ((V.n & 31) == 0) {
+    resSet(V.r1, mix(Q.f1, P.f1), 90); resSet(V.r2, mix(Q.f2, P.f2), 110); resSet(V.r3, mix(Q.f3, P.f3), 170);
   }
   V.amp += (P.voice / 100.0f - V.amp) * 0.004f;
   V.nAmp += (P.noise / 100.0f - V.nAmp) * 0.05f;
-  // Glottal source: one pulse per period, smoothed by two one-pole low-passes (-12 dB/oct)
-  const float f0 = mix(Q.f0, P.f0) * (1.0f + 0.01f * (rand01(rng) - 0.5f));
-  V.glot += f0 / AUDIO_SAMPLE_RATE;
-  float pulse = 0.0f;
-  if (V.glot >= 1.0f) { V.glot -= 1.0f; pulse = 1.0f; }
-  V.g1 += (pulse * 60.0f - V.g1) * 0.25f; V.g2 += (V.g1 - V.g2) * 0.25f;
-  float src = V.g2 * V.amp + noise1(rng) * V.nAmp * 0.6f + noise1(rng) * 0.02f * V.amp;   // + breath
-  float s = resRun(V.r1, src) + 0.6f * resRun(V.r2, src) + 0.3f * resRun(V.r3, src);
+
+  V.vib += (uint32_t)(4.5f * 4294967296.0f / AUDIO_SAMPLE_RATE);
+  const float f0 = mix(Q.f0, P.f0) * (1.0f + 0.008f * sineLut[V.vib >> (32 - SINE_BITS)]);
+  V.ph1 += f0 * (1.0f + 0.006f * (rand01(rng) - 0.5f)) / AUDIO_SAMPLE_RATE;      // jitter
+  if (V.ph1 >= 1.0f) { V.ph1 -= 1.0f; V.shim = 0.97f + 0.06f * rand01(rng); }  // shimmer
+  V.ph2 += f0 * 0.994f / AUDIO_SAMPLE_RATE;
+  if (V.ph2 >= 1.0f) V.ph2 -= 1.0f;
+  const float flow = (rosenberg(V.ph1) * V.shim + 0.45f * rosenberg(V.ph2)) * V.amp;
+  float src = (flow - V.prevFlow) * 40.0f;        // lip radiation: differentiate the flow
+  V.prevFlow = flow;
+  V.tilt += (src - V.tilt) * 1.0f;                // gentle spectral tilt
+  src = V.tilt + noise1(rng) * (0.06f * flow + 0.6f * V.nAmp);   // breath + stop bursts
+
+  float s = resRun(V.r5, resRun(V.r4, resRun(V.r3, resRun(V.r2, resRun(V.r1, src)))));
+  const float pre = s + 2.5f * (s - V.prevOut);   // gentle high shelf: restores F3 clarity
+  V.prevOut = s;
+  V.lp += (pre - V.lp) * 0.9f;                    // ~7 kHz low-pass
   V.n++;
   if (++V.pos >= V.len) {
     V.seg++; V.pos = 0;
     if (ALL_ABOARD_SPEECH[V.seg].ms == 0) { V.on = false; return 0.0f; }
     V.len = ALL_ABOARD_SPEECH[V.seg].ms * (AUDIO_SAMPLE_RATE / 1000);
   }
-  return s * 0.12f;
+  return V.lp * 0.18f;
 }
-
 // OFF: stop every sound (fades out over ~30 ms in the audio task)
 static volatile bool silenceAll = false;
