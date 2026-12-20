@@ -14,14 +14,14 @@ const presetBlock = mainSrc.split('static const Preset PRESETS[] = {')[1].split(
 const presets = [...presetBlock.matchAll(/^\s*\{"([^"]+)"/gm)].map(m => m[1]);
 
 const base = { mode: 0, src: 'none', elapsed_ms: 0, ringing: false, fpm: 45, bri: 180, style: 1, pat: 0,
-  col: '#FF0A00', bell: 1, btype: 0, vol: 60, brate: 120, tune: 100, bstop: 0, auto: 0, tclr: 5, amber: 3,
+  col: '#FF0A00', bell: 1, btype: 0, vol: 60, brate: 150, tune: 100, bstop: 0, auto: 0, tclr: 5, amber: 3,
   led_ma: 24, plim: false, idle: 0, sync: 0, preset: 1, ap: 'Crossing-DE8C', apip: '192.168.4.1', staip: '' };
 const scenes = [
   ['ui-1_idle_full', 1700, {}],
   ['ui-2_active_alternating', 520, { mode: 1, src: 'button', elapsed_ms: 200, ringing: true, led_ma: 192 }],
   ['ui-3_wigwag_sweep', 520, { mode: 1, src: 'button', pat: 4, preset: 0, elapsed_ms: 400, ringing: true, led_ma: 96 }],
-  ['ui-4_uk_amber', 520, { mode: 1, src: 'button', pat: 5, preset: 3, col: '#FF0000', fpm: 50, style: 0, btype: 4, brate: 200, elapsed_ms: 1000, ringing: true, led_ma: 420 }],
-  ['ui-5_presets_belgium_idle_white', 720, { preset: 7, col: '#FF0000', fpm: 50, style: 0, idle: 1, btype: 7, brate: 280, bstop: 10, led_ma: 60 }],
+  ['ui-4_uk_amber', 520, { mode: 1, src: 'button', pat: 5, preset: 9, col: '#FF0000', fpm: 50, style: 0, btype: 4, brate: 200, elapsed_ms: 1000, ringing: true, led_ma: 420 }],
+  ['ui-5_presets_russia_idle_white', 720, { preset: 10, col: '#FF0000', fpm: 45, style: 1, idle: 1, btype: 5, brate: 840, led_ma: 60 }],
 ];
 fs.mkdirSync(out, { recursive: true });
 for (const [name, h, over] of scenes) {

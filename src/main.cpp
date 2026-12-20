@@ -76,29 +76,18 @@ struct Preset {
 };
 static const Preset PRESETS[] = {
   // name                                   pat col      fpm st idle bt rate sync bstop amb bell
+  // Top 10, ordered by how many level crossings each system has (see README for sources).
   {"Custom",                                 0, 0xFF0A00, 45, 1, 0,  0, 120, false, 0, 3, true},
-  {"USA / Canada - classic gong",            0, 0xFF0A00, 45, 1, 0,  0, 120, false, 0, 3, true},
+  {"USA / Canada - classic gong",            0, 0xFF0A00, 45, 1, 0,  0, 150, false, 0, 3, true},
   {"USA / Canada - modern LED + e-bell",     0, 0xFF0000, 45, 0, 0,  1, 160, false, 0, 3, true},
-  {"UK - amber, then flashing red + yodel",  5, 0xFF0000, 50, 0, 0,  4, 200, false, 0, 3, true},
+  {"Japan - alternating + kan-kan",          0, 0xFF0000, 50, 0, 0,  6, 125, false, 0, 3, true},
+  {"Australia - alternating + bell",         0, 0xFF0A00, 50, 1, 0,  1, 140, false, 0, 3, true},
+  {"France - single flashing red",           2, 0xFF0000, 60, 0, 0,  7, 168, false, 0, 3, true},
   {"Germany - red Blinklicht + Wecker",      2, 0xFF0000, 60, 1, 0, 10,  60, true,  0, 3, true},
   {"Germany - amber/red Lichtzeichen",       6, 0xFF0000, 60, 0, 0, 10,  50, false, 0, 3, true},
-  {"France - single flashing red",           2, 0xFF0000, 60, 0, 0,  7, 240, false, 0, 3, true},
-  {"Belgium - red + white 'safe' light",     0, 0xFF0000, 50, 0, 1,  7, 280, false,10, 3, true},
-  {"Netherlands - alternating red",          0, 0xFF0000, 50, 0, 0,  7, 300, false, 0, 3, true},
-  {"Sweden / Norway - red + white",          0, 0xFF0000, 50, 0, 1,  0, 200, false,10, 3, true},
-  {"Finland - red + white",                  0, 0xFF0000, 50, 0, 1,  7, 260, false,10, 3, true},
-  {"Denmark - single flashing red",          2, 0xFF0000, 50, 0, 0,  7, 260, false, 0, 3, true},
-  {"Russia / CIS - red + moon-white",        0, 0xFF0000, 45, 1, 1,  5, 840, false, 0, 3, true},
   {"Poland - alternating + alarm tone",      0, 0xFF0000, 50, 0, 0,  8, 240, false, 0, 3, true},
-  {"Czech / Slovakia - red + white",         0, 0xFF0000, 50, 0, 1,  8, 200, false, 0, 3, true},
-  {"Hungary - red + white, silent",          0, 0xFF0000, 50, 0, 1,  0, 120, false, 0, 3, false},
-  {"Japan - alternating + kan-kan",          0, 0xFF0000, 50, 0, 0,  6, 150, false, 0, 3, true},
-  {"China - red + steady white",             0, 0xFF0000, 50, 0, 2,  8, 240, false, 0, 3, true},
-  {"Australia - alternating + bell",         0, 0xFF0A00, 50, 1, 0,  1, 140, false, 0, 3, true},
-  {"New Zealand - 50/min + bell",            0, 0xFF0000, 50, 0, 0,  0, 130, false, 0, 3, true},
-  {"Thailand - slow flash + bell",           0, 0xFF0A00, 35, 1, 0,  0, 110, false, 0, 3, true},
-  {"Indonesia - alternating + siren",        0, 0xFF0000, 50, 0, 0,  9,  30, false, 0, 3, true},
-  {"Turkey - alternating + alarm",           0, 0xFF0000, 50, 0, 0,  8, 200, false, 0, 3, true},
+  {"UK - amber, then flashing red + yodel",  5, 0xFF0000, 50, 0, 0,  4, 200, false, 0, 3, true},
+  {"Russia / CIS - red + moon-white",        0, 0xFF0000, 45, 1, 1,  5, 840, false, 0, 3, true},
 };
 static const int NUM_PRESETS = sizeof(PRESETS) / sizeof(PRESETS[0]);
 
@@ -222,6 +211,71 @@ static inline void ampEnable(bool on) {
 static inline uint32_t lcg(uint32_t &s) { s = s * 1664525u + 1013904223u; return s; }
 static inline float rand01(uint32_t &s) { return ((lcg(s) >> 8) & 0xFFFF) / 65535.0f; }
 
+// ---------------------------------------------------------------------------
+// Train horn / steam whistle, sounded in the US grade-crossing pattern: long, long, short,
+// long (49 CFR 222.21(a)). Chord notes from train-horn.com: Nathan K5LA diesel horn
+// D#4 F#4 G#4 B4 D#5 (311/370/415/494/622 Hz, per TrainWeb's bell list), and a three-chime
+// steam whistle at about 335/420/545 Hz. Synthesised, so it costs no flash for samples.
+// ---------------------------------------------------------------------------
+static volatile uint8_t hornRequest = 0;   // 1 = diesel horn, 2 = steam whistle (set by web)
+static volatile bool    hornActive = false;
+
+struct HornSpec { float hz[5]; uint8_t notes; uint8_t harmonics; float tilt; float breath; };
+static const HornSpec HORNS[2] = {
+  {{311.1f, 370.0f, 415.3f, 493.9f, 622.3f}, 5, 7, 1.1f, 0.00f},  // reed horn: bright, buzzy
+  {{335.0f, 420.0f, 545.0f, 0, 0},           3, 3, 2.2f, 0.06f},  // whistle: near-sine + breath
+};
+// Pattern in milliseconds: on, off, on, off, ... (0 ends it)
+static const uint16_t HORN_PATTERN[] = {2000, 500, 2000, 500, 900, 500, 2600, 0};
+
+struct HornState {
+  uint8_t  kind = 0;        // 0 idle, else 1 + index into HORNS
+  uint8_t  step = 0;
+  uint32_t left = 0;        // samples left in this step
+  float    env = 0.0f;
+  float    bend = 1.0f;     // whistle pitch rise at each blast onset
+  uint32_t ph[5][7] = {};
+  uint32_t vib = 0;
+  float    hAmp[7] = {};    // harmonic levels for the current kind (no powf per sample)
+};
+
+static float hornSample(HornState &H, uint32_t &rng) {
+  if (hornRequest) {
+    H.kind = hornRequest; hornRequest = 0;
+    for (int k = 0; k < 7; k++) H.hAmp[k] = 1.0f / powf((float)(k + 1), HORNS[H.kind - 1].tilt);
+    H.step = 0; H.left = HORN_PATTERN[0] * (AUDIO_SAMPLE_RATE / 1000); H.bend = 0.96f;
+  }
+  if (!H.kind) return 0.0f;
+  const HornSpec &S = HORNS[H.kind - 1];
+  const bool on = (H.step % 2) == 0;
+  // ~60 ms attack, ~120 ms release (air valve opening and closing)
+  H.env += ((on ? 1.0f : 0.0f) - H.env) * (on ? 0.0008f : 0.0004f);
+  if (on) H.bend += (1.0f - H.bend) * 0.0006f;
+  if (H.left && --H.left == 0) {
+    H.step++;
+    if (HORN_PATTERN[H.step] == 0) { H.kind = 0; hornActive = false; return 0.0f; }
+    H.left = HORN_PATTERN[H.step] * (AUDIO_SAMPLE_RATE / 1000);
+    if ((H.step % 2) == 0) H.bend = 0.96f;
+  }
+  hornActive = true;
+  if (H.env < 1e-4f) return 0.0f;
+  H.vib += (uint32_t)(5.5f * 4294967296.0f / AUDIO_SAMPLE_RATE);
+  const float wob = 1.0f + 0.002f * sineLut[H.vib >> (32 - SINE_BITS)];
+  float s = 0.0f;
+  for (int n = 0; n < S.notes; n++) {
+    float f0 = S.hz[n] * H.bend * wob;
+    for (int k = 1; k <= S.harmonics; k++) {
+      float hz = f0 * k;
+      if (hz > 0.45f * AUDIO_SAMPLE_RATE) break;
+      s += H.hAmp[k - 1] * sineLut[H.ph[n][k - 1] >> (32 - SINE_BITS)];
+      H.ph[n][k - 1] += (uint32_t)(hz * (4294967296.0f / AUDIO_SAMPLE_RATE));
+    }
+  }
+  s /= S.notes;
+  if (S.breath > 0) s += S.breath * (((int32_t)(lcg(rng) >> 16) - 32768) / 32768.0f);
+  return s * H.env;
+}
+
 static void audioTask(void *) {
   const int FRAMES = 256;
   static int16_t buf[FRAMES * 2];
@@ -242,6 +296,7 @@ static void audioTask(void *) {
   float limGain = 1.0f;
   const float limRelease = 1.0f - expf(-1.0f / (0.150f * AUDIO_SAMPLE_RATE));
   const uint32_t ampOffAfter = AUDIO_SAMPLE_RATE / 2;
+  static HornState horn;      // static: keeps ~200 bytes off this task's stack
 
   for (;;) {
     const uint8_t vi = bellVoice < NUM_BELL_VOICES ? bellVoice : 0;
@@ -259,8 +314,12 @@ static void audioTask(void *) {
     const float kPhase = 4294967296.0f / AUDIO_SAMPLE_RATE;
     const uint32_t lfoInc = (uint32_t)(4294967296.0 / (interval ? interval : 1));
     uint32_t inc[6];
-    for (int p = 0; p < V.n; p++)
-      inc[p] = (uint32_t)((double)base * V.p[p].ratio * 4294967296.0 / AUDIO_SAMPLE_RATE);
+    float pAmp[6];  // partial levels, muted above ~0.45 fs so high tune settings cannot alias
+    for (int p = 0; p < V.n; p++) {
+      float hz = base * V.p[p].ratio;
+      inc[p] = (uint32_t)((double)hz * 4294967296.0 / AUDIO_SAMPLE_RATE);
+      pAmp[p] = hz < 0.45f * AUDIO_SAMPLE_RATE ? V.p[p].amp : 0.0f;
+    }
 
     float peak = 0.0f;
     for (int i = 0; i < FRAMES; i++) {
@@ -285,7 +344,7 @@ static void audioTask(void *) {
         }
         for (int p = 0; p < V.n; p++) {
           uint32_t pinc = (uint32_t)(f * V.p[p].ratio * kPhase);  // float: no soft-double per sample
-          s += V.p[p].amp * sineLut[phase[p] >> (32 - SINE_BITS)];
+          s += pAmp[p] * sineLut[phase[p] >> (32 - SINE_BITS)];
           phase[p] += pinc;
         }
         s *= contEnv * gate;
@@ -308,7 +367,7 @@ static void audioTask(void *) {
         if (strike) {
           float vary = strikeLevel * (0.9f + 0.2f * rand01(rng));  // ±10 % hammer variation
           for (int p = 0; p < V.n; p++) {
-            float a = V.p[p].amp * vary;
+            float a = pAmp[p] * vary;
             env[p] = strikeLevel < 1.0f ? env[p] + a : a;  // a bounce adds to the ring
           }
           clickEnv = V.clickAmp * vary;
@@ -336,6 +395,7 @@ static void audioTask(void *) {
       // Peak limiter: instant gain reduction to the ceiling, ~150 ms release. Prevents clipping,
       // which would push a bridge-tied 4 ohm load well past the speaker's rating.
       s *= gain;
+      s += hornSample(horn, rng) * bellGain * 0.7f;  // same volume control as the bell
       float as = fabsf(s) * limGain;
       if (as > OUTPUT_CEILING) limGain = OUTPUT_CEILING / fabsf(s);
       s *= limGain;
@@ -722,6 +782,11 @@ static void setupWeb() {
   server.on("/api/set", HTTP_POST, handleSet);
   server.on("/api/set", HTTP_GET, handleSet);  // convenient for curl / automation
   server.on("/api/strike", HTTP_POST, [] { strikeRequest = true; sendState(); });
+  // Train horn (type=0, diesel) or steam whistle (type=1), one crossing pattern.
+  server.on("/api/horn", HTTP_POST, [] {
+    hornRequest = (uint8_t)(argClamp("type", 0, 1, 0) + 1);
+    sendState();
+  });
   server.onNotFound([] { server.send(404, "text/plain", "not found"); });
   server.begin();
 }

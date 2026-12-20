@@ -49,6 +49,10 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
   <button class="small" onclick="setv({mode:2})">Lamp test (steady)</button>
   <button class="small" onclick="post('/api/strike')">Test bell</button>
  </div>
+ <div class="btns" style="margin-top:10px">
+  <button class="small" onclick="post('/api/horn','type=0')">Train horn</button>
+  <button class="small" onclick="post('/api/horn','type=1')">Steam whistle</button>
+ </div>
  <label>Volume <span class="val" id="vol2_v"></span>%</label>
  <input type="range" id="vol2" min="0" max="100" step="1">
  <div class="hint">Output limited to ~2.5 W peak for the 3 W / 4 Ω speaker.</div>

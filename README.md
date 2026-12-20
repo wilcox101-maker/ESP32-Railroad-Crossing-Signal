@@ -16,7 +16,7 @@ Uses the legacy `driver/i2s.h` API — still builds on Arduino core 3.x with a d
 ### Web UI (phone width)
 | | | |
 |---|---|---|
-| ![Full page](docs/photos/ui-1_idle_full.png) | ![Active](docs/photos/ui-2_active_alternating.png) | ![Presets](docs/photos/ui-5_presets_belgium_idle_white.png) |
+| ![Full page](docs/photos/ui-1_idle_full.png) | ![Active](docs/photos/ui-2_active_alternating.png) | ![Presets](docs/photos/ui-5_presets_russia_idle_white.png) |
 | ![Wig-wag](docs/photos/ui-3_wigwag_sweep.png) | ![UK amber](docs/photos/ui-4_uk_amber.png) | |
 
 ## Wiring
@@ -36,11 +36,10 @@ The buttons work with no phone, computer or Wi-Fi: power the board and use them.
 persist across power cycles. They use the internal pull-ups, so no resistors are needed;
 30 ms debounce, acting on the press.
 
-Button2 steps through the 21 country presets in the order of the web UI's preset list (lights
+Button2 steps through the 10 country presets in the order of the web UI's preset list (lights
 and bell together), then wraps to the first. "Custom" is skipped. Signal #1 is
 "USA / Canada - classic gong"; holding Button2 for 3 s jumps there (and starts the crossing
-if it was clear). A tap acts when released, so a hold never also steps the signal. The preset table below groups
-countries that share a description, so it has 17 rows for the 21 presets.
+if it was clear). A tap acts when released, so a hold never also steps the signal.
 
 Strip power: 5 V supply, 1000 µF across the strip input, and common ground with the ESP32.
 Worst case is 24 LEDs at full white, about 1.4 A. In red-only patterns at full brightness it is
@@ -61,11 +60,16 @@ per lamp; the US MUTCD range is 35–65), brightness and lamp style (LED instant
 are all adjustable.
 
 ### Bell types (all synthesised in real time, no sample files)
-- Mechanical gong (classic): a hammer striking a steel dome, with a bright, long ring
-- Electronic bell (e-bell): a clean, short electronic "ding"
-- Pneumatic classic (heavy gong): a lower, heavier gong with a hammer bounce and uneven cadence
-- Electronic chime (tone): a soft, near-pure tone
-- Two-tone yodel alarm (UK style): a continuous warble
+Five voices are fitted to recordings of real crossings (pitch, overtones, ring time and strike
+rate): the US mechanical gong, the US e-bell (Safetran), Japan's two-tone kan-kan, the French
+electronic bell and the German Wecker. See [docs/bell-measurements.md](docs/bell-measurements.md)
+for the recordings, method and numbers. The others (pneumatic heavy gong, electronic chime,
+UK yodel, Russian trembler, Polish pulsed tone, siren) are still stylised, because no clean
+recording of them was found.
+
+### Train horn and steam whistle
+Two web buttons sound a train horn (Nathan K5LA chord) or a three-chime steam whistle in the US
+crossing pattern: long, long, short, long. They use the bell volume and can play over the bell.
 
 Selecting a type loads its usual rate. Volume, rate and tune can then be adjusted, and the bell can
 be silenced after a set time, as at crossings whose bell stops once the gates are down.
@@ -77,25 +81,29 @@ preset to *Custom*. Light behaviour follows published descriptions of each count
 crossings. Bell sounds are synthesised imitations of each type of device, to be adjusted by
 ear; they are not recordings.
 
-| Preset | Lights | Bell |
-|---|---|---|
-| USA / Canada (classic, modern) | Alternating red, 45/min | Mechanical gong or e-bell |
-| UK | Steady amber, then alternating red | Two-tone yodel |
-| Germany (Blinklicht) | Single flashing red (both lamps together) | Slow bell, striking in time with the flash |
-| Germany (Lichtzeichen) | Steady amber, then steady red | Slow bell |
-| France, Denmark | Single flashing red | European electronic bell |
-| Belgium, Finland, Sweden / Norway | Alternating red; white lamp flashes when clear | Electronic bell / gong; bell stops after 10 s (as when barriers are down) |
-| Netherlands | Alternating red | European electronic bell |
-| Russia / CIS | Alternating red; moon-white lamp flashes when clear | Trembler bell (continuous rapid ring) |
-| Poland, Turkey | Alternating red | Pulsed alarm tone |
-| Czech / Slovakia | Alternating red; white lamp when clear | Pulsed alarm tone |
-| Hungary | Alternating red; white lamp when clear | Silent |
-| Japan | Alternating red | Two-tone electronic "kan-kan" |
-| China | Alternating red; steady white lamp when clear | Pulsed alarm tone |
-| Australia | Alternating red | Electronic bell |
-| New Zealand | Alternating red, 50/min | Bell |
-| Thailand | Slow alternating red, 35/min | Bell |
-| Indonesia | Alternating red | Siren wail |
+The 10 presets cover the systems with the most level crossings, ordered by crossing count:
+
+| # | Preset | Lights | Bell | Level crossings (approx.) |
+|---|---|---|---|---|
+| 1 | USA / Canada - classic gong | Alternating red, 45/min | Mechanical gong | US ~210,000 (FRA/BTS 2015); Canada ~23,000 public + private (Transport Canada) |
+| 2 | USA / Canada - modern e-bell | Alternating red, 45/min | Electronic bell | (as above) |
+| 3 | Japan | Alternating red | Two-tone electronic "kan-kan" | ~33,000 (MIC, FY2019) |
+| 4 | Australia | Alternating red | Electronic bell | 20,000+ (national strategy, 2022) |
+| 5 | France | Single flashing red | European electronic bell | ~14,000 (Eurostat 2024) |
+| 6 | Germany - Blinklicht | Single flashing red (both lamps together) | Slow bell, striking in time with the flash | ~13,000 (Eurostat 2024) |
+| 7 | Germany - Lichtzeichen | Steady amber, then steady red | Slow bell | (as above) |
+| 8 | Poland | Alternating red | Pulsed alarm tone | ~12,000 (Eurostat 2024) |
+| 9 | UK | Steady amber, then alternating red | Two-tone yodel | ~6,000, of which ~1,500 public road (ORR) |
+| 10 | Russia / CIS | Alternating red; moon-white lamp flashes when clear | Trembler bell | Large network; no current published total found |
+
+Sources: [FRA crossing overview](https://railroads.fra.dot.gov/program-areas/highway-rail-grade-crossing/highway-rail-grade-crossings-overview),
+[BTS Table 2-12](https://www.bts.gov/archive/publications/state_transportation_statistics/state_transportation_statistics_2015/chapter-2/table2_12),
+[Transport Canada](https://tc.canada.ca/en/rail-transportation/grade-crossings/grade-crossings-regulations-what-you-need-know),
+[MIC (Japan)](https://www.soumu.go.jp/main_content/000779942.pdf),
+[Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Characteristics_of_the_railway_network_in_Europe),
+[Level crossings in the UK](https://en.wikipedia.org/wiki/Level_crossings_in_the_United_Kingdom),
+[Level crossings by country](https://en.wikipedia.org/wiki/Level_crossings_by_country).
+All the bell voices stay selectable in the Bell card, including ones no preset uses.
 
 The white "safe" lamp uses the centre four LEDs of each lamp (LED 5-8 and 17-20).
 
@@ -106,5 +114,6 @@ The white "safe" lamp uses the centre four LEDs of each lamp (LED 5-8 and 17-20)
 - `POST|GET /api/set?mode=1&pat=0&col=%23ff0a00&fpm=45&btype=1&vol=60…`: any subset of keys
   (`mode` 0 = clear, 1 = active, 2 = lamp test)
 - `POST /api/strike`: test the bell
+- `POST /api/horn?type=0|1`: train horn (0) or steam whistle (1), one crossing pattern
 
 Settings persist in NVS. The active/clear state does not, so the crossing always boots clear.

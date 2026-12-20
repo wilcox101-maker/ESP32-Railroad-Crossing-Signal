@@ -5,7 +5,12 @@
 //   cmod == 2 : continuous pulsed electronic tone (on/off beeps)
 //   cmod == 3 : continuous siren wail (slow sine sweep)
 // For continuous voices "rate" is modulation cycles per minute.
-// These are stylised impressions of each family of device, tuned by ear — not recordings.
+//
+// Voices marked MEASURED were fitted to free-licensed field recordings: partial frequencies
+// and levels from the averaged spectrum of the first 250 ms after each strike, decay time
+// constants from each partial's band envelope, and rate from the median strike interval
+// (analysis notes and sources: docs/bell-measurements.md). Others are stylised: no clean
+// recording of that device type was found yet.
 
 struct Partial { float ratio, amp, decay; };  // freq ratio to base, relative amp, decay time (s)
 
@@ -27,15 +32,20 @@ struct BellVoice {
 #define NP {0,0,1}
 static const BellVoice BELL_VOICES[] = {
   // 0 — Electromechanical gong (North American classic): hammer on a steel dome, long ring.
-  {"Mechanical gong (US classic)", 900.0f,
-   {{1.00f,1.00f,0.90f},{2.00f,0.45f,0.55f},{2.92f,0.38f,0.38f},
-    {4.16f,0.22f,0.24f},{5.43f,0.14f,0.16f},{6.80f,0.08f,0.10f}}, 6,
-   0.35f, 0.003f, 0.02f, 0.0f, 0.0f, 1.00f, 120, 0},
+  //     MEASURED: Freesound 263395 (US crossing, CC0). 151 strikes/min; strongest partial
+  //     2435 Hz, long-ringing 1906 Hz; 2.1 kHz hammer transient modelled by the click.
+  {"Mechanical gong (US classic)", 953.0f,
+   {{1.000f,0.42f,0.85f},{1.484f,0.21f,1.75f},{2.000f,0.69f,2.00f},
+    {2.555f,1.00f,1.70f},{3.146f,0.17f,1.06f},{0.910f,0.09f,0.75f}}, 6,
+   0.30f, 0.004f, 0.02f, 0.0f, 0.0f, 0.95f, 150, 0},
 
   // 1 — Electronic bell (e-bell): speaker "ding", clean and short.
-  {"Electronic bell (US e-bell)", 1250.0f,
-   {{1.00f,1.00f,0.28f},{2.00f,0.32f,0.14f},{3.00f,0.16f,0.09f},{4.20f,0.08f,0.05f},NP,NP}, 4,
-   0.08f, 0.0015f, 0.00f, 0.0f, 0.0f, 1.15f, 160, 0},
+  //     MEASURED: Freesound 737301 (Safetran/Siemens e-bell, CC BY 4.0, WeenyBeany).
+  //     160 strikes/min, exactly regular; partials 600/1069/1587/2145/2743 Hz.
+  {"Electronic bell (US e-bell)", 600.0f,
+   {{1.000f,0.43f,0.43f},{1.781f,0.30f,0.48f},{2.645f,1.00f,0.22f},
+    {3.575f,0.76f,0.22f},{4.571f,0.39f,0.16f},NP}, 5,
+   0.06f, 0.0015f, 0.00f, 0.0f, 0.0f, 0.75f, 160, 0},
 
   // 2 — Pneumatic / heavy classic gong: lower, heavier, hammer bounce, uneven cadence.
   {"Pneumatic classic (heavy gong)", 620.0f,
@@ -59,16 +69,21 @@ static const BellVoice BELL_VOICES[] = {
    {{1.00f,1.00f,0.12f},{2.31f,0.50f,0.08f},{3.70f,0.30f,0.05f},{5.10f,0.15f,0.03f},NP,NP}, 4,
    0.20f, 0.0015f, 0.04f, 0.0f, 0.0f, 0.75f, 840, 0},
 
-  // 6 — Japanese electronic crossing alarm ("kan-kan"): a bright two-tone struck sound.
-  {"Japanese electronic (kan-kan)", 740.0f,
-   {{1.00f,1.00f,0.30f},{1.19f,0.85f,0.30f},{2.00f,0.30f,0.15f},{2.38f,0.25f,0.12f},
-    {3.00f,0.10f,0.08f},NP}, 5,
-   0.10f, 0.0015f, 0.00f, 0.0f, 0.0f, 0.80f, 150, 0},
+  // 6 — Japanese electronic crossing alarm ("kan-kan"): two tones struck together.
+  //     MEASURED: Commons "Level crossing in Japan - Tokyo - near Ebaramachi Station"
+  //     (CC BY 4.0). 125 strikes/min; tones 553 + 654 Hz, each with its 2nd and 3rd harmonics.
+  {"Japanese electronic (kan-kan)", 553.0f,
+   {{1.000f,0.60f,0.39f},{1.183f,0.43f,0.39f},{2.000f,0.73f,0.20f},{2.367f,1.00f,0.22f},
+    {3.000f,0.38f,0.22f},{3.548f,0.12f,0.23f}}, 6,
+   0.05f, 0.0015f, 0.00f, 0.0f, 0.0f, 0.60f, 125, 0},
 
-  // 7 — European electronic bell (Benelux / Nordic style): quick, bright electronic ding.
-  {"European electronic bell", 1600.0f,
-   {{1.00f,1.00f,0.16f},{2.00f,0.35f,0.09f},{2.76f,0.20f,0.06f},{4.00f,0.10f,0.04f},NP,NP}, 4,
-   0.06f, 0.001f, 0.00f, 0.0f, 0.0f, 1.05f, 300, 0},
+  // 7 — European electronic bell (France style): bright, inharmonic ring.
+  //     MEASURED: Freesound 753073 (Albi, France, CC0). 168 strikes/min; partials
+  //     1135/1946/2925/4165/5504/6926 Hz.
+  {"European electronic bell", 1134.5f,
+   {{1.000f,0.84f,0.94f},{1.715f,1.00f,0.63f},{2.578f,1.16f,0.49f},{3.672f,0.71f,0.90f},
+    {4.852f,0.42f,0.90f},{6.105f,1.00f,0.90f}}, 6,
+   0.08f, 0.0015f, 0.02f, 0.0f, 0.0f, 0.50f, 168, 0},
 
   // 8 — Pulsed electronic alarm tone (Poland / Central & Eastern Europe style).
   {"Pulsed alarm tone (Poland / E. Europe)", 950.0f,
@@ -82,9 +97,12 @@ static const BellVoice BELL_VOICES[] = {
 
   // 10 — Slow-striking warning bell (German "Wecker"): a mid-pitched bell, usually set to
   //      strike in step with the flashing light.
-  {"Slow Wecker bell (Germany)", 1100.0f,
-   {{1.00f,1.00f,0.70f},{2.10f,0.40f,0.40f},{3.30f,0.25f,0.25f},{4.80f,0.12f,0.15f},NP,NP}, 4,
-   0.30f, 0.003f, 0.01f, 0.0f, 0.0f, 1.00f, 60, 0},
+  //      MEASURED: Commons "BÜ TSB Waldkrankenhaus.ogg" (Taunusbahn crossing bell,
+  //      CC BY-SA 3.0). 131 strikes/min there; partials 878/1502/2246/3108/4068 Hz.
+  {"Slow Wecker bell (Germany)", 877.5f,
+   {{1.000f,0.12f,1.07f},{1.712f,0.33f,0.43f},{2.560f,0.31f,0.26f},{3.541f,1.00f,0.08f},
+    {4.636f,0.43f,0.09f},NP}, 5,
+   0.25f, 0.003f, 0.01f, 0.0f, 0.0f, 0.60f, 131, 0},
 };
 #undef NP
 static const int NUM_BELL_VOICES = sizeof(BELL_VOICES) / sizeof(BELL_VOICES[0]);
