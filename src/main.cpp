@@ -782,6 +782,17 @@ static void setupWeb() {
   server.on("/api/set", HTTP_POST, handleSet);
   server.on("/api/set", HTTP_GET, handleSet);  // convenient for curl / automation
   server.on("/api/strike", HTTP_POST, [] { strikeRequest = true; sendState(); });
+  // Factory reset of the saved settings: defaults, then preset #1, crossing cleared.
+  // Wi-Fi name/password come from the build (config.h / local_config.h) and are unchanged.
+  server.on("/api/reset", HTTP_POST, [] {
+    cfg = Settings();
+    applyPreset(1);
+    saveSettings();
+    setMode(MODE_OFF, SRC_NONE);
+    Serial.println("[xing] settings reset to defaults");
+    updateControl();
+    sendState();
+  });
   // Train horn (type=0, diesel) or steam whistle (type=1), one crossing pattern.
   server.on("/api/horn", HTTP_POST, [] {
     hornRequest = (uint8_t)(argClamp("type", 0, 1, 0) + 1);

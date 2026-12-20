@@ -8,22 +8,43 @@ static const char INDEX_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>)HTML" SITE_NAME R"HTML(</title>
 <style>
-:root{--bg:#111;--card:#1c1c1c;--fg:#eee;--mut:#999;--lamp:#ff0a00}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-header{padding:14px 16px;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center}
-h1{font-size:1.1rem;margin:0;letter-spacing:.05em}
+:root{--bg:#15120f;--card:#221e1a;--fg:#f1ece2;--mut:#a89f92;--lamp:#ff0a00;--sign:#f2c200;--rail:#8d939a;--tie:#5a3d26}
+*{box-sizing:border-box}
+/* Ballast: night gravel under the page */
+body{margin:0;font-family:system-ui,sans-serif;color:var(--fg);background-color:var(--bg);
+ background-image:radial-gradient(#2a241e 1px,transparent 1.5px),radial-gradient(#1d1915 1px,transparent 1.5px);
+ background-size:9px 9px,13px 13px;background-position:0 0,4px 6px}
+header{padding:12px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0e0c0a}
+.brand{display:flex;align-items:center;gap:10px}
+h1{font-size:1.15rem;margin:0;letter-spacing:.06em;text-transform:uppercase;font-family:"Arial Narrow",Arial,sans-serif;font-stretch:condensed;font-weight:800}
+/* Track under the header: two steel rails over wooden ties */
+.track{height:20px;background:
+ linear-gradient(var(--rail),var(--rail)) 0 4px/100% 3px no-repeat,
+ linear-gradient(var(--rail),var(--rail)) 0 13px/100% 3px no-repeat,
+ repeating-linear-gradient(90deg,var(--tie) 0 9px,transparent 9px 22px);background-color:#0e0c0a}
 main{max-width:540px;margin:auto;padding:14px}
-.card{background:var(--card);border-radius:10px;padding:14px;margin-bottom:14px}
-.strip{display:flex;gap:3px;justify-content:center;margin:10px 0 4px}
+.card{background:var(--card);border-radius:10px;padding:14px;margin-bottom:14px;border:1px solid #352e27;box-shadow:0 2px 0 #0008}
+/* Section titles as yellow railway signs */
+.card>b,.row>b{display:inline-block;background:var(--sign);color:#111;padding:3px 10px;border-radius:4px;border:2px solid #111;
+ box-shadow:0 0 0 2px var(--sign);font-family:"Arial Narrow",Arial,sans-serif;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.85rem}
+/* Lamp panel: the crossing mast's black backplate */
+.mast{background:#0b0b0b;border:2px solid #333;border-radius:12px;padding:10px 6px 8px}
+.strip{display:flex;gap:3px;justify-content:center;margin:6px 0 4px}
 .px{width:15px;height:28px;border-radius:3px;background:#200}
 .strip .gap{width:14px}
 .xbuck{text-align:center;color:var(--mut);font-size:.75rem;letter-spacing:.3em;margin-top:6px}
 .btns{display:flex;gap:10px}
-button{flex:1;padding:14px;border:0;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;background:#333;color:var(--fg)}
+button{flex:1;padding:14px;border:0;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;background:#3a332c;color:var(--fg);
+ border-bottom:3px solid #0006}
+button:active{transform:translateY(1px);border-bottom-width:2px}
 button.go{background:#b3160a}button.stop{background:#2d5a2d}button.small{padding:9px;font-size:.85rem;font-weight:500}
+button.danger{background:transparent;border:2px solid #b3160a;color:#ff8a80;margin-top:14px}
+@keyframes blink{50%{opacity:.35}}
+.pill.live{animation:blink 1.3s step-end infinite}
 label{display:block;margin:12px 0 4px;font-size:.88rem;color:var(--mut)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 input[type=range]{width:100%}
+input{accent-color:var(--sign)}
 select,input[type=number]{width:100%;padding:8px;border-radius:6px;border:1px solid #444;background:#111;color:var(--fg)}
 input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw span{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid #444}
@@ -33,9 +54,15 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 .pill.live{background:#b3160a}
 .hint{font-size:.75rem;color:var(--mut);margin-top:3px}
 </style></head><body>
-<header><h1>)HTML" SITE_NAME R"HTML(</h1><span id="pill" class="pill">idle</span></header>
+<header><div class="brand">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(20 20)">
+<rect x="-19" y="-4" width="38" height="8" rx="1" fill="#f4f1e8" stroke="#111" stroke-width="1.5" transform="rotate(35)"/>
+<rect x="-19" y="-4" width="38" height="8" rx="1" fill="#f4f1e8" stroke="#111" stroke-width="1.5" transform="rotate(-35)"/>
+<circle r="2" fill="#111"/></g></svg>
+<h1>)HTML" SITE_NAME R"HTML(</h1></div><span id="pill" class="pill">idle</span></header>
+<div class="track"></div>
 <main>
-<div class="card">
+<div class="card mast">
  <div class="strip" id="strip"></div>
  <div class="xbuck">LED 1-12 &nbsp;·&nbsp; LED 13-24</div>
 </div>
@@ -62,7 +89,7 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 <div class="card">
  <b>Country preset</b>
  <select id="preset" style="margin-top:8px"></select>
- <div class="hint">Sets the pattern, colour, speed, white lamp and bell to match that country's crossings. Bell sounds are imitations to adjust by ear, not recordings.</div>
+ <div class="hint">Sets the pattern, colour, speed, white lamp and bell to match that country's crossings. Bells are synthesised; the US, Japanese, French and German ones are fitted to recordings of real crossings.</div>
 </div>
 
 <div class="card">
@@ -109,11 +136,13 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 </div>
 
 <div class="card">
- <b>Timing</b>
+ <b>Timing &amp; settings</b>
  <label>Auto-clear after (s, 0 = never)</label>
  <input type="number" id="auto" min="0" max="3600">
  <label>Trigger input clear delay (s)</label>
  <input type="number" id="tclr" min="0" max="600">
+ <button class="danger" onclick="if(confirm('Reset all settings to the defaults (preset 1, USA / Canada classic gong)?'))post('/api/reset')">Reset all settings</button>
+ <div class="hint">Puts every setting back to the defaults and clears the crossing. The Wi-Fi name and password don't change.</div>
 </div>
 <p class="status" id="net"></p>
 </main>

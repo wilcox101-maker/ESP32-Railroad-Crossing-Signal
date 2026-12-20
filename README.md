@@ -115,5 +115,6 @@ The white "safe" lamp uses the centre four LEDs of each lamp (LED 5-8 and 17-20)
   (`mode` 0 = clear, 1 = active, 2 = lamp test)
 - `POST /api/strike`: test the bell
 - `POST /api/horn?type=0|1`: train horn (0) or steam whistle (1), one crossing pattern
+- `POST /api/reset`: put every setting back to the defaults (preset 1) and clear the crossing; Wi-Fi settings are compiled in and unchanged
 
 Settings persist in NVS. The active/clear state does not, so the crossing always boots clear.
