@@ -43,3 +43,23 @@ Chord notes come from train-horn.com: Nathan K5LA (D#4 F#4 G#4 B4 D#5 = 311/370/
 per TrainWeb's bell list) and a three-chime steam whistle at about 335/420/545 Hz. Both sound the
 US grade-crossing pattern of long, long, short, long ([49 CFR 222.21](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-222/subpart-B/section-222.21)).
 Blast lengths (2.0 / 2.0 / 0.9 / 2.6 s) are a choice; the rule sets the order, not the lengths.
+
+## Locomotive bell
+Partials from [Freesound 591938](https://freesound.org/s/591938/) (train passing with steam
+whistle and bell, CC0, FunWithSound): 650 (-7), 1234 (-1), 1541 (-2), 2655 (0), 4086 (-3) Hz,
+decay 0.3-0.8 s. The train noise in that recording hides the strike timing, so the bell's rate
+(60 a minute, about one swing a second) is a choice, not a measurement.
+
+## "A train comes by" scene (src/train_fx.h)
+- Speed 40 mph (17.9 m/s), the FRA Class 3 freight limit ([49 CFR 213.9](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-213/subpart-A/section-213.9)).
+- Horn starts 16 s before the train reaches the crossing; [49 CFR 222.21(b)](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-222/subpart-B/section-222.21)
+  requires 15-20 s, with the signal prolonged until the train occupies the crossing.
+- Doppler: f' = f * c / (c + v_r) with c = 343 m/s and the listener 8 m from the track; the pitch
+  goes from x1.055 while approaching to x0.950 after passing. Loudness follows 1/r.
+- Wheel clicks: each axle crossing one rail joint at the crossing. US rail lengths are 39 ft
+  (Wikipedia "Rail profile"); a 70-ton freight truck's axles are about 5 ft 8 in (68 in) apart, a figure from model-railroad references for the Barber S-2 truck rather than a primary drawing. Locomotive
+  and car lengths and truck centres (21 m / 14 m, 16 m / 12.4 m) are typical values chosen for
+  the sound, not sourced figures.
+- Mix: at closest approach the horn and passing train are about as loud as the crossing bell,
+  and the bell is ducked up to 6 dB under the passing train. `tools/bell-analysis/render_scene.py`
+  renders the scene to a WAV with the firmware's own numbers.

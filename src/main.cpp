@@ -24,7 +24,7 @@
 // Settings (persisted in NVS) and runtime state
 // ---------------------------------------------------------------------------
 enum Mode : uint8_t { MODE_OFF = 0, MODE_FLASH = 1, MODE_STEADY = 2 };
-enum Source : uint8_t { SRC_NONE = 0, SRC_WEB = 1, SRC_TRIGGER = 2, SRC_BUTTON = 3 };
+enum Source : uint8_t { SRC_NONE = 0, SRC_WEB = 1, SRC_TRIGGER = 2, SRC_BUTTON = 3, SRC_TRAIN = 4 };
 enum Pattern : uint8_t {
   PAT_ALTERNATE = 0,   // classic alternating flash (US / most of the world)
   PAT_ALT_GAP   = 1,   // alternating with a short dark gap between lamps
@@ -54,6 +54,7 @@ struct Settings {
   uint8_t  idleWhite  = 0;         // "safe" white aspect when clear: 0 off, 1 flashing, 2 steady
   bool     bellSync   = false;     // strike once per lamp flash (German "im Blinkrhythmus")
   uint8_t  preset     = 0;         // last applied preset (0 = custom)
+  uint8_t  demoMin    = 0;         // auto demo: a train comes by every ~N minutes (0 = off)
 };
 
 static const uint32_t AMBER = 0xFF6A00;
@@ -88,6 +89,11 @@ static const Preset PRESETS[] = {
   {"Poland - alternating + alarm tone",      0, 0xFF0000, 50, 0, 0,  8, 240, false, 0, 3, true},
   {"UK - amber, then flashing red + yodel",  5, 0xFF0000, 50, 0, 0,  4, 200, false, 0, 3, true},
   {"Russia / CIS - red + moon-white",        0, 0xFF0000, 45, 1, 1,  5, 840, false, 0, 3, true},
+  // Classic extra: the US wig-wag ("Magnetic Flagman", about 1914-1950s). A red lamp on a
+  // swinging target, with a gong struck at each swing (Wikipedia "Wigwag (railroad)").
+  // The sweep pattern swings the lit spot end to end; with sync on, the gong strikes at each
+  // end. Swing rate is a choice: no published rate was found.
+  {"USA 1920s-50s wig-wag (classic)",        4, 0xFF0A00, 30, 1, 0,  0, 120, true,  0, 3, true},
 };
 static const int NUM_PRESETS = sizeof(PRESETS) / sizeof(PRESETS[0]);
 
@@ -133,6 +139,7 @@ static void loadSettings() {
   cfg.idleWhite  = prefs.getUChar("idle", cfg.idleWhite);
   cfg.bellSync   = prefs.getBool("sync", cfg.bellSync);
   cfg.preset     = prefs.getUChar("preset", cfg.preset);
+  cfg.demoMin    = prefs.getUChar("demo", cfg.demoMin);
   prefs.end();
   if (cfg.preset >= NUM_PRESETS) cfg.preset = 0;
   if (cfg.idleWhite > 2) cfg.idleWhite = 0;
@@ -160,6 +167,7 @@ static void saveSettings() {
   prefs.putUChar("idle", cfg.idleWhite);
   prefs.putBool("sync", cfg.bellSync);
   prefs.putUChar("preset", cfg.preset);
+  prefs.putUChar("demo", cfg.demoMin);
   prefs.end();
 }
 
@@ -211,70 +219,7 @@ static inline void ampEnable(bool on) {
 static inline uint32_t lcg(uint32_t &s) { s = s * 1664525u + 1013904223u; return s; }
 static inline float rand01(uint32_t &s) { return ((lcg(s) >> 8) & 0xFFFF) / 65535.0f; }
 
-// ---------------------------------------------------------------------------
-// Train horn / steam whistle, sounded in the US grade-crossing pattern: long, long, short,
-// long (49 CFR 222.21(a)). Chord notes from train-horn.com: Nathan K5LA diesel horn
-// D#4 F#4 G#4 B4 D#5 (311/370/415/494/622 Hz, per TrainWeb's bell list), and a three-chime
-// steam whistle at about 335/420/545 Hz. Synthesised, so it costs no flash for samples.
-// ---------------------------------------------------------------------------
-static volatile uint8_t hornRequest = 0;   // 1 = diesel horn, 2 = steam whistle (set by web)
-static volatile bool    hornActive = false;
-
-struct HornSpec { float hz[5]; uint8_t notes; uint8_t harmonics; float tilt; float breath; };
-static const HornSpec HORNS[2] = {
-  {{311.1f, 370.0f, 415.3f, 493.9f, 622.3f}, 5, 7, 1.1f, 0.00f},  // reed horn: bright, buzzy
-  {{335.0f, 420.0f, 545.0f, 0, 0},           3, 3, 2.2f, 0.06f},  // whistle: near-sine + breath
-};
-// Pattern in milliseconds: on, off, on, off, ... (0 ends it)
-static const uint16_t HORN_PATTERN[] = {2000, 500, 2000, 500, 900, 500, 2600, 0};
-
-struct HornState {
-  uint8_t  kind = 0;        // 0 idle, else 1 + index into HORNS
-  uint8_t  step = 0;
-  uint32_t left = 0;        // samples left in this step
-  float    env = 0.0f;
-  float    bend = 1.0f;     // whistle pitch rise at each blast onset
-  uint32_t ph[5][7] = {};
-  uint32_t vib = 0;
-  float    hAmp[7] = {};    // harmonic levels for the current kind (no powf per sample)
-};
-
-static float hornSample(HornState &H, uint32_t &rng) {
-  if (hornRequest) {
-    H.kind = hornRequest; hornRequest = 0;
-    for (int k = 0; k < 7; k++) H.hAmp[k] = 1.0f / powf((float)(k + 1), HORNS[H.kind - 1].tilt);
-    H.step = 0; H.left = HORN_PATTERN[0] * (AUDIO_SAMPLE_RATE / 1000); H.bend = 0.96f;
-  }
-  if (!H.kind) return 0.0f;
-  const HornSpec &S = HORNS[H.kind - 1];
-  const bool on = (H.step % 2) == 0;
-  // ~60 ms attack, ~120 ms release (air valve opening and closing)
-  H.env += ((on ? 1.0f : 0.0f) - H.env) * (on ? 0.0008f : 0.0004f);
-  if (on) H.bend += (1.0f - H.bend) * 0.0006f;
-  if (H.left && --H.left == 0) {
-    H.step++;
-    if (HORN_PATTERN[H.step] == 0) { H.kind = 0; hornActive = false; return 0.0f; }
-    H.left = HORN_PATTERN[H.step] * (AUDIO_SAMPLE_RATE / 1000);
-    if ((H.step % 2) == 0) H.bend = 0.96f;
-  }
-  hornActive = true;
-  if (H.env < 1e-4f) return 0.0f;
-  H.vib += (uint32_t)(5.5f * 4294967296.0f / AUDIO_SAMPLE_RATE);
-  const float wob = 1.0f + 0.002f * sineLut[H.vib >> (32 - SINE_BITS)];
-  float s = 0.0f;
-  for (int n = 0; n < S.notes; n++) {
-    float f0 = S.hz[n] * H.bend * wob;
-    for (int k = 1; k <= S.harmonics; k++) {
-      float hz = f0 * k;
-      if (hz > 0.45f * AUDIO_SAMPLE_RATE) break;
-      s += H.hAmp[k - 1] * sineLut[H.ph[n][k - 1] >> (32 - SINE_BITS)];
-      H.ph[n][k - 1] += (uint32_t)(hz * (4294967296.0f / AUDIO_SAMPLE_RATE));
-    }
-  }
-  s /= S.notes;
-  if (S.breath > 0) s += S.breath * (((int32_t)(lcg(rng) >> 16) - 32768) / 32768.0f);
-  return s * H.env;
-}
+#include "train_fx.h"
 
 static void audioTask(void *) {
   const int FRAMES = 256;
@@ -296,7 +241,11 @@ static void audioTask(void *) {
   float limGain = 1.0f;
   const float limRelease = 1.0f - expf(-1.0f / (0.150f * AUDIO_SAMPLE_RATE));
   const uint32_t ampOffAfter = AUDIO_SAMPLE_RATE / 2;
-  static HornState horn;      // static: keeps ~200 bytes off this task's stack
+  // static: keeps these (~400 bytes) off this task's stack
+  static HornState horn;
+  static LocoBell  loco;
+  static Scene     scene;
+  uint32_t locoManualLeft = 0;   // samples left of a manual locomotive-bell ring
 
   for (;;) {
     const uint8_t vi = bellVoice < NUM_BELL_VOICES ? bellVoice : 0;
@@ -320,6 +269,13 @@ static void audioTask(void *) {
       inc[p] = (uint32_t)((double)hz * 4294967296.0 / AUDIO_SAMPLE_RATE);
       pAmp[p] = hz < 0.45f * AUDIO_SAMPLE_RATE ? V.p[p].amp : 0.0f;
     }
+
+    if (hornKindReq) {  // web horn / whistle request (call index set first)
+      uint8_t call = hornCallReq < NUM_HORN_CALLS ? hornCallReq : 0;
+      hornStart(horn, hornKindReq, HORN_CALLS[call].ms);
+      hornKindReq = 0;
+    }
+    if (locoBellReq) { locoBellReq = false; locoManualLeft = 8 * AUDIO_SAMPLE_RATE; }
 
     float peak = 0.0f;
     for (int i = 0; i < FRAMES; i++) {
@@ -395,7 +351,19 @@ static void audioTask(void *) {
       // Peak limiter: instant gain reduction to the ceiling, ~150 ms release. Prevents clipping,
       // which would push a bridge-tied 4 ohm load well past the speaker's rating.
       s *= gain;
-      s += hornSample(horn, rng) * bellGain * 0.7f;  // same volume control as the bell
+      {  // train effects share the bell's volume control
+        bool sceneLoco = false;
+        const float sc = sceneSample(scene, horn, rng, sceneLoco);
+        const float hp = scene.on ? scene.pitch : 1.0f, hg = scene.on ? scene.gain : 1.0f;
+        const float h = hornSample(horn, rng, hp) * hg;
+        if (locoManualLeft) locoManualLeft--;
+        const float lb = locoBellSample(loco, rng, hp, sceneLoco || locoManualLeft) * hg;
+        // Weights set so that, at closest approach, horn and passing train are about as loud
+        // as the crossing bell (rendered and measured with tools/bell-analysis/render_scene.py).
+        // While the train passes, the crossing bell is ducked up to ~6 dB under it.
+        if (scene.on) s *= 1.0f - 0.5f * fminf(1.0f, scene.rumble);
+        s += (8.0f * h + 3.0f * lb + 5.0f * sc) * bellGain;
+      }
       float as = fabsf(s) * limGain;
       if (as > OUTPUT_CEILING) limGain = OUTPUT_CEILING / fabsf(s);
       s *= limGain;
@@ -583,10 +551,30 @@ static void selectPreset(int i, uint32_t now) {
   Serial.printf("[xing] preset=%d %s\n", i, PRESETS[i].name);
 }
 
+// "Train comes by": the crossing activates now; the audio task plays the train and reports
+// when it has gone (sceneDone), and the control loop then clears the crossing.
+static void startTrainScene() {
+  sceneReq = true;
+  setMode(MODE_FLASH, SRC_TRAIN);
+  Serial.println("[xing] train scene");
+}
+
+static void stopCrossing() {
+  if (sceneActive) sceneCancel = true;
+  setMode(MODE_OFF, SRC_NONE);
+}
+
 static void updateButtons(uint32_t now) {
-  if (buttonEvent(btnPower, now) == BTN_PRESS) {
-    if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_BUTTON);
-    else setMode(MODE_OFF, SRC_NONE);
+  switch (buttonEvent(btnPower, now)) {
+    case BTN_SHORT:   // tap: crossing on / off (acts on release, so a hold never also toggles)
+      if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_BUTTON);
+      else stopCrossing();
+      break;
+    case BTN_LONG:    // hold 3 s: a train comes by
+      startTrainScene();
+      break;
+    default:
+      break;
   }
   switch (buttonEvent(btnPattern, now)) {
     case BTN_SHORT:
@@ -628,14 +616,31 @@ static void updateControl() {
 
   updateButtons(now);
 
+  // Train scene finished: gates up, crossing clear.
+  if (sceneDone) { sceneDone = false; if (source == SRC_TRAIN) setMode(MODE_OFF, SRC_NONE); }
+
+  // Auto demo: while idle, a train comes by every demoMin minutes (+/- 25 %).
+  static uint32_t nextDemoMs = 0;
+  static uint8_t  lastDemoMin = 0;
+  if (cfg.demoMin != lastDemoMin || nextDemoMs == 0) {
+    lastDemoMin = cfg.demoMin;
+    nextDemoMs = now + (uint32_t)(cfg.demoMin * 60000UL * (0.75f + 0.5f * (esp_random() / 4294967295.0f)));
+  }
+  if (cfg.demoMin && mode == MODE_OFF && !sceneActive && (int32_t)(now - nextDemoMs) >= 0) {
+    startTrainScene();
+    nextDemoMs = 0;  // re-arm after this one
+  }
+
   uint32_t elapsedS = (now - activeSinceMs) / 1000UL;
   bool triggerHeld = (source == SRC_TRIGGER) && (now - triggerLastLowMs < 100);
-  if (mode == MODE_FLASH && cfg.autoOffS && !triggerHeld && elapsedS >= cfg.autoOffS)
+  if (mode == MODE_FLASH && source != SRC_TRAIN && cfg.autoOffS && !triggerHeld && elapsedS >= cfg.autoOffS)
     setMode(MODE_OFF, SRC_NONE);
 
   bellRinging = (mode == MODE_FLASH) && cfg.bell &&
                 (cfg.bellStopS == 0 || elapsedS < cfg.bellStopS);
-  uint16_t rate = cfg.bellSync ? cfg.fpm : (cfg.bellRate ? cfg.bellRate : 120);
+  // Sync: one strike per lamp flash; the wig-wag sweep strikes at each end of its swing.
+  uint16_t rate = cfg.bellSync ? (cfg.pattern == PAT_SWEEP ? cfg.fpm * 2 : cfg.fpm)
+                               : (cfg.bellRate ? cfg.bellRate : 120);
   bellIntervalSamples = (uint32_t)AUDIO_SAMPLE_RATE * 60UL / rate;
   float v = cfg.volume / 100.0f;
   bellGain = v * v * 0.6f;  // squared for a perceptual taper; headroom for summed partials
@@ -647,7 +652,8 @@ static void updateControl() {
 // Web server
 // ---------------------------------------------------------------------------
 static const char *srcName(Source s) {
-  return s == SRC_WEB ? "web" : s == SRC_TRIGGER ? "trigger" : s == SRC_BUTTON ? "button" : "none";
+  return s == SRC_WEB ? "web" : s == SRC_TRIGGER ? "trigger" : s == SRC_BUTTON ? "button" :
+         s == SRC_TRAIN ? "train" : "none";
 }
 
 static void sendState() {
@@ -659,7 +665,7 @@ static void sendState() {
     "\"fpm\":%u,\"bri\":%u,\"style\":%u,\"pat\":%u,\"col\":\"#%06lX\","
     "\"bell\":%u,\"btype\":%u,\"vol\":%u,\"brate\":%u,\"tune\":%u,"
     "\"bstop\":%u,\"auto\":%u,\"tclr\":%u,\"amber\":%u,\"led_ma\":%u,\"plim\":%s,"
-    "\"idle\":%u,\"sync\":%u,\"preset\":%u,"
+    "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,"
     "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\"}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
@@ -667,7 +673,7 @@ static void sendState() {
     cfg.bell ? 1 : 0, cfg.bellType, cfg.volume, cfg.bellRate, cfg.tune,
     cfg.bellStopS, cfg.autoOffS, cfg.trigClearS, cfg.amberS,
     (unsigned)ledEstMa, ledPowerLimited ? "true" : "false",
-    cfg.idleWhite, cfg.bellSync ? 1 : 0, cfg.preset,
+    cfg.idleWhite, cfg.bellSync ? 1 : 0, cfg.preset, cfg.demoMin, sceneActive ? "true" : "false",
     apSsid.c_str(), WiFi.softAPIP().toString().c_str(), staIp.c_str());
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
@@ -758,6 +764,7 @@ static void handleSet() {
   upd(cfg.trigClearS, "tclr", 0, 600);
   upd(cfg.amberS, "amber", 0, 30);
   upd(cfg.idleWhite, "idle", 0, 2);
+  upd(cfg.demoMin, "demo", 0, 60);
   if (server.hasArg("sync")) {
     bool b = server.arg("sync").toInt() != 0;
     if (b != cfg.bellSync) { cfg.bellSync = b; changed = true; }
@@ -768,7 +775,11 @@ static void handleSet() {
   if (changed && !presetApplied && !onlyVolume) cfg.preset = 0;
   if (changed) saveSettings();
 
-  if (server.hasArg("mode")) setMode((Mode)argClamp("mode", 0, 2, mode), SRC_WEB);
+  if (server.hasArg("mode")) {
+    Mode m = (Mode)argClamp("mode", 0, 2, mode);
+    if (m == MODE_OFF && sceneActive) sceneCancel = true;
+    setMode(m, SRC_WEB);
+  }
   if ((server.hasArg("pat") || presetApplied) && mode == MODE_FLASH) activeSinceMs = millis();  // restart sequence
   updateControl();
   sendState();
@@ -793,9 +804,21 @@ static void setupWeb() {
     updateControl();
     sendState();
   });
-  // Train horn (type=0, diesel) or steam whistle (type=1), one crossing pattern.
+  // A train comes by (stop=1 ends it early and clears the crossing).
+  server.on("/api/scene", HTTP_POST, [] {
+    if (server.hasArg("stop")) stopCrossing(); else startTrainScene();
+    sendState();
+  });
+  server.on("/api/locobell", HTTP_POST, [] { locoBellReq = true; sendState(); });
+  server.on("/api/horncalls", HTTP_GET, [] {
+    String j = "[";
+    for (int i = 0; i < NUM_HORN_CALLS; i++) { if (i) j += ","; j += "\""; j += HORN_CALLS[i].name; j += "\""; }
+    server.send(200, "application/json", j + "]");
+  });
+  // Train horn (type=0, diesel) or steam whistle (type=1) playing horn signal `call`.
   server.on("/api/horn", HTTP_POST, [] {
-    hornRequest = (uint8_t)(argClamp("type", 0, 1, 0) + 1);
+    hornCallReq = (uint8_t)argClamp("call", 0, NUM_HORN_CALLS - 1, 0);
+    hornKindReq = (uint8_t)(argClamp("type", 0, 1, 0) + 1);
     sendState();
   });
   server.onNotFound([] { server.send(404, "text/plain", "not found"); });

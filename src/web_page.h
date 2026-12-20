@@ -38,6 +38,7 @@ button{flex:1;padding:14px;border:0;border-radius:8px;font-size:1rem;font-weight
  border-bottom:3px solid #0006}
 button:active{transform:translateY(1px);border-bottom-width:2px}
 button.on{background:#2d7a2d}button.off{background:#b3160a}button.small{padding:9px;font-size:.85rem;font-weight:500}
+button.train{width:100%;margin-top:10px;background:#7a5a12;font-size:1.05rem}
 button.danger{background:transparent;border:2px solid #b3160a;color:#ff8a80;margin-top:14px}
 @keyframes blink{50%{opacity:.35}}
 .pill.live{animation:blink 1.3s step-end infinite}
@@ -76,14 +77,25 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
   <button class="small" onclick="setv({mode:2})">Lamp test (steady)</button>
   <button class="small" onclick="post('/api/strike')">Test bell</button>
  </div>
- <div class="btns" style="margin-top:10px">
-  <button class="small" onclick="post('/api/horn','type=0')">Train horn</button>
-  <button class="small" onclick="post('/api/horn','type=1')">Steam whistle</button>
- </div>
  <label>Volume <span class="val" id="vol2_v"></span>%</label>
  <input type="range" id="vol2" min="0" max="100" step="1">
  <div class="hint">Output limited to ~2.5 W peak for the 3 W / 4 Ω speaker.</div>
  <p class="status" id="status">—</p>
+</div>
+
+<div class="card">
+ <b>Trains</b>
+ <button class="train" id="trainbtn" onclick="post('/api/scene',S&&S.train?'stop=1':'')">&#128642; A train comes by</button>
+ <div class="hint">The crossing comes on, the horn sounds the crossing call as the train approaches, then wheels and rumble as it passes, and the crossing clears. On the board: hold Button1 for 3 s.</div>
+ <label>Horn signal</label>
+ <select id="hcall"></select>
+ <div class="btns" style="margin-top:10px">
+  <button class="small" onclick="post('/api/horn','type=0&amp;call='+$('hcall').value)">Diesel horn</button>
+  <button class="small" onclick="post('/api/horn','type=1&amp;call='+$('hcall').value)">Steam whistle</button>
+  <button class="small" onclick="post('/api/locobell')">Engine bell</button>
+ </div>
+ <label>Auto demo: a train comes by every</label>
+ <select id="demo"><option value="0">Off</option><option value="2">~2 min</option><option value="5">~5 min</option><option value="10">~10 min</option><option value="20">~20 min</option><option value="30">~30 min</option><option value="60">~60 min</option></select>
 </div>
 
 <div class="card">
@@ -159,7 +171,7 @@ function setv(o){post('/api/set',new URLSearchParams(o).toString());}
 for(const id of ['fpm','bri','vol','brate','tune']){
  $(id).addEventListener('input',e=>$(id+'_v').textContent=e.target.value);
  $(id).addEventListener('change',e=>setv({[id]:e.target.value}));}
-for(const id of ['style','pat','btype','bstop','auto','tclr','amber','idle','preset']) $(id).onchange=e=>setv({[id]:e.target.value});
+for(const id of ['style','pat','btype','bstop','auto','tclr','amber','idle','preset','demo']) $(id).onchange=e=>setv({[id]:e.target.value});
 $('sync').onchange=e=>setv({sync:e.target.checked?1:0});
 $('vol2').addEventListener('input',e=>{$('vol2_v').textContent=e.target.value;$('vol').value=e.target.value;$('vol_v').textContent=e.target.value;});
 $('vol2').addEventListener('change',e=>setv({vol:e.target.value}));
@@ -168,6 +180,7 @@ $('col').onchange=e=>setv({col:e.target.value});
 $('bell').onchange=e=>setv({bell:e.target.checked?1:0});
 fetch('/api/presets').then(r=>r.json()).then(list=>{list.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;$('preset').appendChild(o);});
  if(S)$('preset').value=S.preset;});
+fetch('/api/horncalls').then(r=>r.json()).then(list=>{list.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;$('hcall').appendChild(o);});});
 fetch('/api/bells').then(r=>r.json()).then(list=>{list.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name;$('btype').appendChild(o);});
  if(S)$('btype').value=S.btype;});
 function apply(s){
@@ -175,7 +188,8 @@ function apply(s){
  for(const id of ['fpm','bri','vol','brate','tune','bstop','auto','tclr','amber']){
   if($(id)!==ed||first)$(id).value=s[id];
   if($(id+'_v'))$(id+'_v').textContent=s[id];}
- for(const id of ['style','pat','btype','idle','preset']) if($(id)!==ed)$(id).value=s[id];
+ for(const id of ['style','pat','btype','idle','preset','demo']) if($(id)!==ed)$(id).value=s[id];
+ $('trainbtn').textContent=s.train?'Stop the train':'\u{1F682} A train comes by';
  $('sync').checked=!!s.sync;
  if($('vol2')!==ed)$('vol2').value=s.vol; $('vol2_v').textContent=s.vol;
  if($('col')!==ed)$('col').value=s.col;

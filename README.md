@@ -29,14 +29,14 @@ Uses the legacy `driver/i2s.h` API — still builds on Arduino core 3.x with a d
 | NS4168 SDATA        | 22 | |
 | NS4168 CTRL         | –  | Strapped on this module (`AMP_CTRL_PIN -1`). To drive it, pick a free GPIO other than 27/33 |
 | Trigger input       | –  | Disabled on this build (`TRIGGER_PIN -1`); set a GPIO to use a track detector or relay |
-| Button1 (on/off)    | 33 | Momentary, GPIO to GND. Each press toggles the crossing active / clear |
+| Button1 (on/off)    | 33 | Momentary, GPIO to GND. Tap: crossing on / off. Hold 3 s: a train comes by |
 | Button2 (signal)    | 27 | Momentary, GPIO to GND. Tap: while clear, starts the crossing; while active, steps to the next country signal. Hold 3 s: back to signal #1 |
 
 The buttons work with no phone, computer or Wi-Fi: power the board and use them. Settings
 persist across power cycles. They use the internal pull-ups, so no resistors are needed;
-30 ms debounce, acting on the press.
+30 ms debounce. Taps act on release, so a 3 s hold never also counts as a tap.
 
-Button2 steps through the 10 country presets in the order of the web UI's preset list (lights
+Button2 steps through the presets (10 countries plus the classic wig-wag) in the order of the web UI's preset list (lights
 and bell together), then wraps to the first. "Custom" is skipped. Signal #1 is
 "USA / Canada - classic gong"; holding Button2 for 3 s jumps there (and starts the crossing
 if it was clear). A tap acts when released, so a hold never also steps the signal.
@@ -67,9 +67,42 @@ for the recordings, method and numbers. The others (pneumatic heavy gong, electr
 UK yodel, Russian trembler, Polish pulsed tone, siren) are still stylised, because no clean
 recording of them was found.
 
-### Train horn and steam whistle
-Two web buttons sound a train horn (Nathan K5LA chord) or a three-chime steam whistle in the US
-crossing pattern: long, long, short, long. They use the bell volume and can play over the bell.
+### Trains
+The **Trains** card on the web page:
+- **A train comes by**: the crossing comes on and its bell rings; 16 s before the train arrives
+  the horn sounds the crossing call (49 CFR 222.21(b): 15-20 s), holding the last long until
+  the engine reaches the crossing; the engine bell rings as it approaches; horn and bell rise
+  in pitch and loudness as the train comes and drop as it passes (Doppler); wheels click over
+  the rail joint and the rumble passes for about 11 s (2 locomotives and 10 cars at 40 mph);
+  then the crossing clears. On the board, with no phone: **hold Button1 for 3 s**.
+- **Horn signal**: plays any of 7 North American rule-book horn signals on the **diesel
+  horn** (Nathan K5LA chord) or the **steam whistle** (three-chime):
+
+  | Signal | Sounds | Rule (CROR 14 / GCOR) |
+  |---|---|---|
+  | Grade crossing | long long short long | 14 (l) |
+  | Proceed, releasing brakes | long long | 14 (b) |
+  | Backing up | short short short | 14 (h) |
+  | Acknowledge | short short | 14 (g) |
+  | Approaching station | short | 14 (m) |
+  | Curve or station ahead | long short | 14 (q) |
+  | Warning, people or animals | series of shorts | 14 (p) |
+
+  Source: the horn signal table in [Wikipedia "Train horn"](https://en.wikipedia.org/wiki/Train_horn).
+  The rules fix the order of long and short sounds, not their lengths.
+- **Engine bell**: the locomotive's own brass bell, rung for 8 s.
+- **Auto demo**: a train comes by every ~2-60 minutes (randomised +/-25 %) while the
+  crossing is idle. Off by default; the setting is saved, so it keeps running with no phone.
+
+Horn, whistle and train sounds use the bell volume. Sound physics and sources:
+[docs/bell-measurements.md](docs/bell-measurements.md).
+
+### Classic wig-wag
+The extra preset **USA 1920s-50s wig-wag** imitates the "Magnetic Flagman": one red lamp on a
+swinging target, with a gong struck at each swing (Wikipedia
+["Wigwag (railroad)"](https://en.wikipedia.org/wiki/Wigwag_(railroad))). The sweep pattern
+swings the lit spot from end to end, and with bell sync on, the gong strikes at each end.
+No published swing rate was found; 30 swings a minute each way is a choice.
 
 Selecting a type loads its usual rate. Volume, rate and tune can then be adjusted, and the bell can
 be silenced after a set time, as at crossings whose bell stops once the gates are down.
@@ -114,7 +147,10 @@ The white "safe" lamp uses the centre four LEDs of each lamp (LED 5-8 and 17-20)
 - `POST|GET /api/set?mode=1&pat=0&col=%23ff0a00&fpm=45&btype=1&vol=60…`: any subset of keys
   (`mode` 0 = clear, 1 = active, 2 = lamp test)
 - `POST /api/strike`: test the bell
-- `POST /api/horn?type=0|1`: train horn (0) or steam whistle (1), one crossing pattern
+- `POST /api/horn?type=0|1&call=N`: diesel horn (0) or steam whistle (1) playing horn signal N (see `GET /api/horncalls`)
+- `POST /api/scene` (`?stop=1` to stop): a train comes by
+- `POST /api/locobell`: ring the engine bell for 8 s
+- `demo=N` in `/api/set`: auto demo every ~N minutes (0 = off)
 - `POST /api/reset`: put every setting back to the defaults (preset 1) and clear the crossing; Wi-Fi settings are compiled in and unchanged
 
 Settings persist in NVS. The active/clear state does not, so the crossing always boots clear.

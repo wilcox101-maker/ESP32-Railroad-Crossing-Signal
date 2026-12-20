@@ -103,6 +103,16 @@ static const BellVoice BELL_VOICES[] = {
    {{1.000f,0.12f,1.07f},{1.712f,0.33f,0.43f},{2.560f,0.31f,0.26f},{3.541f,1.00f,0.08f},
     {4.636f,0.43f,0.09f},NP}, 5,
    0.25f, 0.003f, 0.01f, 0.0f, 0.0f, 0.60f, 131, 0},
+
+  // 11 — Locomotive bell (cast brass, swinging): the engine's own bell, not a crossing bell.
+  //      MEASURED partials: Freesound 591938 (train passing with bell, CC0, FunWithSound):
+  //      650/1234/1541/2655/4086 Hz. That recording's strike timing is masked by the train,
+  //      so the rate (60/min, about one swing a second) is a choice, not a measurement.
+  {"Locomotive bell (brass)", 650.0f,
+   {{1.000f,0.43f,0.82f},{1.899f,0.88f,0.72f},{2.371f,0.79f,0.42f},{4.085f,1.00f,0.42f},
+    {6.286f,0.93f,0.26f},NP}, 5,
+   0.12f, 0.003f, 0.05f, 0.0f, 0.0f, 0.55f, 60, 0},
 };
+#define LOCO_BELL_VOICE 11
 #undef NP
 static const int NUM_BELL_VOICES = sizeof(BELL_VOICES) / sizeof(BELL_VOICES[0]);
