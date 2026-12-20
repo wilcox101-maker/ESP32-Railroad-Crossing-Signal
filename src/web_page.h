@@ -37,7 +37,7 @@ main{max-width:540px;margin:auto;padding:14px}
 button{flex:1;padding:14px;border:0;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;background:#3a332c;color:var(--fg);
  border-bottom:3px solid #0006}
 button:active{transform:translateY(1px);border-bottom-width:2px}
-button.go{background:#b3160a}button.stop{background:#2d5a2d}button.small{padding:9px;font-size:.85rem;font-weight:500}
+button.on{background:#2d7a2d}button.off{background:#b3160a}button.small{padding:9px;font-size:.85rem;font-weight:500}
 button.danger{background:transparent;border:2px solid #b3160a;color:#ff8a80;margin-top:14px}
 @keyframes blink{50%{opacity:.35}}
 .pill.live{animation:blink 1.3s step-end infinite}
@@ -69,8 +69,8 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 
 <div class="card">
  <div class="btns">
-  <button class="go" onclick="setv({mode:1})">Activate</button>
-  <button class="stop" onclick="setv({mode:0})">Clear</button>
+  <button class="on" onclick="setv({mode:1})">ON</button>
+  <button class="off" onclick="setv({mode:0})">OFF</button>
  </div>
  <div class="btns" style="margin-top:10px">
   <button class="small" onclick="setv({mode:2})">Lamp test (steady)</button>
