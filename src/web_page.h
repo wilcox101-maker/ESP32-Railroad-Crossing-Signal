@@ -1,11 +1,12 @@
 #pragma once
 #include <pgmspace.h>
+#include "config.h"  // SITE_NAME
 
 // Single-page web UI. GET /api/state, GET /api/bells, POST /api/set, POST /api/strike.
 static const char INDEX_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Railroad Crossing</title>
+<title>)HTML" SITE_NAME R"HTML(</title>
 <style>
 :root{--bg:#111;--card:#1c1c1c;--fg:#eee;--mut:#999;--lamp:#ff0a00}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg)}
@@ -32,7 +33,7 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 .pill.live{background:#b3160a}
 .hint{font-size:.75rem;color:var(--mut);margin-top:3px}
 </style></head><body>
-<header><h1>RAILROAD CROSSING</h1><span id="pill" class="pill">idle</span></header>
+<header><h1>)HTML" SITE_NAME R"HTML(</h1><span id="pill" class="pill">idle</span></header>
 <main>
 <div class="card">
  <div class="strip" id="strip"></div>

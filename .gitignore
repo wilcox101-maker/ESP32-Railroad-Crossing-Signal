@@ -1,3 +1,7 @@
+# PlatformIO build output and caches
 .pio/
 .vscode/
+
+# Private per-build settings (site name, Wi-Fi passwords)
+src/local_config.h
 *.bin

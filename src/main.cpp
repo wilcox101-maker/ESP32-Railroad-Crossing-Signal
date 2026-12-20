@@ -24,7 +24,7 @@
 // Settings (persisted in NVS) and runtime state
 // ---------------------------------------------------------------------------
 enum Mode : uint8_t { MODE_OFF = 0, MODE_FLASH = 1, MODE_STEADY = 2 };
-enum Source : uint8_t { SRC_NONE = 0, SRC_WEB = 1, SRC_TRIGGER = 2 };
+enum Source : uint8_t { SRC_NONE = 0, SRC_WEB = 1, SRC_TRIGGER = 2, SRC_BUTTON = 3 };
 enum Pattern : uint8_t {
   PAT_ALTERNATE = 0,   // classic alternating flash (US / most of the world)
   PAT_ALT_GAP   = 1,   // alternating with a short dark gap between lamps
@@ -476,7 +476,76 @@ static void renderLights(float dt) {
 }
 
 // ---------------------------------------------------------------------------
-// Control logic: trigger input, timers, bell gating
+// Push buttons. A press counts once the input has held a new level for
+// BUTTON_DEBOUNCE_MS (the stable-interval method of Arduino's Debounce example and
+// the Bounce2 library). Button1 acts on the press edge. Button2 tells a short press
+// (acts on release) from a long hold (acts once at BUTTON_LONG_MS while still held),
+// the click / long-press split used by the OneButton library.
+// ---------------------------------------------------------------------------
+enum BtnEvent : uint8_t { BTN_NONE = 0, BTN_PRESS, BTN_SHORT, BTN_LONG };
+
+struct Button {
+  int8_t   pin;
+  bool     stable;     // debounced level, true = pressed
+  bool     last;       // last raw reading
+  uint32_t changeMs;   // when the raw reading last changed
+  uint32_t downMs;     // when the debounced press began
+  bool     longDone;   // long-hold event already sent for this press
+};
+static Button btnPower   = {BUTTON_POWER_PIN, false, false, 0, 0, false};
+static Button btnPattern = {BUTTON_PATTERN_PIN, false, false, 0, 0, false};
+
+static void applyPreset(int i);
+
+// Returns BTN_PRESS on the press edge, then either BTN_LONG (once, while held past
+// BUTTON_LONG_MS) or BTN_SHORT on a release before that.
+static BtnEvent buttonEvent(Button &b, uint32_t now) {
+  if (b.pin < 0) return BTN_NONE;
+  bool raw = digitalRead(b.pin) == LOW;
+  if (raw != b.last) { b.last = raw; b.changeMs = now; }
+  if (raw != b.stable && now - b.changeMs >= BUTTON_DEBOUNCE_MS) {
+    b.stable = raw;
+    if (raw) { b.downMs = now; b.longDone = false; return BTN_PRESS; }
+    return b.longDone ? BTN_NONE : BTN_SHORT;
+  }
+  if (b.stable && !b.longDone && now - b.downMs >= BUTTON_LONG_MS) {
+    b.longDone = true;
+    return BTN_LONG;
+  }
+  return BTN_NONE;
+}
+
+static void selectPreset(int i, uint32_t now) {
+  applyPreset(i);
+  saveSettings();
+  if (mode != MODE_FLASH) setMode(MODE_FLASH, SRC_BUTTON);
+  activeSinceMs = now;  // restart the sequence (amber-first patterns)
+  Serial.printf("[xing] preset=%d %s\n", i, PRESETS[i].name);
+}
+
+static void updateButtons(uint32_t now) {
+  if (buttonEvent(btnPower, now) == BTN_PRESS) {
+    if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_BUTTON);
+    else setMode(MODE_OFF, SRC_NONE);
+  }
+  switch (buttonEvent(btnPattern, now)) {
+    case BTN_SHORT:
+      // While clear, a press starts the crossing on the current signal so the change is
+      // visible without the web UI; presses while active step to the next country preset
+      // (lights + bell), skipping "Custom" (index 0) and wrapping after the last.
+      if (mode == MODE_OFF) { setMode(MODE_FLASH, SRC_BUTTON); break; }
+      selectPreset(cfg.preset + 1 >= NUM_PRESETS ? 1 : cfg.preset + 1, now);
+      break;
+    case BTN_LONG:
+      selectPreset(1, now);  // hold: back to signal #1, and start it if clear
+      break;
+    default:
+      break;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Control logic: trigger input, buttons, timers, bell gating
 // ---------------------------------------------------------------------------
 static void updateControl() {
   uint32_t now = millis();
@@ -497,6 +566,8 @@ static void updateControl() {
   }
 #endif
 
+  updateButtons(now);
+
   uint32_t elapsedS = (now - activeSinceMs) / 1000UL;
   bool triggerHeld = (source == SRC_TRIGGER) && (now - triggerLastLowMs < 100);
   if (mode == MODE_FLASH && cfg.autoOffS && !triggerHeld && elapsedS >= cfg.autoOffS)
@@ -516,7 +587,7 @@ static void updateControl() {
 // Web server
 // ---------------------------------------------------------------------------
 static const char *srcName(Source s) {
-  return s == SRC_WEB ? "web" : s == SRC_TRIGGER ? "trigger" : "none";
+  return s == SRC_WEB ? "web" : s == SRC_TRIGGER ? "trigger" : s == SRC_BUTTON ? "button" : "none";
 }
 
 static void sendState() {
@@ -691,6 +762,12 @@ void setup() {
 #endif
 #if TRIGGER_PIN >= 0
   pinMode(TRIGGER_PIN, INPUT_PULLUP);
+#endif
+#if BUTTON_POWER_PIN >= 0
+  pinMode(BUTTON_POWER_PIN, INPUT_PULLUP);
+#endif
+#if BUTTON_PATTERN_PIN >= 0
+  pinMode(BUTTON_PATTERN_PIN, INPUT_PULLUP);
 #endif
 
   for (int i = 0; i < SINE_SIZE; i++) sineLut[i] = sinf(2.0f * (float)M_PI * i / SINE_SIZE);

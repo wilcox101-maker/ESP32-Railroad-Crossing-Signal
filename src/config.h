@@ -1,4 +1,12 @@
 #pragma once
+// Per-build private settings (site name, Wi-Fi passwords) live in src/local_config.h, which is
+// not committed. Copy src/local_config.example.h to src/local_config.h and edit it.
+#if __has_include("local_config.h")
+#include "local_config.h"
+#endif
+#ifndef SITE_NAME
+#define SITE_NAME        "Railroad Crossing"   // web page header and tab title
+#endif
 // ---------------------------------------------------------------------------
 // Hardware configuration — ESP32-WROOM-32
 // Pins avoid the strapping pins (0, 2, 5, 12, 15) and flash pins (6-11).
@@ -23,8 +31,17 @@
 #define AMP_CTRL_PIN     -1    // this module (5-pin G/V/BCL/LRC/DIN) straps CTRL on-board
 
 // Optional external trigger (track detector, switch, relay contact).
-// Active LOW, internal pull-up. Set to -1 to disable.
-#define TRIGGER_PIN      32
+// Active LOW, internal pull-up. Set to -1 to disable (nothing is wired to it on this build).
+#define TRIGGER_PIN      -1
+
+// Momentary push buttons, wired from the GPIO to GND (active LOW, internal pull-up).
+// GPIO27 and GPIO33 are general I/O with internal pull-ups; they are not strapping pins
+// (0, 2, 5, 12, 15) and not the input-only pins 34-39, which have no internal pull-ups
+// (ESP-IDF GPIO reference). Set either to -1 to disable it.
+#define BUTTON_POWER_PIN    33   // Button1: toggle the crossing on/off
+#define BUTTON_PATTERN_PIN  27   // Button2: cycle to the next country signal (preset)
+#define BUTTON_DEBOUNCE_MS  30   // input must hold steady this long to count (same as trigger)
+#define BUTTON_LONG_MS    3000   // hold Button2 this long to go back to signal #1
 
 // Power budget (5 V supply). LED current is estimated every frame and the whole strip is
 // scaled down if it would exceed LED_BUDGET_MA. For a 5 V 2 A brick:
@@ -54,7 +71,13 @@
 // also joins that network (AP+STA), so the UI is reachable both ways.
 // ---------------------------------------------------------------------------
 #define AP_SSID_PREFIX   "Crossing-"      // the last 4 hex digits of the MAC are appended
-#define AP_PASSWORD      "crossing1234"   // 8+ chars; change before use
+#ifndef AP_PASSWORD
+#define AP_PASSWORD      "crossing1234"   // 8+ chars; set your own in local_config.h
+#endif
+#ifndef STA_SSID
 #define STA_SSID         ""
+#endif
+#ifndef STA_PASSWORD
 #define STA_PASSWORD     ""
+#endif
 #define MDNS_NAME        "crossing"       // http://crossing.local when on STA

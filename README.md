@@ -27,8 +27,20 @@ Uses the legacy `driver/i2s.h` API — still builds on Arduino core 3.x with a d
 | NS4168 BCLK         | 26 | |
 | NS4168 LRCLK        | 25 | |
 | NS4168 SDATA        | 22 | |
-| NS4168 CTRL         | 27 | LOW = shutdown, HIGH = on (left channel). Set `AMP_CTRL_PIN -1` if your module straps it |
-| Trigger input       | 32 | Optional. Active LOW to GND (track detector, switch, relay). `-1` disables |
+| NS4168 CTRL         | –  | Strapped on this module (`AMP_CTRL_PIN -1`). To drive it, pick a free GPIO other than 27/33 |
+| Trigger input       | –  | Disabled on this build (`TRIGGER_PIN -1`); set a GPIO to use a track detector or relay |
+| Button1 (on/off)    | 33 | Momentary, GPIO to GND. Each press toggles the crossing active / clear |
+| Button2 (signal)    | 27 | Momentary, GPIO to GND. Tap: while clear, starts the crossing; while active, steps to the next country signal. Hold 3 s: back to signal #1 |
+
+The buttons work with no phone, computer or Wi-Fi: power the board and use them. Settings
+persist across power cycles. They use the internal pull-ups, so no resistors are needed;
+30 ms debounce, acting on the press.
+
+Button2 steps through the 21 country presets in the order of the web UI's preset list (lights
+and bell together), then wraps to the first. "Custom" is skipped. Signal #1 is
+"USA / Canada - classic gong"; holding Button2 for 3 s jumps there (and starts the crossing
+if it was clear). A tap acts when released, so a hold never also steps the signal. The preset table below groups
+countries that share a description, so it has 17 rows for the 21 presets.
 
 Strip power: 5 V supply, 1000 µF across the strip input, and common ground with the ESP32.
 Worst case is 24 LEDs at full white, about 1.4 A. In red-only patterns at full brightness it is
@@ -37,7 +49,9 @@ around 0.3 A.
 ## Use
 
 1. `pio run -t upload` (port COM8 is set in `platformio.ini`).
-2. Join Wi-Fi `Crossing-XXXX`, password `crossing1234` (change it in `src/config.h`).
+2. Join Wi-Fi `Crossing-XXXX`. The password is `AP_PASSWORD`: set your own in `src/local_config.h`
+   (copy `src/local_config.example.h`; that file is not committed). Without it the default is
+   `crossing1234`. `SITE_NAME` there sets the web page header.
 3. Open http://192.168.4.1/ (or http://crossing.local/ if you set `STA_SSID` to join your LAN).
 
 ### Light patterns
