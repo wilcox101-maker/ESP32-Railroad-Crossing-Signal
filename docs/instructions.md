@@ -1,0 +1,164 @@
+# Build and use instructions
+
+## Contents
+1. [Parts](#parts)
+2. [Wiring](#wiring)
+3. [Building the mast](#building-the-mast)
+4. [Software and flashing](#software-and-flashing)
+5. [First use](#first-use)
+6. [The two buttons](#the-two-buttons)
+7. [The web page](#the-web-page)
+8. [Grown-up settings](#grown-up-settings)
+9. [Troubleshooting](#troubleshooting)
+10. [HTTP API](#http-api)
+
+## Parts
+
+| Part | Used here | Notes |
+|---|---|---|
+| ESP32 board | ESP32-WROOM-32D dev board (CP2102 USB) on a G/V/S expansion board | Any classic ESP32 dev board works |
+| LEDs | 24 × WS2812B (two 12-LED rings or strip lengths) | LED 1-12 = left lamp, LED 13-24 = right lamp |
+| Amplifier | NS4168 I2S mono class-D module (pins G / V / BCL / LRC / DIN) | CTRL is tied on this module |
+| Speaker | 4 Ω, 3 W | The firmware limits output to about 2.5 W peak |
+| Buttons | 2 momentary push buttons | Wired to ground; no resistors needed |
+| Power | 5 V 2 A USB supply | Shared by the ESP32, LEDs and amplifier |
+| Small parts | 330 Ω resistor (LED data line), 1000 µF capacitor (across the LED supply), lever connectors | A 74AHCT125 level shifter on the LED data line is recommended |
+| Mast and base | Reclaimed wood, crossbuck sign, optional round yellow advance-warning sign | |
+
+## Wiring
+
+| Function | ESP32 GPIO | Notes |
+|---|---:|---|
+| WS2812B data in | 13 | Through the 330 Ω resistor |
+| NS4168 BCLK | 26 | |
+| NS4168 LRCLK | 25 | |
+| NS4168 DIN (data) | 22 | |
+| NS4168 CTRL | – | Tied on this module (`AMP_CTRL_PIN -1`). To drive it, use a free GPIO other than 27/33 |
+| Button 1 (on/off) | 33 | Momentary, from the pin to GND |
+| Button 2 (crossing style) | 27 | Momentary, from the pin to GND |
+| Trigger input | – | Off in this build (`TRIGGER_PIN -1`). Set a GPIO in `src/config.h` to use a track detector or relay contact |
+
+**Power:**
+- **Supply:** 5 V to the LED strip, the amplifier and the ESP32's 5 V pin, all on one common ground.
+- **Capacitor:** put the 1000 µF capacitor across the strip's 5 V input.
+- **LED current:** the firmware estimates it every frame and keeps it under 850 mA. That
+  leaves room on a 2 A supply for Wi-Fi peaks and the amplifier. Red-only patterns at full
+  brightness draw about 0.3 A.
+
+**Pin choice:**
+- **Why GPIO27 and GPIO33:** both have internal pull-ups, and neither is a strapping pin
+  (0, 2, 5, 12, 15) or input-only (34-39) (ESP-IDF GPIO reference).
+- **Other pins:** the LED and I2S pins also avoid the strapping pins and the flash pins (6-11).
+
+## Building the mast
+
+- **Lamps:** the two 12-LED lamps go side by side under the crossbuck, left lamp = LEDs 1-12.
+- **Front of the base:** the speaker and the two buttons.
+- **Inside the base:** the ESP32 and the amplifier, with the USB socket reachable for power
+  and updates.
+- **White "safe" lamp:** some country styles use a white lamp, made from the centre four
+  LEDs of each lamp (LEDs 5-8 and 17-20).
+
+## Software and flashing
+
+1. **Install** [PlatformIO](https://platformio.org/) (in VS Code, or the command-line tool).
+2. **Clone** this repository.
+3. **Local settings:** copy `src/local_config.example.h` to `src/local_config.h`, then set:
+   - `AP_PASSWORD`: the password for the crossing's own Wi-Fi, 8 characters or more.
+   - `SITE_NAME`: the header on the web page, for example the name of your railroad.
+   - Optional: `STA_SSID` / `STA_PASSWORD` to also join your home Wi-Fi.
+
+   `local_config.h` is never committed, so your names and passwords stay on your computer.
+4. **Flash:**
+   - With PlatformIO: `pio run -t upload` (the port is set in `platformio.ini`).
+   - On Windows: run `.\flash.ps1`, or `.\flash.ps1 -Port COM9` for another port.
+
+   `flash.ps1` builds, uploads and then shows the boot log.
+5. **Serial log:** run `.\monitor.ps1` (or `pio device monitor`) at 115200 baud.
+
+## First use
+
+1. Power the board. The crossing always starts **off** (clear). Settings from last time are
+   kept.
+2. Press **Button 1**: the lamps flash and the bell rings. Press it again to stop.
+3. **For the phone page:**
+   - **Join the Wi-Fi** called `Crossing-XXXX`. The last 4 characters come from the board.
+   - **Password:** `AP_PASSWORD`.
+   - **Open the page:** http://192.168.4.1/. On your home network it's http://crossing.local/
+     instead, if you set `STA_SSID`.
+
+## The two buttons
+
+The buttons work without any phone or Wi-Fi.
+
+| | Tap | Hold 3 seconds |
+|---|---|---|
+| **Button 1** | Crossing on / off. Off also stops every sound | A train comes by: the next type each time (freight, steam, passenger, bullet, European, trolley) |
+| **Button 2** | When off: turns the crossing on. When on: the next crossing style | Back to style 1 (US classic gong) |
+
+- **When taps count:** a tap counts when the button is released, so a 3-second hold is never
+  also a tap.
+- **Crossing styles:** Button 2 cycles through 11 of them (10 countries and the wig-wag).
+- **Memory:** the chosen style is saved.
+
+## The web page
+
+The top of the page is for a young child:
+
+- **Status banner:** says what is happening, for example "The steam train is coming!",
+  "Here it goes!", "Wave at the caboose!" or "Bye-bye, freight train!"
+- **ON / OFF:** OFF stops everything at once: the crossing, any train, horns, whistles, bells
+  and the voice.
+- **Pick a train!:** six picture buttons. Each plays a whole scene:
+  1. The crossing comes on.
+  2. The train approaches with its horn or bell getting higher and louder.
+  3. It passes with wheel clicks and rumble.
+  4. It leaves, and the crossing clears.
+- **Pick a crossing!:** 11 flag buttons. One tap switches the lights and bell to that country
+  and turns the crossing on. The current one is outlined in yellow.
+- **Make a sound!:** horn, steam whistle, engine bell, crossing bell, and "All aboard!" (a
+  spoken "All aboard!" and then the conductor's whistle).
+- **Volume:** one slider for all sounds.
+
+## Grown-up settings
+
+Tap **Grown-up settings** to open:
+
+| Card | What it does |
+|---|---|
+| Status | Live state, LED current, and a lamp test (steady) |
+| Horn signals | 7 rule-book horn signals on 4 horns (diesel K5LA, steam whistle, passenger P3, European two-tone); **auto demo**: a random train every ~2-60 minutes while idle (off by default; saved) |
+| Country preset | The 11 crossing styles, the same as the flag buttons |
+| Lights | Pattern (alternating, alternating with gap, unison, double-flash, wig-wag sweep, UK amber-then-red, German amber-then-red), colour, speed, brightness, LED or incandescent fade, white "safe" lamp, amber time |
+| Bell | Bell on/off, bell type (12 voices), volume, strike rate, tune, strike in time with the lamps, silence after N seconds |
+| Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (asks first; Wi-Fi name and password don't change) |
+
+- **Saving:** settings save automatically.
+- **Custom:** changing a light or bell setting by hand switches the style to *Custom*.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Red shows as green | The LEDs may be RGB rather than GRB: change `NEO_GRB` to `NEO_RGB` in `src/main.cpp` |
+| No sound | Volume above 0 and the bell enabled, then the amplifier wiring (BCLK 26, LRCLK 25, DIN 22) and its 5 V supply |
+| Sound distorts or the board resets at loud volume | Use a 2 A or better supply, add the 1000 µF capacitor, and keep LED brightness moderate |
+| No `Crossing-XXXX` Wi-Fi | Wait 5 seconds after power-up, then check the serial log for `[wifi] AP ...` |
+| Page loads but buttons do nothing | Reload the page. The phone must stay on the crossing's Wi-Fi |
+| A train arrives on its own | The auto demo is on: set it to Off in Grown-up settings |
+| Lamps too dim | Raise brightness. If "power-capped" shows in the status, the 850 mA LED limit is in force |
+
+## HTTP API
+
+- `GET /api/state`: every setting and the live state, as JSON.
+- `GET /api/bells`, `/api/presets`, `/api/trains`, `/api/horncalls`: the lists of bell voices,
+  crossing styles, trains and horn signals.
+- `POST|GET /api/set?...`: any subset of settings, for example
+  `mode=1&preset=3&vol=60`. `mode` is 0 = clear, 1 = active, 2 = lamp test, and
+  `demo=N` sets the auto demo to every ~N minutes (0 = off).
+- `POST /api/scene?type=N`: train N comes by. `?stop=1` stops everything.
+- `POST /api/horn?type=0-3&call=N`: horn 0 = diesel K5LA, 1 = steam whistle,
+  2 = passenger P3, 3 = European two-tone, playing horn signal N.
+- `POST /api/strike`: the crossing bell. `POST /api/locobell`: the engine bell.
+  `POST /api/allaboard`: the voice and whistle.
+- `POST /api/reset`: back to the defaults.

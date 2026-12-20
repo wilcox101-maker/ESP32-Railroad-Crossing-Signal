@@ -1,0 +1,110 @@
+# History and accuracy of the sounds and signals
+
+This model aims to look and sound like real crossings and trains. This page explains what
+each signal and sound is based on, and where the model has to estimate.
+
+**How to read the marks:**
+- ✅ **Sourced:** taken from a rule, a standard, a manufacturer or a measured recording,
+  cited below.
+- 🟡 **Estimated:** a value chosen by ear or as a typical figure, because no published value
+  or clean recording was found.
+
+All sounds are synthesised in code; none are recordings. How the measured ones were fitted is
+in [bell-measurements.md](bell-measurements.md).
+
+## Crossing lights
+
+| Signal | In the model | Basis |
+|---|---|---|
+| US / Canada flashers | Two red lamps flashing alternately, 45 flashes a minute per lamp | ✅ The MUTCD (Part 8, flashing-light signals) requires the two red units to flash alternately at 35-65 flashes per minute per lamp ([Maryland MUTCD 2011, ch. 8C](https://www.roads.maryland.gov/mmutcd/2011_Chapters_08C.pdf); [FRA grade crossing toolkit](https://gradecrossingtoolkit.fra.dot.gov/eLib/Details/L00081)) |
+| US wig-wag ("Magnetic Flagman") | One red lamp swinging side to side, a gong at each swing | ✅ About 1914 (one account says 1907, Albert Hunt, Pacific Electric). A red disc on a pendulum with a light in the centre, and a mechanical gong struck with each swing ([Wikipedia: Wigwag](https://en.wikipedia.org/wiki/Wigwag_(railroad))). 🟡 Swing rate (30 a minute each way): no published figure found |
+| UK | Steady amber, then alternating red | ✅ UK level crossing light sequence ([GOV.UK: level crossing signs and signals](https://www.gov.uk/government/publications/know-your-traffic-signs/level-crossing-signs-and-signals)) |
+| Germany | Either a single flashing red ("Blinklicht") or steady amber then steady red ("Lichtzeichen"), with a slow bell, which may strike in time with the flash | ✅ German railway rules, EBO Annex 5 / Bavarian EBOA Annex 10: warning bells may be added to the flashing light, striking in the flashing rhythm ([EBO Anlage 5](https://lxgesetze.de/ebo/AL-5); [BayEBOA Anlage 10](https://www.gesetze-bayern.de/Content/Document/BayEBOA-ANL_10)) |
+| France, Denmark | Single flashing red | 🟡 From descriptions of those crossings; not re-checked against a primary rule |
+| Russia / CIS | Alternating red; a moon-white light flashes when the crossing is clear | ✅ Russian traffic rules treat the flashing moon-white light as "you may cross" (rules section 6.9, via a [non-official mirror](https://en.avtotachki.com/signaly-svetofora-i-regulirovschika/)); makers' signal heads carry red and moon-white lamps ([Elteza](https://elteza.ru/en/products/napolnoe-oborudovanie-dlya-sistem-zhat/Levelcrossingsignal/)) |
+| Japan, Australia, Poland | Alternating red | 🟡 General descriptions; flash rate 50 a minute is a choice |
+
+**Which countries:** the 10 country styles are the systems with the most level crossings,
+ranked by published counts:
+
+| Country | Level crossings (approx.) | Source |
+|---|---|---|
+| USA | ~210,000 (2015) | [FRA](https://railroads.fra.dot.gov/program-areas/highway-rail-grade-crossing/highway-rail-grade-crossings-overview), [BTS Table 2-12](https://www.bts.gov/archive/publications/state_transportation_statistics/state_transportation_statistics_2015/chapter-2/table2_12) |
+| Canada | ~23,000 public + private | [Transport Canada](https://tc.canada.ca/en/rail-transportation/grade-crossings/grade-crossings-regulations-what-you-need-know) |
+| Japan | ~33,000 (FY2019) | [MIC](https://www.soumu.go.jp/main_content/000779942.pdf) |
+| Australia | 20,000+ (2022) | national level crossing safety strategy, via [Level crossings by country](https://en.wikipedia.org/wiki/Level_crossings_by_country) |
+| France, Germany, Poland | ~14,000 / ~13,000 / ~12,000 (2024) | [Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Characteristics_of_the_railway_network_in_Europe) |
+| UK | ~6,000, of which ~1,500 public road | [Level crossings in the UK](https://en.wikipedia.org/wiki/Level_crossings_in_the_United_Kingdom) |
+| Russia | no current published total found | |
+
+## Crossing bells
+
+| Bell | In the model | Basis |
+|---|---|---|
+| US mechanical gong | 151 strikes a minute, strongest tone 2435 Hz, long ring | ✅ Measured from a US crossing recording ([Freesound 263395](https://freesound.org/s/263395/), CC0) |
+| US electronic bell (e-bell) | 160 strikes a minute, exactly regular, tones 600-2743 Hz | ✅ Measured from a Safetran/Siemens e-bell recording ([Freesound 737301](https://freesound.org/s/737301/), CC BY 4.0) |
+| Japan "kan-kan" | Two tones struck together, 553 + 654 Hz, 125 a minute | ✅ Measured from a Tokyo crossing ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Level_crossing_in_Japan_-_Tokyo_-_near_Ebaramachi_Station_-_2022_Oct_24.ogg), CC BY 4.0). "Kan-kan" is a nickname, not a specification ([trafficnews.jp](https://trafficnews.jp/post/111662)) |
+| French electronic bell | 168 a minute, bright inharmonic ring | ✅ Measured from a crossing in Albi ([Freesound 753073](https://freesound.org/s/753073/), CC0) |
+| German "Wecker" | 131 a minute, tones 878-4068 Hz | ✅ Measured from a Taunusbahn crossing ([Commons](https://commons.wikimedia.org/wiki/File:B%C3%9C_TSB_Waldkrankenhaus.ogg), CC BY-SA 3.0) |
+| UK two-tone yodel | A continuous two-pitch warble | ✅ It exists and rises in pitch and rate when a second train is coming ([Network Rail, 2012](https://www.networkrailmediacentre.co.uk/news/voice-warnings-to-improve-safety-at-level-crossings)). 🟡 Pitches and rate: no clean recording found |
+| Russian trembler bell, Polish pulsed tone, pneumatic heavy gong | | 🟡 Stylised; no clean recording found |
+
+**Measured** means the pitch of each overtone, its loudness, how long it rings and the strike
+rate were taken from the recording. A render of the model then matched the recording within
+about 1 dB.
+
+## Trains
+
+| Train | Speed | Horn or bell | Extras | Basis |
+|---|---|---|---|---|
+| Freight | 40 mph | Nathan K5LA horn: D#4 F#4 G#4 B4 D#5 (311/370/415/494/622 Hz) | Engine bell, caboose, slack clanks | ✅ 40 mph is the FRA Class 3 freight limit ([49 CFR 213.9](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-213/subpart-A/section-213.9)); K5LA notes ([train-horn.com](https://train-horn.com/sounds/library/k5la/), per TrainWeb). 🟡 Clanks, car lengths |
+| Steam | 30 mph | Three-chime whistle, about 335/420/545 Hz | Chuffs: 4 per turn of the driving wheels | ✅ Two double-acting cylinders give 4 exhaust beats per wheel turn ([Trains magazine](https://trains.com/?p=39527)); whistle chord ([train-horn.com](https://train-horn.com/sounds/library/steam/)). 🟡 30 mph, 69 in wheels |
+| Passenger | 79 mph | Nathan P3 horn: C# E A (277/330/440 Hz) | Whoosh | ✅ 79 mph is the top speed without cab signals or train-stop systems (49 CFR 236.0); P3 notes ([train-horn.com](https://train-horn.com/sounds/library/old-train/), per TrainWeb) |
+| Bullet | 270 km/h | None | Rising whine, rush of air | ✅ Tokaido Shinkansen speeds are 270-285 km/h. Real Shinkansen lines have no level crossings, so this one is make-believe. 🟡 Whine pitch |
+| European electric | 120 km/h | Two-tone horn, 660 / 370 Hz | Motor hum | ✅ The 660/370 Hz pair is the nominal pair in EN 15153-2 ([Zöllner Makrofon](https://railway-news.com/wp-content/uploads/2022/07/Zollner-Makrofon-Signal-Horn.pdf); an [ISVR study](https://eprints.soton.ac.uk/476995/1/Inter_Noise2022_Train_Horn_Paper_2022_06_18_New_Template4.pdf) measured 368 Hz). 🟡 Speed, hum |
+| Trolley | 15 mph | "Clang-clang" foot gong | Wheel squeal on a curve | 🟡 All stylised |
+
+**How every scene works:**
+- **Horn timing:** the horn starts 16 seconds before the train reaches the crossing, and the
+  last long note is held until it gets there. ✅ US rules require 15-20 seconds and say the
+  signal is prolonged until the train occupies the crossing
+  ([49 CFR 222.21](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-222/subpart-B/section-222.21)).
+- **Doppler:** the pitch rises as the train approaches and drops as it passes, calculated
+  from the speed of sound. ✅ Physics.
+- **Wheel clicks:** one click for every axle crossing a rail joint at the crossing.
+  - ✅ US rails are 39 ft long ([Wikipedia: Rail profile](https://en.wikipedia.org/wiki/Rail_profile)).
+  - 🟡 The freight-truck axle spacing (about 5 ft 8 in) comes from model-railroad references.
+  - 🟡 Car lengths are typical values.
+
+## Horn signals
+
+The 7 signals in Grown-up settings are the North American rule-book horn signals:
+
+| Signal | Sounds | Rule |
+|---|---|---|
+| Grade crossing | long long short long | 14 (l) |
+| Proceed, releasing brakes | long long | 14 (b) |
+| Backing up | short short short | 14 (h) |
+| Acknowledge | short short | 14 (g) |
+| Approaching station | short | 14 (m) |
+| Curve or station ahead | long short | 14 (q) |
+| Warning, people or animals | series of shorts | 14 (p) |
+
+✅ These are the Canadian Rail Operating Rules rule 14 signals and the matching US operating
+rules, from the table in [Wikipedia: Train horn](https://en.wikipedia.org/wiki/Train_horn).
+🟡 The rules set the order of long and short sounds but not their lengths. Long is 1.8-3 s and
+short 0.5-0.9 s in the model.
+
+## Engine bell, conductor and voice
+
+| Sound | Basis |
+|---|---|
+| Engine bell (brass) | ✅ Tones measured from a passing train ([Freesound 591938](https://freesound.org/s/591938/), CC0). 🟡 Ring rate of about one a second |
+| Conductor's whistle | ✅ About 3.6 kHz, the blow tone listed for an Acme Thunderer whistle. 🟡 The pea's trill rate |
+| Spoken "All aboard!" | ✅ Vowel sounds use the classic measured averages for adult men (Peterson & Barney, 1952, JASA 24). The voice uses a Klatt-style speech synthesiser (Klatt, 1980). 🟡 Timing and pitch of the phrase |
+
+## What this model does not do
+
+- **Gate arms:** there are no gates, so no gate lights or gate motors.
+- **Bells after the gates are down:** real crossings in some countries stop the bell once the
+  gates are down. The model can do this with "Silence bell after N seconds".
