@@ -112,7 +112,14 @@ static const BellVoice BELL_VOICES[] = {
    {{1.000f,0.43f,0.82f},{1.899f,0.88f,0.72f},{2.371f,0.79f,0.42f},{4.085f,1.00f,0.42f},
     {6.286f,0.93f,0.26f},NP}, 5,
    0.12f, 0.003f, 0.05f, 0.0f, 0.0f, 0.55f, 60, 0},
+
+  // 12 — Trolley gong: the streetcar's foot-pedal gong, "clang-clang" (two strikes, then a
+  //      pause). Stylised: no recording measured. Partials reuse the mechanical-gong ratios,
+  //      pitched up for a smaller brass dome.
+  {"Trolley gong (clang-clang)", 1250.0f,
+   {{1.000f,0.42f,0.70f},{1.484f,0.21f,1.00f},{2.000f,0.69f,1.00f},{2.555f,1.00f,0.90f},
+    {3.146f,0.17f,0.60f},NP}, 5,
+   0.35f, 0.004f, 0.03f, 0.18f, 0.95f, 0.85f, 40, 0},
 };
-#define LOCO_BELL_VOICE 11
 #undef NP
 static const int NUM_BELL_VOICES = sizeof(BELL_VOICES) / sizeof(BELL_VOICES[0]);

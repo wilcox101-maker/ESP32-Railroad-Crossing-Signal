@@ -16,9 +16,8 @@ Uses the legacy `driver/i2s.h` API — still builds on Arduino core 3.x with a d
 ### Web UI (phone width)
 | | | |
 |---|---|---|
-| ![Full page](docs/photos/ui-1_idle_full.png) | ![Active](docs/photos/ui-2_active_alternating.png) | ![Presets](docs/photos/ui-5_presets_russia_idle_white.png) |
-| ![Wig-wag](docs/photos/ui-3_wigwag_sweep.png) | ![UK amber](docs/photos/ui-4_uk_amber.png) | |
-
+| ![Kid page](docs/photos/ui-1_idle_full.png) | ![Steam coming](docs/photos/ui-2_steam_coming.png) | ![Wave at the caboose](docs/photos/ui-3_wave_caboose.png) |
+| ![Grown-up settings](docs/photos/ui-4_grownup_settings.png) | | |
 ## Wiring
 
 | Function            | ESP32 GPIO | Notes |
@@ -67,36 +66,46 @@ for the recordings, method and numbers. The others (pneumatic heavy gong, electr
 UK yodel, Russian trembler, Polish pulsed tone, siren) are still stylised, because no clean
 recording of them was found.
 
-### Trains
-The **Trains** card on the web page:
-- **A train comes by**: the crossing comes on and its bell rings; 16 s before the train arrives
-  the horn sounds the crossing call (49 CFR 222.21(b): 15-20 s), holding the last long until
-  the engine reaches the crossing; the engine bell rings as it approaches; horn and bell rise
-  in pitch and loudness as the train comes and drop as it passes (Doppler); wheels click over
-  the rail joint and the rumble passes for about 11 s (2 locomotives and 10 cars at 40 mph);
-  then the crossing clears. On the board, with no phone: **hold Button1 for 3 s**.
-- **Horn signal**: plays any of 7 North American rule-book horn signals on the **diesel
-  horn** (Nathan K5LA chord) or the **steam whistle** (three-chime):
+### Trains (the page a child uses)
+The top of the web page is made for a young child: big **ON / OFF**, a banner that says what
+is happening ("The steam train is coming!", "Wave at the caboose!"), a **Pick a train!** grid
+and **Make a sound!** buttons. Everything else is under **Grown-up settings**.
 
-  | Signal | Sounds | Rule (CROR 14 / GCOR) |
-  |---|---|---|
-  | Grade crossing | long long short long | 14 (l) |
-  | Proceed, releasing brakes | long long | 14 (b) |
-  | Backing up | short short short | 14 (h) |
-  | Acknowledge | short short | 14 (g) |
-  | Approaching station | short | 14 (m) |
-  | Curve or station ahead | long short | 14 (q) |
-  | Warning, people or animals | series of shorts | 14 (p) |
+**Pick a train!** Each plays a whole "train comes by" scene: the crossing comes on, the train
+approaches with its horn or bell rising in pitch and volume (Doppler), passes over the rail
+joint with wheel clicks and rumble, and leaves; then the crossing clears.
 
-  Source: the horn signal table in [Wikipedia "Train horn"](https://en.wikipedia.org/wiki/Train_horn).
-  The rules fix the order of long and short sounds, not their lengths.
-- **Engine bell**: the locomotive's own brass bell, rung for 8 s.
-- **Auto demo**: a train comes by every ~2-60 minutes (randomised +/-25 %) while the
-  crossing is idle. Off by default; the setting is saved, so it keeps running with no phone.
+| Train | Speed | Sounds |
+|---|---|---|
+| Freight | 40 mph | K5LA horn crossing call, engine bell, 2 diesels + 10 cars + caboose, slack clanks |
+| Steam | 30 mph | three-chime whistle, engine bell, chuffs (4 per wheel turn) |
+| Passenger | 79 mph | Nathan P3 horn, engine bell, quick whoosh |
+| Bullet | 270 km/h | no horn: rising whine and a rush of air, 16 cars |
+| Europe | 120 km/h | two-tone horn (high/low), electric motor hum |
+| Trolley | 15 mph | "clang-clang" gong, wheels squealing on the curve |
 
-Horn, whistle and train sounds use the bell volume. Sound physics and sources:
-[docs/bell-measurements.md](docs/bell-measurements.md).
+**Make a sound!** Horn, whistle, engine bell, crossing bell, and the conductor's
+"All aboard!" whistle.
 
+**No phone needed:** hold Button1 for 3 s and a train comes by; each hold plays the next type.
+The **auto demo** (grown-up settings) sends a random train every ~2-60 minutes while idle.
+
+**Grown-up settings** also has the 7 rule-book **horn signals**, playable on four horns
+(diesel K5LA, steam whistle, passenger P3, European two-tone):
+
+| Signal | Sounds | Rule (CROR 14 / GCOR) |
+|---|---|---|
+| Grade crossing | long long short long | 14 (l) |
+| Proceed, releasing brakes | long long | 14 (b) |
+| Backing up | short short short | 14 (h) |
+| Acknowledge | short short | 14 (g) |
+| Approaching station | short | 14 (m) |
+| Curve or station ahead | long short | 14 (q) |
+| Warning, people or animals | series of shorts | 14 (p) |
+
+Source: the horn signal table in [Wikipedia "Train horn"](https://en.wikipedia.org/wiki/Train_horn).
+Sources for speeds, horns and sounds, and which values are choices:
+[docs/bell-measurements.md](docs/bell-measurements.md). All train sounds use the bell volume.
 ### Classic wig-wag
 The extra preset **USA 1920s-50s wig-wag** imitates the "Magnetic Flagman": one red lamp on a
 swinging target, with a gong struck at each swing (Wikipedia
@@ -147,8 +156,9 @@ The white "safe" lamp uses the centre four LEDs of each lamp (LED 5-8 and 17-20)
 - `POST|GET /api/set?mode=1&pat=0&col=%23ff0a00&fpm=45&btype=1&vol=60…`: any subset of keys
   (`mode` 0 = clear, 1 = active, 2 = lamp test)
 - `POST /api/strike`: test the bell
-- `POST /api/horn?type=0|1&call=N`: diesel horn (0) or steam whistle (1) playing horn signal N (see `GET /api/horncalls`)
-- `POST /api/scene` (`?stop=1` to stop): a train comes by
+- `POST /api/horn?type=0-3&call=N`: diesel K5LA (0), steam whistle (1), passenger P3 (2) or European two-tone (3) playing horn signal N (see `GET /api/horncalls`)
+- `POST /api/scene?type=N` (`?stop=1` to stop): train N comes by (`GET /api/trains` lists them)
+- `POST /api/allaboard`: the conductor's whistle
 - `POST /api/locobell`: ring the engine bell for 8 s
 - `demo=N` in `/api/set`: auto demo every ~N minutes (0 = off)
 - `POST /api/reset`: put every setting back to the defaults (preset 1) and clear the crossing; Wi-Fi settings are compiled in and unchanged

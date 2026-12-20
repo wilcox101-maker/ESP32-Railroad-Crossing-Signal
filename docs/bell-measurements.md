@@ -50,16 +50,27 @@ whistle and bell, CC0, FunWithSound): 650 (-7), 1234 (-1), 1541 (-2), 2655 (0), 
 decay 0.3-0.8 s. The train noise in that recording hides the strike timing, so the bell's rate
 (60 a minute, about one swing a second) is a choice, not a measurement.
 
-## "A train comes by" scene (src/train_fx.h)
-- Speed 40 mph (17.9 m/s), the FRA Class 3 freight limit ([49 CFR 213.9](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-213/subpart-A/section-213.9)).
+## Train scenes (src/train_fx.h)
+Common to all six trains:
 - Horn starts 16 s before the train reaches the crossing; [49 CFR 222.21(b)](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-222/subpart-B/section-222.21)
   requires 15-20 s, with the signal prolonged until the train occupies the crossing.
-- Doppler: f' = f * c / (c + v_r) with c = 343 m/s and the listener 8 m from the track; the pitch
-  goes from x1.055 while approaching to x0.950 after passing. Loudness follows 1/r.
-- Wheel clicks: each axle crossing one rail joint at the crossing. US rail lengths are 39 ft
-  (Wikipedia "Rail profile"); a 70-ton freight truck's axles are about 5 ft 8 in (68 in) apart, a figure from model-railroad references for the Barber S-2 truck rather than a primary drawing. Locomotive
-  and car lengths and truck centres (21 m / 14 m, 16 m / 12.4 m) are typical values chosen for
-  the sound, not sourced figures.
+- Doppler: f' = f * c / (c + v_r) with c = 343 m/s and the listener 8 m from the track.
+  Loudness follows 1/r.
+- Wheel clicks: each axle crossing one rail joint at the crossing. US rails are 39 ft
+  (Wikipedia "Rail profile"). Freight trucks' axles are about 5 ft 8 in (68 in) apart, a figure
+  from model-railroad references for the Barber S-2 truck rather than a primary drawing.
+  Car and locomotive lengths and truck centres are typical values chosen for the sound.
 - Mix: at closest approach the horn and passing train are about as loud as the crossing bell,
-  and the bell is ducked up to 6 dB under the passing train. `tools/bell-analysis/render_scene.py`
-  renders the scene to a WAV with the firmware's own numbers.
+  and the bell is ducked up to 6 dB under the passing train.
+- `tools/bell-analysis/host_render.cpp` compiles the firmware's own `bells.h` and `train_fx.h`
+  on a PC and renders every train to a WAV, so previews are the board's exact code.
+
+| Train | Source-backed | Choices (no published figure used) |
+|---|---|---|
+| Freight | 40 mph = FRA Class 3 freight limit ([49 CFR 213.9](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-213/subpart-A/section-213.9)); K5LA chord (train-horn.com, TrainWeb) | slack-clank timing and tone; caboose length |
+| Steam | 4 exhaust beats per driving-wheel turn for two double-acting cylinders ([Trains magazine](https://trains.com/?p=39527)); three-chime whistle about 335/420/545 Hz (train-horn.com) | 30 mph; 69 in drivers; chuff tone |
+| Passenger | 79 mph, the top speed without cab signals / ATS (49 CFR 236.0); Nathan P3 chord C# E A = 277/330/440 Hz (train-horn.com, per TrainWeb) | whoosh level |
+| Bullet | 270 km/h (Tokaido Shinkansen line speeds 270-285 km/h) | whine pitch (1150 Hz) and whoosh. Real Shinkansen lines have no level crossings. |
+| Europe | two-tone horn 660 / 370 Hz, the nominal pair in EN 15153-2 (per Zollner's Makrofon documentation; an ISVR paper measured a 368 Hz low tone) | 120 km/h; horn rhythm; 400 Hz motor hum |
+| Trolley | | 15 mph; gong tone and "clang-clang" timing; squeal pitch (2.6 kHz) |
+| All aboard! | Acme Thunderer 660 blow tone 3.6 kHz (retailer listing) | pea warble rate (28 Hz) and the tweet rhythm |

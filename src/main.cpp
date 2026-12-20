@@ -276,6 +276,7 @@ static void audioTask(void *) {
       hornKindReq = 0;
     }
     if (locoBellReq) { locoBellReq = false; locoManualLeft = 8 * AUDIO_SAMPLE_RATE; }
+    if (allAboardReq) { allAboardReq = false; hornStart(horn, 5, ALL_ABOARD); }
 
     float peak = 0.0f;
     for (int i = 0; i < FRAMES; i++) {
@@ -352,14 +353,15 @@ static void audioTask(void *) {
       // which would push a bridge-tied 4 ohm load well past the speaker's rating.
       s *= gain;
       {  // train effects share the bell's volume control
-        bool sceneLoco = false;
-        const float sc = sceneSample(scene, horn, rng, sceneLoco);
+        const float sc = sceneSample(scene, horn, rng);
         const float hp = scene.on ? scene.pitch : 1.0f, hg = scene.on ? scene.gain : 1.0f;
         const float h = hornSample(horn, rng, hp) * hg;
         if (locoManualLeft) locoManualLeft--;
-        const float lb = locoBellSample(loco, rng, hp, sceneLoco || locoManualLeft) * hg;
+        const uint8_t bv = scene.on ? TRAINS[scene.type].bellVoice : (uint8_t)LOCO_BELL;
+        const float lb = bv == 0xFF ? 0.0f
+                       : locoBellSample(loco, bv, rng, hp, scene.bellOn || locoManualLeft) * hg;
         // Weights set so that, at closest approach, horn and passing train are about as loud
-        // as the crossing bell (rendered and measured with tools/bell-analysis/render_scene.py).
+        // as the crossing bell (rendered with tools/bell-analysis/host_render.cpp).
         // While the train passes, the crossing bell is ducked up to ~6 dB under it.
         if (scene.on) s *= 1.0f - 0.5f * fminf(1.0f, scene.rumble);
         s += (8.0f * h + 3.0f * lb + 5.0f * sc) * bellGain;
@@ -553,10 +555,11 @@ static void selectPreset(int i, uint32_t now) {
 
 // "Train comes by": the crossing activates now; the audio task plays the train and reports
 // when it has gone (sceneDone), and the control loop then clears the crossing.
-static void startTrainScene() {
-  sceneReq = true;
+static void startTrainScene(int type) {
+  if (type < 0 || type >= NUM_TRAINS) type = 0;
+  sceneReq = (int8_t)type;
   setMode(MODE_FLASH, SRC_TRAIN);
-  Serial.println("[xing] train scene");
+  Serial.printf("[xing] train scene: %s\n", TRAINS[type].name);
 }
 
 static void stopCrossing() {
@@ -570,8 +573,11 @@ static void updateButtons(uint32_t now) {
       if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_BUTTON);
       else stopCrossing();
       break;
-    case BTN_LONG:    // hold 3 s: a train comes by
-      startTrainScene();
+    case BTN_LONG: {  // hold 3 s: a train comes by, a different type each time
+      static uint8_t nextType = 0;
+      startTrainScene(nextType);
+      nextType = (nextType + 1) % NUM_TRAINS;
+    }
       break;
     default:
       break;
@@ -627,7 +633,7 @@ static void updateControl() {
     nextDemoMs = now + (uint32_t)(cfg.demoMin * 60000UL * (0.75f + 0.5f * (esp_random() / 4294967295.0f)));
   }
   if (cfg.demoMin && mode == MODE_OFF && !sceneActive && (int32_t)(now - nextDemoMs) >= 0) {
-    startTrainScene();
+    startTrainScene((int)(esp_random() % NUM_TRAINS));
     nextDemoMs = 0;  // re-arm after this one
   }
 
@@ -665,7 +671,7 @@ static void sendState() {
     "\"fpm\":%u,\"bri\":%u,\"style\":%u,\"pat\":%u,\"col\":\"#%06lX\","
     "\"bell\":%u,\"btype\":%u,\"vol\":%u,\"brate\":%u,\"tune\":%u,"
     "\"bstop\":%u,\"auto\":%u,\"tclr\":%u,\"amber\":%u,\"led_ma\":%u,\"plim\":%s,"
-    "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,"
+    "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
     "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\"}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
@@ -673,7 +679,7 @@ static void sendState() {
     cfg.bell ? 1 : 0, cfg.bellType, cfg.volume, cfg.bellRate, cfg.tune,
     cfg.bellStopS, cfg.autoOffS, cfg.trigClearS, cfg.amberS,
     (unsigned)ledEstMa, ledPowerLimited ? "true" : "false",
-    cfg.idleWhite, cfg.bellSync ? 1 : 0, cfg.preset, cfg.demoMin, sceneActive ? "true" : "false",
+    cfg.idleWhite, cfg.bellSync ? 1 : 0, cfg.preset, cfg.demoMin, sceneActive ? "true" : "false", (int)sceneType, (unsigned)scenePhase,
     apSsid.c_str(), WiFi.softAPIP().toString().c_str(), staIp.c_str());
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
@@ -806,10 +812,16 @@ static void setupWeb() {
   });
   // A train comes by (stop=1 ends it early and clears the crossing).
   server.on("/api/scene", HTTP_POST, [] {
-    if (server.hasArg("stop")) stopCrossing(); else startTrainScene();
+    if (server.hasArg("stop")) stopCrossing(); else startTrainScene((int)argClamp("type", 0, NUM_TRAINS - 1, 0));
     sendState();
   });
   server.on("/api/locobell", HTTP_POST, [] { locoBellReq = true; sendState(); });
+  server.on("/api/allaboard", HTTP_POST, [] { allAboardReq = true; sendState(); });
+  server.on("/api/trains", HTTP_GET, [] {
+    String j = "[";
+    for (int i = 0; i < NUM_TRAINS; i++) { if (i) j += ","; j += "\""; j += TRAINS[i].name; j += "\""; }
+    server.send(200, "application/json", j + "]");
+  });
   server.on("/api/horncalls", HTTP_GET, [] {
     String j = "[";
     for (int i = 0; i < NUM_HORN_CALLS; i++) { if (i) j += ","; j += "\""; j += HORN_CALLS[i].name; j += "\""; }
@@ -818,7 +830,7 @@ static void setupWeb() {
   // Train horn (type=0, diesel) or steam whistle (type=1) playing horn signal `call`.
   server.on("/api/horn", HTTP_POST, [] {
     hornCallReq = (uint8_t)argClamp("call", 0, NUM_HORN_CALLS - 1, 0);
-    hornKindReq = (uint8_t)(argClamp("type", 0, 1, 0) + 1);
+    hornKindReq = (uint8_t)(argClamp("type", 0, 3, 0) + 1);   // 0 diesel, 1 steam, 2 P3, 3 EU
     sendState();
   });
   server.onNotFound([] { server.send(404, "text/plain", "not found"); });

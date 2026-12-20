@@ -1,17 +1,17 @@
 #pragma once
 // Train sound effects, all synthesised in the audio task (no samples):
-//   - horn / steam whistle playing North American rule-book horn signals
-//   - locomotive bell (brass), fitted to a recording (docs/bell-measurements.md)
-//   - "Train comes by" scene: horn and locomotive bell approaching with Doppler shift and
-//     distance fade, wheel clicks over a rail joint, rolling rumble, then the train leaves.
+//   - horns and whistles playing North American rule-book horn signals
+//   - locomotive bell and trolley gong (struck voices from bells.h)
+//   - "A train comes by" scenes for six train types: horn/bell approaching with Doppler shift
+//     and 1/r distance fade, wheel clicks over a rail joint, rumble, and per-type extras
+//     (steam chuffs, slack clanks, wheel squeal, motor hum, high-speed whoosh).
+//   - the conductor's "All aboard!" whistle.
+// Sources and the values that are choices rather than data: docs/bell-measurements.md.
 // Included from main.cpp after sineLut, lcg() and BELL_VOICES are defined.
 
 // ---------------------------------------------------------------------------
-// Horn signals (CROR rule 14 / GCOR 5.8.2 family; table in Wikipedia "Train horn").
-// The rules fix the order of long and short sounds, not their lengths; these lengths are a
-// choice (long 1.8-3 s, short 0.5-0.9 s). Pattern = on, off, on, ... ms; 0 ends it.
-// Chords from train-horn.com: Nathan K5LA D#4 F#4 G#4 B4 D#5 (311/370/415/494/622 Hz, per
-// TrainWeb's bell list) and a three-chime steam whistle at about 335/420/545 Hz.
+// Horn signals (CROR rule 14 / GCOR family; table in Wikipedia "Train horn"). The rules fix
+// the order of long and short sounds, not their lengths. Pattern = on, off, on, ... ms; 0 ends.
 // ---------------------------------------------------------------------------
 struct HornCall { const char *name; uint16_t ms[18]; };
 static const HornCall HORN_CALLS[] = {
@@ -24,31 +24,46 @@ static const HornCall HORN_CALLS[] = {
   {"Warning, people or animals: shorts",     {350, 250, 350, 250, 350, 250, 350, 250, 350, 250, 350, 250, 350, 250, 350, 0}},
 };
 static const int NUM_HORN_CALLS = sizeof(HORN_CALLS) / sizeof(HORN_CALLS[0]);
-// The scene's crossing call starts 16 s before the train reaches the crossing (49 CFR
-// 222.21(b): at least 15 s, at most 20 s) and the last long is held until it occupies it.
+// Scenes: the crossing call starts 16 s before the train reaches the crossing (49 CFR
+// 222.21(b): 15-20 s) and the last long is held until the train occupies it.
 static const uint16_t SCENE_HORN[] = {3000, 1000, 3000, 1000, 1000, 1000, 6500, 0};
+// European two-tone: high, low, high, low (EN 15153-2 pair, below)
+static const uint16_t SCENE_EURO[] = {800, 80, 800, 1500, 800, 80, 800, 1500, 800, 80, 1600, 0};
 
-struct HornSpec { float hz[5]; uint8_t notes; uint8_t harmonics; float tilt; float breath; };
-static const HornSpec HORNS[2] = {
-  {{311.1f, 370.0f, 415.3f, 493.9f, 622.3f}, 5, 7, 1.1f, 0.00f},  // reed horn: bright, buzzy
-  {{335.0f, 420.0f, 545.0f, 0, 0},           3, 3, 2.2f, 0.06f},  // whistle: near-sine + breath
+// Horn kinds (index + 1 is the "kind" number used everywhere):
+//   1 Nathan K5LA chord, D#4 F#4 G#4 B4 D#5 (train-horn.com, from TrainWeb's bell list)
+//   2 three-chime steam whistle, about 335/420/545 Hz (train-horn.com steam page)
+//   3 Nathan P3 chord, C# E A = 277/330/440 Hz (train-horn.com old-train page, per TrainWeb)
+//   4 European two-tone, 660 / 370 Hz alternating (EN 15153-2 nominal pair, per Zollner)
+//   5 conductor's pea whistle, ~3.6 kHz (Acme Thunderer 660 blow tone per a retailer's listing);
+//     the pea's warble rate is a choice
+struct HornSpec { float hz[5]; uint8_t notes; uint8_t harmonics; float tilt; float breath; bool alternate; };
+static const HornSpec HORNS[5] = {
+  {{311.1f, 370.0f, 415.3f, 493.9f, 622.3f}, 5, 7, 1.1f, 0.00f, false},  // reed horn
+  {{335.0f, 420.0f, 545.0f, 0, 0},           3, 3, 2.2f, 0.06f, false},  // steam whistle
+  {{277.2f, 329.6f, 440.0f, 0, 0},           3, 7, 1.0f, 0.00f, false},  // P3 passenger horn
+  {{660.0f, 370.0f, 0, 0, 0},                2, 6, 1.2f, 0.00f, true},   // EU two-tone
+  {{3600.0f, 0, 0, 0, 0},                    1, 1, 1.0f, 0.10f, false},  // pea whistle
 };
+static const uint16_t ALL_ABOARD[] = {250, 120, 900, 0};   // "tweet ... tweeeet"
 
-static volatile uint8_t hornKindReq = 0;   // 1 = diesel horn, 2 = steam whistle
-static volatile uint8_t hornCallReq = 0;   // index into HORN_CALLS
-static volatile bool    locoBellReq = false;   // ring the locomotive bell for a while
-static volatile bool    sceneReq = false;      // start "train comes by"
+static volatile uint8_t hornKindReq = 0;   // 1..5, see above
+static volatile uint8_t hornCallReq = 0;   // index into HORN_CALLS (kinds 1-3)
+static volatile bool    allAboardReq = false;
+static volatile bool    locoBellReq = false;   // ring the engine bell for a while
+static volatile int8_t  sceneReq = -1;         // start scene of this train type
 static volatile bool    sceneCancel = false;
 static volatile bool    sceneActive = false;   // read by the control loop (lights)
-static volatile bool    sceneDone = false;     // set once when the scene ends naturally
+static volatile bool    sceneDone = false;     // set once when a scene ends naturally
+static volatile int8_t  sceneType = -1;        // train now playing, for the web page
+static volatile uint8_t scenePhase = 0;        // 0 coming, 1 passing, 2 caboose, 3 leaving
 
 struct HornState {
   uint8_t  kind = 0;        // 0 idle, else 1 + index into HORNS
   const uint16_t *pat = nullptr;
   uint8_t  step = 0;
-  uint32_t left = 0;        // samples left in this step
-  float    env = 0.0f;
-  float    bend = 1.0f;     // pitch rise at each blast onset (valve opening)
+  uint32_t left = 0;
+  float    env = 0.0f, bend = 1.0f;
   uint32_t ph[5][7] = {};
   uint32_t vib = 0;
   float    hAmp[7] = {};
@@ -60,7 +75,6 @@ static void hornStart(HornState &H, uint8_t kind, const uint16_t *pat) {
   for (int k = 0; k < 7; k++) H.hAmp[k] = 1.0f / powf((float)(k + 1), HORNS[kind - 1].tilt);
 }
 
-// pitch: Doppler factor applied to every partial (1 = none)
 static float hornSample(HornState &H, uint32_t &rng, float pitch) {
   if (!H.kind) return 0.0f;
   const HornSpec &S = HORNS[H.kind - 1];
@@ -71,13 +85,16 @@ static float hornSample(HornState &H, uint32_t &rng, float pitch) {
     H.step++;
     if (H.pat[H.step] == 0) { H.kind = 0; return 0.0f; }
     H.left = H.pat[H.step] * (AUDIO_SAMPLE_RATE / 1000);
-    if ((H.step % 2) == 0) H.bend = 0.96f;
+    if ((H.step % 2) == 0 && H.pat[H.step - 1] > 200) H.bend = 0.96f;
   }
   if (H.env < 1e-4f) return 0.0f;
-  H.vib += (uint32_t)(5.5f * 4294967296.0f / AUDIO_SAMPLE_RATE);
-  const float wob = (1.0f + 0.002f * sineLut[H.vib >> (32 - SINE_BITS)]) * H.bend * pitch;
+  float wobRate = H.kind == 5 ? 28.0f : 5.5f, wobDepth = H.kind == 5 ? 0.035f : 0.002f;  // pea trill
+  H.vib += (uint32_t)(wobRate * 4294967296.0f / AUDIO_SAMPLE_RATE);
+  const float wob = (1.0f + wobDepth * sineLut[H.vib >> (32 - SINE_BITS)]) * H.bend * pitch;
   float s = 0.0f;
-  for (int n = 0; n < S.notes; n++) {
+  int n0 = 0, n1 = S.notes;
+  if (S.alternate) { n0 = (H.step / 2) % 2; n1 = n0 + 1; }   // two-tone: one note per blast
+  for (int n = n0; n < n1; n++) {
     float f0 = S.hz[n] * wob;
     for (int k = 1; k <= S.harmonics; k++) {
       float hz = f0 * k;
@@ -86,38 +103,42 @@ static float hornSample(HornState &H, uint32_t &rng, float pitch) {
       H.ph[n][k - 1] += (uint32_t)(hz * (4294967296.0f / AUDIO_SAMPLE_RATE));
     }
   }
-  s /= S.notes;
+  s /= (n1 - n0);
   if (S.breath > 0) s += S.breath * (((int32_t)(lcg(rng) >> 16) - 32768) / 32768.0f);
   return s * H.env;
 }
 
 // ---------------------------------------------------------------------------
-// Locomotive bell: a second struck voice (BELL_VOICES[LOCO_BELL_VOICE]), independent of the
-// crossing bell so both can sound together.
+// Engine bell / trolley gong: a struck voice independent of the crossing bell. A voice with
+// bounceDelayS > 0 strikes twice ("clang-clang").
 // ---------------------------------------------------------------------------
 struct LocoBell {
+  uint8_t  voice = 0xFF;
   float    env[6] = {}, mul[6] = {};
-  uint32_t ph[6] = {}, inc[6] = {};
-  uint32_t toStrike = 0, ringLeft = 0;  // samples
-  bool     ready = false;
+  uint32_t ph[6] = {};
+  uint32_t toStrike = 0, bounceIn = 0;
 };
 
-static float locoBellSample(LocoBell &B, uint32_t &rng, float pitch, bool ringing) {
-  const BellVoice &V = BELL_VOICES[LOCO_BELL_VOICE];
-  if (!B.ready) {
+static float locoBellSample(LocoBell &B, uint8_t voice, uint32_t &rng, float pitch, bool ringing) {
+  const BellVoice &V = BELL_VOICES[voice];
+  if (B.voice != voice) {
+    B.voice = voice;
     for (int p = 0; p < V.n; p++) B.mul[p] = expf(-1.0f / (V.p[p].decay * AUDIO_SAMPLE_RATE));
-    B.ready = true;
   }
+  bool strike = false;
   if (ringing) {
     if (B.toStrike == 0) {
-      float vary = 0.85f + 0.3f * rand01(rng);
-      for (int p = 0; p < V.n; p++) B.env[p] = V.p[p].amp * vary;
+      strike = true;
       B.toStrike = (uint32_t)(AUDIO_SAMPLE_RATE * 60.0f / V.defaultRate * (0.95f + 0.1f * rand01(rng)));
+      if (V.bounceDelayS > 0) B.bounceIn = (uint32_t)(V.bounceDelayS * AUDIO_SAMPLE_RATE);
     }
     B.toStrike--;
   } else {
     B.toStrike = 0;
   }
+  float lvl = 0.85f + 0.3f * rand01(rng);
+  if (B.bounceIn && --B.bounceIn == 0) { strike = true; lvl *= V.bounceAmp; }
+  if (strike) for (int p = 0; p < V.n; p++) B.env[p] = V.p[p].amp * lvl;
   float s = 0.0f;
   for (int p = 0; p < V.n; p++) {
     if (B.env[p] > 1e-4f) {
@@ -130,44 +151,84 @@ static float locoBellSample(LocoBell &B, uint32_t &rng, float pitch, bool ringin
 }
 
 // ---------------------------------------------------------------------------
-// "Train comes by" scene. Geometry: the listener stands SCENE_OFFSET_M from the track at the
-// crossing; the train runs at SCENE_SPEED_MPS (40 mph, the FRA Class 3 freight limit,
-// 49 CFR 213.9). Doppler: f' = f * c / (c + v_r), v_r = radial speed (+ = receding).
-// Wheel clicks: every axle crosses the rail joint at the crossing once. US rails are 39 ft
-// (Wikipedia "Rail profile"); axle spacing in a 70-ton freight truck is 5 ft 8 in. Car length
-// and truck centres below are typical values chosen for the sound, not sourced figures.
+// Train types. Speeds: freight 40 mph (FRA Class 3 freight limit, 49 CFR 213.9); passenger
+// 79 mph (top speed without cab signals or ATS, 49 CFR 236.0); steam 30 mph; European
+// 120 km/h; Shinkansen 270 km/h (Tokaido line speeds 270-285 km/h; real Shinkansen lines have
+// no level crossings, this one is for fun); trolley 15 mph. Steam: 4 exhaust beats per driving
+// wheel turn (two double-acting cylinders, Trains magazine), 69 in drivers.
+// Car and locomotive lengths and truck centres are typical values chosen for the sound.
 // ---------------------------------------------------------------------------
-#define SCENE_SPEED_MPS   17.9f    // 40 mph
+struct Vehicle { float len, truckCentres, axleSpacing; uint8_t axlesPerTruck; };
+struct TrainType {
+  const char *name;
+  float    speed;           // m/s
+  float    tPass;           // s from start until the front reaches the crossing
+  uint8_t  horn;            // horn kind 1-4, 0 = none
+  const uint16_t *hornPat;  // scene pattern
+  uint8_t  bellVoice;       // engine bell / gong voice, 0xFF = none
+  Vehicle  loco; uint8_t locos;
+  Vehicle  car;  uint8_t cars;
+  bool     caboose;
+  float    chuffPerM;       // steam exhaust beats per metre (0 = not steam)
+  float    rumble, clicks, slack, squeal, hum, whoosh;  // effect levels 0..1
+};
+#define LOCO_BELL 11
+#define TROLLEY_GONG 12
+static const TrainType TRAINS[] = {
+  // Freight: 2 six-axle diesels, 10 cars, caboose
+  {"Freight train", 17.9f, 18.0f, 1, SCENE_HORN, LOCO_BELL,
+   {21.0f, 14.0f, 2.0f, 3}, 2, {16.0f, 12.4f, 1.73f, 2}, 10, true, 0,
+   1.0f, 1.0f, 1.0f, 0.15f, 0.0f, 0.0f},
+  // Steam: 4 beats per turn of 69 in (1.753 m) drivers -> 4 / (pi * 1.753) beats per metre
+  {"Steam train", 13.4f, 18.0f, 2, SCENE_HORN, LOCO_BELL,
+   {25.0f, 15.0f, 1.9f, 3}, 1, {22.0f, 15.5f, 2.4f, 2}, 5, false, 0.7264f,
+   0.7f, 0.9f, 0.3f, 0.1f, 0.0f, 0.0f},
+  // Passenger / commuter: one diesel, 6 coaches, fast
+  {"Passenger train", 35.3f, 18.0f, 3, SCENE_HORN, LOCO_BELL,
+   {21.0f, 14.0f, 2.9f, 2}, 1, {26.0f, 18.3f, 2.6f, 2}, 6, false, 0,
+   0.8f, 0.9f, 0.0f, 0.0f, 0.15f, 0.35f},
+  // Bullet train: 16 cars, no horn, rising whine and a rush of air
+  {"Bullet train", 75.0f, 9.0f, 0, nullptr, 0xFF,
+   {25.0f, 17.5f, 2.5f, 2}, 1, {25.0f, 17.5f, 2.5f, 2}, 15, false, 0,
+   0.5f, 0.6f, 0.0f, 0.0f, 0.6f, 1.0f},
+  // European electric: one electric loco, 5 coaches, two-tone horn
+  {"European electric", 33.3f, 14.0f, 4, SCENE_EURO, 0xFF,
+   {19.0f, 10.0f, 3.0f, 2}, 1, {26.4f, 19.0f, 2.5f, 2}, 5, false, 0,
+   0.7f, 0.9f, 0.0f, 0.0f, 0.8f, 0.3f},
+  // Trolley / streetcar: one car, clang-clang gong, wheels squeal on the curve
+  {"Trolley", 6.7f, 10.0f, 0, nullptr, TROLLEY_GONG,
+   {14.0f, 8.0f, 1.8f, 2}, 1, {14.0f, 8.0f, 1.8f, 2}, 0, false, 0,
+   0.4f, 0.7f, 0.0f, 1.0f, 0.3f, 0.0f},
+};
+static const int NUM_TRAINS = sizeof(TRAINS) / sizeof(TRAINS[0]);
+
 #define SCENE_OFFSET_M     8.0f
-#define SCENE_TPASS_S     18.0f    // front of train reaches the crossing
-#define SCENE_HORN_S       2.0f    // horn starts (16 s before)
-#define SCENE_BELL_S       4.0f    // locomotive bell starts
+#define SCENE_BELL_LEAD_S 14.0f    // engine bell starts this long before the train arrives
 #define SCENE_END_PAD_S    4.0f    // crossing stays active this long after the last car
 #define SOUND_SPEED_MPS  343.0f
+#define MAX_AXLES 80
 
-// Axle positions, metres behind the front of the train: 2 six-axle locomotives (~21 m),
-// then 10 freight cars (~16 m, truck centres 12.4 m, axles 1.73 m apart).
-static float sceneAxles[2 * 6 + 10 * 4];
+static float sceneAxles[MAX_AXLES];
 static int   sceneAxleCount = 0;
 static float sceneLengthM = 0.0f;
 
-static void sceneBuildTrain() {
+static void addVehicle(int &n, float &front, const Vehicle &v) {
+  for (int t = -1; t <= 1; t += 2)
+    for (int a = 0; a < v.axlesPerTruck && n < MAX_AXLES; a++) {
+      float off = (a - (v.axlesPerTruck - 1) / 2.0f) * v.axleSpacing;
+      sceneAxles[n++] = front + v.len / 2 + t * v.truckCentres / 2 + off;
+    }
+  front += v.len;
+}
+
+static void sceneBuildTrain(const TrainType &T) {
   int n = 0; float front = 0.0f;
-  for (int l = 0; l < 2; l++) {                       // C-C locomotives
-    const float len = 21.0f, tc = 14.0f, ax = 2.0f;
-    for (int t = -1; t <= 1; t += 2)
-      for (int a = -1; a <= 1; a++) sceneAxles[n++] = front + len / 2 + t * tc / 2 + a * ax;
-    front += len;
-  }
-  for (int c = 0; c < 10; c++) {                      // freight cars
-    const float len = 16.0f, tc = 12.4f, ax = 1.73f;
-    for (int t = -1; t <= 1; t += 2)
-      for (int a = -1; a <= 1; a += 2) sceneAxles[n++] = front + len / 2 + t * tc / 2 + a * ax / 2;
-    front += len;
-  }
+  for (int i = 0; i < T.locos; i++) addVehicle(n, front, T.loco);
+  if (T.chuffPerM > 0) addVehicle(n, front, Vehicle{15.0f, 9.0f, 1.6f, 2});   // steam tender
+  for (int i = 0; i < T.cars; i++) addVehicle(n, front, T.car);
+  if (T.caboose) addVehicle(n, front, Vehicle{11.0f, 7.0f, 1.6f, 2});
   sceneAxleCount = n; sceneLengthM = front;
-  // sort ascending (insertion sort, 52 items, once)
-  for (int i = 1; i < n; i++) {
+  for (int i = 1; i < n; i++) {               // insertion sort, once per scene
     float v = sceneAxles[i]; int j = i - 1;
     while (j >= 0 && sceneAxles[j] > v) { sceneAxles[j + 1] = sceneAxles[j]; j--; }
     sceneAxles[j + 1] = v;
@@ -176,66 +237,114 @@ static void sceneBuildTrain() {
 
 struct Scene {
   bool     on = false;
-  uint32_t n = 0;          // samples since start
+  int8_t   type = -1;
+  uint32_t n = 0;
   int      nextAxle = 0;
-  float    clickEnv = 0, thumpEnv = 0, clickLevel = 1;
-  uint32_t thumpPh = 0;
-  float    lp1 = 0, lp2 = 0, lp3 = 0;   // rumble filters
+  float    chuffPos = 0;              // metres travelled, for exhaust beats
+  uint8_t  chuffCount = 0;
+  float    chuffEnv = 0, clickEnv = 0, thumpEnv = 0, clankEnv = 0;
+  uint32_t thumpPh = 0, clankPh = 0, sqPh = 0, sqLfo = 0, humPh = 0, whinePh = 0;
+  float    lp1 = 0, lp2 = 0, lp3 = 0, cp1 = 0, cp2 = 0, wp1 = 0, wp2 = 0;
   float    pitch = 1.0f, gain = 0.0f, rumble = 0.0f;
+  bool     bellOn = false;
 };
 
-// Returns the scene's own sound (rumble + clicks) and sets S.pitch / S.gain for the horn and
-// locomotive bell. Starts the horn itself.
-static float sceneSample(Scene &S, HornState &H, uint32_t &rng, bool &locoRinging) {
-  if (sceneReq) {
-    sceneReq = false; S = Scene(); S.on = true; sceneActive = true; sceneDone = false;
-    if (!sceneAxleCount) sceneBuildTrain();
+static inline float noise1(uint32_t &rng) { return ((int32_t)(lcg(rng) >> 16) - 32768) / 32768.0f; }
+
+// Returns the scene's own sound and sets S.pitch / S.gain / S.bellOn for the horn and bell.
+static float sceneSample(Scene &S, HornState &H, uint32_t &rng) {
+  int8_t req = sceneReq;
+  if (req >= 0) {
+    sceneReq = -1; S = Scene(); S.on = true; S.type = req;
+    sceneBuildTrain(TRAINS[req]);
+    sceneActive = true; sceneDone = false; sceneType = req; scenePhase = 0;
   }
-  if (sceneCancel) { sceneCancel = false; if (S.on) { S.on = false; sceneActive = false; H.kind = 0; } }
-  if (!S.on) { locoRinging = false; S.pitch = 1.0f; return 0.0f; }
+  if (sceneCancel) {
+    sceneCancel = false;
+    if (S.on) { S.on = false; sceneActive = false; sceneType = -1; H.kind = 0; }
+  }
+  if (!S.on) { S.bellOn = false; S.pitch = 1.0f; return 0.0f; }
 
+  const TrainType &T = TRAINS[S.type];
   const float t = (float)S.n++ / AUDIO_SAMPLE_RATE;
-  const float tLeave = SCENE_TPASS_S + sceneLengthM / SCENE_SPEED_MPS;
-  if (t > tLeave + SCENE_END_PAD_S) { S.on = false; sceneActive = false; sceneDone = true; return 0.0f; }
-  if (S.n == (uint32_t)(SCENE_HORN_S * AUDIO_SAMPLE_RATE)) hornStart(H, 1, SCENE_HORN);
+  const float tLeave = T.tPass + sceneLengthM / T.speed;
+  if (t > tLeave + SCENE_END_PAD_S) {
+    S.on = false; sceneActive = false; sceneDone = true; sceneType = -1; return 0.0f;
+  }
+  const float hornAt = T.tPass - 16.0f;
+  if (T.horn && S.n == (uint32_t)(fmaxf(0.5f, hornAt) * AUDIO_SAMPLE_RATE)) hornStart(H, T.horn, T.hornPat);
 
-  // Locomotive (sound source) position: + = past the crossing
-  const float x = SCENE_SPEED_MPS * (t - SCENE_TPASS_S);
+  // Front of the train: + = past the crossing
+  const float x = T.speed * (t - T.tPass);
   const float r = sqrtf(x * x + SCENE_OFFSET_M * SCENE_OFFSET_M);
-  const float vr = SCENE_SPEED_MPS * x / r;
+  const float vr = T.speed * x / r;
   S.pitch = SOUND_SPEED_MPS / (SOUND_SPEED_MPS + vr);
-  S.gain = fmaxf(0.06f, SCENE_OFFSET_M / r);           // 1/r spreading, floor for audibility
-  locoRinging = t > SCENE_BELL_S && t < SCENE_TPASS_S + 2.0f;
+  S.gain = fmaxf(0.06f, SCENE_OFFSET_M / r);
+  S.bellOn = T.bellVoice != 0xFF && t > T.tPass - SCENE_BELL_LEAD_S && t < T.tPass + 2.0f;
+  scenePhase = x < 0 ? 0 : x < sceneLengthM - (T.caboose ? 14.0f : 0.0f) ? 1 : x < sceneLengthM ? 2 : 3;
 
-  // Rumble follows the nearest part of the train
-  float near;
-  if (x < 0) near = -x;                                    // front still approaching
-  else if (x < sceneLengthM) near = 0;                     // train across the crossing
-  else near = x - sceneLengthM;                            // rear leaving
-  const float rr = sqrtf(near * near + SCENE_OFFSET_M * SCENE_OFFSET_M);
-  const float target = SCENE_OFFSET_M / rr;
+  float near = x < 0 ? -x : (x < sceneLengthM ? 0 : x - sceneLengthM);
+  const float target = SCENE_OFFSET_M / sqrtf(near * near + SCENE_OFFSET_M * SCENE_OFFSET_M);
   S.rumble += (target - S.rumble) * 0.0005f;
+  const bool across = x >= 0 && x < sceneLengthM;
 
-  // Wheel clicks: each axle passing the joint at x = 0
+  float s = 0.0f;
+  const float nz = noise1(rng);
+
+  // Wheel clicks: each axle over the joint at x = 0
   while (S.nextAxle < sceneAxleCount && x >= sceneAxles[S.nextAxle]) {
     S.nextAxle++;
-    S.clickLevel = 0.75f + 0.5f * rand01(rng);
-    S.clickEnv = S.clickLevel; S.thumpEnv = S.clickLevel;
+    float lv = T.clicks * (0.75f + 0.5f * rand01(rng));
+    S.clickEnv = lv; S.thumpEnv = lv;
   }
-  float s = 0.0f;
-  const float noise = ((int32_t)(lcg(rng) >> 16) - 32768) / 32768.0f;
-  if (S.clickEnv > 1e-3f) {                       // "clack": short bright burst, ~10 ms
-    s += 0.9f * S.clickEnv * noise; S.clickEnv *= 0.9955f;
-  }
-  if (S.thumpEnv > 1e-3f) {                       // wheel thump, ~180 Hz, ~35 ms
+  if (S.clickEnv > 1e-3f) { s += 0.9f * S.clickEnv * nz; S.clickEnv *= 0.9955f; }
+  if (S.thumpEnv > 1e-3f) {
     s += 0.8f * S.thumpEnv * sineLut[S.thumpPh >> (32 - SINE_BITS)];
     S.thumpPh += (uint32_t)(180.0f * (4294967296.0f / AUDIO_SAMPLE_RATE));
     S.thumpEnv *= 0.9987f;
   }
-  // Rolling rumble: noise band-limited to roughly 150-450 Hz (the speaker's low end)
-  S.lp1 += (noise - S.lp1) * 0.12f;
-  S.lp2 += (S.lp1 - S.lp2) * 0.12f;
-  S.lp3 += (S.lp2 - S.lp3) * 0.04f;
-  s += 2.2f * (S.lp2 - S.lp3) * S.rumble;
+  // Rolling rumble, roughly 150-450 Hz
+  S.lp1 += (nz - S.lp1) * 0.12f; S.lp2 += (S.lp1 - S.lp2) * 0.12f; S.lp3 += (S.lp2 - S.lp3) * 0.04f;
+  s += 2.2f * T.rumble * (S.lp2 - S.lp3) * S.rumble;
+
+  // Steam exhaust: 4 beats per driver turn, the first of each four a little stronger
+  if (T.chuffPerM > 0) {
+    S.chuffPos += T.speed / AUDIO_SAMPLE_RATE;
+    if (S.chuffPos * T.chuffPerM >= 1.0f) {
+      S.chuffPos -= 1.0f / T.chuffPerM;
+      S.chuffEnv = (S.chuffCount++ % 4 == 0) ? 1.0f : 0.75f;
+    }
+    S.cp1 += (nz - S.cp1) * 0.35f; S.cp2 += (S.cp1 - S.cp2) * 0.05f;   // ~300-1500 Hz "chuff"
+    s += 1.6f * S.chuffEnv * (S.cp1 - S.cp2) * S.gain;
+    S.chuffEnv *= 0.99975f;                                            // ~180 ms puff
+  }
+  // Freight slack action: an occasional clank between cars while the train is across
+  if (T.slack > 0 && across && rand01(rng) < 0.6f / AUDIO_SAMPLE_RATE) S.clankEnv = T.slack;
+  if (S.clankEnv > 1e-3f) {
+    s += S.clankEnv * (0.6f * nz + 0.7f * sineLut[S.clankPh >> (32 - SINE_BITS)]);
+    S.clankPh += (uint32_t)(910.0f * (4294967296.0f / AUDIO_SAMPLE_RATE));
+    S.clankEnv *= 0.9992f;
+  }
+  // Wheel squeal on the curve: a narrow, wavering screech while wheels are across
+  if (T.squeal > 0 && across) {
+    S.sqLfo += (uint32_t)(3.0f * (4294967296.0f / AUDIO_SAMPLE_RATE));
+    float f = 2600.0f * (1.0f + 0.03f * sineLut[S.sqLfo >> (32 - SINE_BITS)]);
+    S.sqPh += (uint32_t)(f * (4294967296.0f / AUDIO_SAMPLE_RATE));
+    float sw = 0.5f + 0.5f * sineLut[(S.sqLfo * 2) >> (32 - SINE_BITS)];
+    s += 0.35f * T.squeal * sw * sineLut[S.sqPh >> (32 - SINE_BITS)];
+  }
+  // Electric traction hum (with Doppler): 400 Hz and its 2nd harmonic
+  if (T.hum > 0) {
+    S.humPh += (uint32_t)(400.0f * S.pitch * (4294967296.0f / AUDIO_SAMPLE_RATE));
+    float h = sineLut[S.humPh >> (32 - SINE_BITS)] + 0.5f * sineLut[(S.humPh * 2) >> (32 - SINE_BITS)];
+    s += 0.5f * T.hum * h * S.gain * S.gain;
+  }
+  // High-speed rush of air and a rising inverter whine
+  if (T.whoosh > 0) {
+    S.wp1 += (nz - S.wp1) * 0.5f; S.wp2 += (S.wp1 - S.wp2) * 0.08f;
+    s += 1.4f * T.whoosh * (S.wp1 - S.wp2) * S.rumble * S.rumble;
+    S.whinePh += (uint32_t)(1150.0f * S.pitch * (4294967296.0f / AUDIO_SAMPLE_RATE));
+    s += 0.25f * T.whoosh * sineLut[S.whinePh >> (32 - SINE_BITS)] * S.gain * S.gain;
+  }
   return s;
 }

@@ -54,6 +54,23 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;background:#333}
 .pill.live{background:#b3160a}
 .hint{font-size:.75rem;color:var(--mut);margin-top:3px}
+/* Kid-sized controls */
+.banner{text-align:center;font-size:1.25rem;font-weight:800;padding:12px 10px;margin:0 0 14px;border-radius:10px;
+ background:#2a241e;border:2px dashed #4a4036}
+.banner.live{background:#3a1410;border-color:#b3160a}
+.btns.big{margin-bottom:14px}.btns.big button{font-size:1.6rem;padding:20px;font-weight:900;letter-spacing:.08em}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;font-size:1.05rem;font-weight:800;
+ background:#3a332c;border:2px solid #4f463c}
+.tile span,.snd span{font-size:2.6rem;line-height:1}
+.tile:active,.snd:active{background:#4d4339}
+.sounds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.snd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;font-weight:700;background:#3a332c}
+.snd span{font-size:2rem}.snd.wide{grid-column:span 2;background:#7a5a12}
+details.grown{margin-top:6px}
+details.grown>summary{cursor:pointer;padding:12px 14px;margin-bottom:14px;border-radius:10px;background:var(--card);
+ border:1px solid #352e27;color:var(--mut);font-weight:700;list-style:none}
+details.grown>summary::-webkit-details-marker{display:none}
 </style></head><body>
 <header><div class="brand">
 <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(20 20)">
@@ -68,33 +85,63 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
  <div class="xbuck">LED 1-12 &nbsp;·&nbsp; LED 13-24</div>
 </div>
 
-<div class="card">
- <div class="btns">
-  <button class="on" onclick="setv({mode:1})">ON</button>
-  <button class="off" onclick="setv({mode:0})">OFF</button>
- </div>
- <div class="btns" style="margin-top:10px">
-  <button class="small" onclick="setv({mode:2})">Lamp test (steady)</button>
-  <button class="small" onclick="post('/api/strike')">Test bell</button>
- </div>
- <label>Volume <span class="val" id="vol2_v"></span>%</label>
- <input type="range" id="vol2" min="0" max="100" step="1">
- <div class="hint">Output limited to ~2.5 W peak for the 3 W / 4 Ω speaker.</div>
- <p class="status" id="status">—</p>
+<div class="banner" id="banner">Crossing is quiet</div>
+
+<div class="btns big">
+ <button class="on" onclick="setv({mode:1})">ON</button>
+ <button class="off" onclick="stopAll()">OFF</button>
 </div>
 
 <div class="card">
- <b>Trains</b>
- <button class="train" id="trainbtn" onclick="post('/api/scene',S&&S.train?'stop=1':'')">&#128642; A train comes by</button>
- <div class="hint">The crossing comes on, the horn sounds the crossing call as the train approaches, then wheels and rumble as it passes, and the crossing clears. On the board: hold Button1 for 3 s.</div>
- <label>Horn signal</label>
+ <b>Pick a train!</b>
+ <div class="tiles">
+  <button class="tile" onclick="train(0)"><span>&#128643;</span>Freight</button>
+  <button class="tile" onclick="train(1)"><span>&#128642;</span>Steam</button>
+  <button class="tile" onclick="train(2)"><span>&#128646;</span>Passenger</button>
+  <button class="tile" onclick="train(3)"><span>&#128644;</span>Bullet</button>
+  <button class="tile" onclick="train(4)"><span>&#128648;</span>Europe</button>
+  <button class="tile" onclick="train(5)"><span>&#128651;</span>Trolley</button>
+ </div>
+</div>
+
+<div class="card">
+ <b>Make a sound!</b>
+ <div class="sounds">
+  <button class="snd" onclick="post('/api/horn','type=0&amp;call=0')"><span>&#128227;</span>Horn</button>
+  <button class="snd" onclick="post('/api/horn','type=1&amp;call=0')"><span>&#128168;</span>Whistle</button>
+  <button class="snd" onclick="post('/api/locobell')"><span>&#128276;</span>Engine bell</button>
+  <button class="snd" onclick="post('/api/strike')"><span>&#128680;</span>Crossing bell</button>
+  <button class="snd wide" onclick="post('/api/allaboard')"><span>&#128075;</span>All aboard!</button>
+ </div>
+ <label>Volume <span class="val" id="vol2_v"></span>%</label>
+ <input type="range" id="vol2" min="0" max="100" step="1">
+</div>
+
+<details class="grown">
+<summary>&#9881;&#65039; Grown-up settings</summary>
+
+<div class="card">
+ <b>Status</b>
+ <p class="status" id="status">—</p>
+ <div class="hint">Output limited to ~2.5 W peak for the 3 W / 4 Ω speaker. On the board: Button1 tap = on/off, hold 3 s = the next train; Button2 = next signal, hold 3 s = signal 1.</div>
+ <div class="btns" style="margin-top:10px">
+  <button class="small" onclick="setv({mode:2})">Lamp test (steady)</button>
+ </div>
+</div>
+
+<div class="card">
+ <b>Horn signals</b>
+ <label>Signal (rule-book calls)</label>
  <select id="hcall"></select>
  <div class="btns" style="margin-top:10px">
-  <button class="small" onclick="post('/api/horn','type=0&amp;call='+$('hcall').value)">Diesel horn</button>
-  <button class="small" onclick="post('/api/horn','type=1&amp;call='+$('hcall').value)">Steam whistle</button>
-  <button class="small" onclick="post('/api/locobell')">Engine bell</button>
+  <button class="small" onclick="horn(0)">Diesel K5LA</button>
+  <button class="small" onclick="horn(1)">Steam whistle</button>
  </div>
- <label>Auto demo: a train comes by every</label>
+ <div class="btns" style="margin-top:10px">
+  <button class="small" onclick="horn(2)">Passenger P3</button>
+  <button class="small" onclick="horn(3)">European two-tone</button>
+ </div>
+ <label>Auto demo: a random train comes by every</label>
  <select id="demo"><option value="0">Off</option><option value="2">~2 min</option><option value="5">~5 min</option><option value="10">~10 min</option><option value="20">~20 min</option><option value="30">~30 min</option><option value="60">~60 min</option></select>
 </div>
 
@@ -157,17 +204,23 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
  <div class="hint">Puts every setting back to the defaults and clears the crossing. The Wi-Fi name and password don't change.</div>
 </div>
 <p class="status" id="net"></p>
+</details>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 let S=null,t0=performance.now(),base=0;
 const N=24,px=[];
+const TRAIN_NAMES=['freight train','steam train','passenger train','bullet train','European train','trolley'];
+const TRAIN_EMOJI=['\u{1F683}','\u{1F682}','\u{1F686}','\u{1F684}','\u{1F688}','\u{1F68B}'];
 (function(){const st=$('strip');for(let i=0;i<N;i++){if(i===12){const g=document.createElement('div');g.className='gap';st.appendChild(g);}
  const d=document.createElement('div');d.className='px';st.appendChild(d);px.push(d);}})();
 ['#ff0a00','#ff2000','#ff6a00','#ffb000','#ffffff','#00ff40','#0060ff'].forEach(c=>{const s=document.createElement('span');
  s.style.background=c;s.onclick=()=>setv({col:c});$('sw').appendChild(s);});
 function post(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b||''}).then(r=>r.json()).then(s=>{t0=performance.now();apply(s);}).catch(()=>{});}
 function setv(o){post('/api/set',new URLSearchParams(o).toString());}
+function train(i){post('/api/scene','type='+i);}
+function stopAll(){if(S&&S.train)post('/api/scene','stop=1');else setv({mode:0});}
+function horn(k){post('/api/horn','type='+k+'&call='+$('hcall').value);}
 for(const id of ['fpm','bri','vol','brate','tune']){
  $(id).addEventListener('input',e=>$(id+'_v').textContent=e.target.value);
  $(id).addEventListener('change',e=>setv({[id]:e.target.value}));}
@@ -183,13 +236,19 @@ fetch('/api/presets').then(r=>r.json()).then(list=>{list.forEach((n,i)=>{const o
 fetch('/api/horncalls').then(r=>r.json()).then(list=>{list.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;$('hcall').appendChild(o);});});
 fetch('/api/bells').then(r=>r.json()).then(list=>{list.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name;$('btype').appendChild(o);});
  if(S)$('btype').value=S.btype;});
+function banner(s){
+ if(s.train&&s.ttype>=0){const n=TRAIN_NAMES[s.ttype],e=TRAIN_EMOJI[s.ttype];
+  return [`${e} The ${n} is coming!`,`${e} Here it goes! ${e}`,'\u{1F44B} Wave at the caboose!',`Bye-bye, ${n}! \u{1F44B}`][s.tphase]||'';}
+ if(s.mode===1)return '\u{1F6A8} Crossing is ON';
+ if(s.mode===2)return 'Lamp test';
+ return 'Crossing is quiet';}
 function apply(s){
  const first=!S;S=s;base=s.elapsed_ms;const ed=document.activeElement;
  for(const id of ['fpm','bri','vol','brate','tune','bstop','auto','tclr','amber']){
   if($(id)!==ed||first)$(id).value=s[id];
   if($(id+'_v'))$(id+'_v').textContent=s[id];}
  for(const id of ['style','pat','btype','idle','preset','demo']) if($(id)!==ed)$(id).value=s[id];
- $('trainbtn').textContent=s.train?'Stop the train':'\u{1F682} A train comes by';
+ $('banner').textContent=banner(s);$('banner').className='banner'+(s.mode?' live':'');
  $('sync').checked=!!s.sync;
  if($('vol2')!==ed)$('vol2').value=s.vol; $('vol2_v').textContent=s.vol;
  if($('col')!==ed)$('col').value=s.col;
