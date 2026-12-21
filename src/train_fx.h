@@ -434,7 +434,26 @@ static const Phone ALL_ABOARD_SPEECH[] = {
   { 25, 400, 1700, 2700,   0, 45, 120},  // d burst
   {  0, 0, 0, 0, 0, 0, 0},
 };
-static volatile bool voiceReq = false;
+// "Reset!" (ree-SET), said after a master reset. Vowels from the same source: Peterson & Barney
+// (1952) "ih" 390 / 1990 / 2550 Hz, "eh" 530 / 1840 / 2480 Hz; /r/ the F3 dip as above. /s/ and
+// the /t/ burst are frication (f1 = 0 below): high-passed noise added beside the vocal tract, as in
+// Klatt's (1980) parallel branch, since the sibilant band (about 4-8 kHz) is far above the vowel
+// formants. The stress, and the pitch peak, are on "-SET".
+static const Phone RESET_SPEECH[] = {
+  { 50, 350, 1100, 1600,  50, 0, 135},   // r onset
+  { 70, 360, 1250, 1700,  90, 0, 140},   // r
+  {130, 390, 1990, 2550,  90, 0, 145},   // "ree"
+  {150,   0,    0,    0,   0, 80, 170},  // s (frication)
+  { 40, 500, 1800, 2450,  70, 0, 200},   // "eh" onset
+  {230, 530, 1840, 2480, 100, 0, 185},   // "-SEH"
+  { 70, 450, 1800, 2600,   0, 0, 150},   // t closure
+  { 35,   0,    0,    0,   0, 70, 150},  // t burst (frication)
+  {  0, 0, 0, 0, 0, 0, 0},
+};static volatile bool voiceReq = false;
+static volatile bool resetSayReq = false;          // say "Reset!" once any fade-out has finished
+static const Phone *voiceText = ALL_ABOARD_SPEECH;  // what the next voiceReq says
+#define FRIC_GAIN  0.5f   // frication level beside the voice; see tools/bell-analysis (estimate)
+#define FRIC_K (1.0f - expf(-2.0f * 3.14159265f * 3000.0f / AUDIO_SAMPLE_RATE))   // 3 kHz one-pole
 #define VOICE_GAIN 2.2f   // set so the voice is about as loud as the whistle after it
 
 struct Resonator { float a = 0, b = 0, c = 0, y1 = 0, y2 = 0; };
@@ -456,7 +475,9 @@ static inline float resRun(Resonator &R, float x) {
 // vibrato, plus a second source 0.6 % flat, make it less buzzy. A 7 kHz low-pass removes fizz.
 struct Voice {
   bool on = false;
+  const Phone *ph = ALL_ABOARD_SPEECH;
   int seg = 0; uint32_t pos = 0, len = 0, n = 0;
+  float fric = 0, fl1 = 0, fl2 = 0, fh = 0;          // frication branch
   float ph1 = 0, ph2 = 0, prevFlow = 0, prevOut = 0, tilt = 0, lp = 0, amp = 0, nAmp = 0, shim = 1.0f;
   uint32_t vib = 0;
   Resonator r1, r2, r3, r4, r5;
@@ -471,23 +492,26 @@ static inline float rosenberg(float p) {        // glottal flow, 0..1, open quot
 
 static HOT float voiceSample(Voice &V, uint32_t &rng) {
   if (voiceReq) {
-    voiceReq = false; V = Voice(); V.on = true;
-    V.len = ALL_ABOARD_SPEECH[0].ms * (AUDIO_SAMPLE_RATE / 1000);
+    voiceReq = false; V = Voice(); V.ph = voiceText; V.on = true;
+    V.len = V.ph[0].ms * (AUDIO_SAMPLE_RATE / 1000);
     resSet(V.r4, 3300, 250); resSet(V.r5, 3750, 200);
   }
   if (!V.on) return 0.0f;
-  const Phone &P = ALL_ABOARD_SPEECH[V.seg];
-  const Phone &Q = ALL_ABOARD_SPEECH[V.seg > 0 ? V.seg - 1 : 0];
+  const Phone &P = V.ph[V.seg];
+  const Phone &Q0 = V.ph[V.seg > 0 ? V.seg - 1 : 0];
+  const bool fricOnly = P.f1 == 0;                 // frication: keep the tract where it was
+  const Phone &Q = Q0.f1 == 0 ? P : Q0;            // no glide out of a frication segment
   float k = fminf(1.0f, (float)V.pos / (0.4f * V.len + 1));   // glide over 40 % of the segment
   auto mix = [k](float a, float b) { return a + (b - a) * k; };
-  if ((V.n & 31) == 0) {
+  if ((V.n & 31) == 0 && !fricOnly) {
     resSet(V.r1, mix(Q.f1, P.f1), 90); resSet(V.r2, mix(Q.f2, P.f2), 110); resSet(V.r3, mix(Q.f3, P.f3), 170);
   }
   V.amp += (P.voice / 100.0f - V.amp) * K_LP(0.004);
-  V.nAmp += (P.noise / 100.0f - V.nAmp) * K_LP(0.05);
+  V.nAmp += ((fricOnly ? 0 : P.noise) / 100.0f - V.nAmp) * K_LP(0.05);
+  V.fric += ((fricOnly ? P.noise : 0) / 100.0f - V.fric) * K_LP(0.05);
 
   V.vib += (uint32_t)(4.5f * 4294967296.0f / AUDIO_SAMPLE_RATE);
-  const float f0 = mix(Q.f0, P.f0) * (1.0f + 0.008f * lutSin(V.vib));
+  const float f0 = mix(Q0.f0, P.f0) * (1.0f + 0.008f * lutSin(V.vib));
   V.ph1 += f0 * (1.0f + 0.006f * (rand01(rng) - 0.5f)) / AUDIO_SAMPLE_RATE;      // jitter
   if (V.ph1 >= 1.0f) { V.ph1 -= 1.0f; V.shim = 0.97f + 0.06f * rand01(rng); }  // shimmer
   V.ph2 += f0 * 0.994f / AUDIO_SAMPLE_RATE;
@@ -502,13 +526,18 @@ static HOT float voiceSample(Voice &V, uint32_t &rng) {
   const float pre = s + 2.5f * RATE_SCALE * (s - V.prevOut);   // gentle high shelf: restores F3 clarity
   V.prevOut = s;
   V.lp += (pre - V.lp) * K_LP(0.9);                    // ~7 kHz low-pass
-  V.n++;
+  float fr = 0.0f;
+  if (V.fric > 1e-3f) {                                // frication: noise high-passed twice at ~3 kHz
+    const float nz = noise1(rng);
+    V.fl1 += (nz - V.fl1) * FRIC_K; const float h1 = nz - V.fl1;
+    V.fl2 += (h1 - V.fl2) * FRIC_K; fr = (h1 - V.fl2) * V.fric * FRIC_GAIN;
+  }  V.n++;
   if (++V.pos >= V.len) {
     V.seg++; V.pos = 0;
-    if (ALL_ABOARD_SPEECH[V.seg].ms == 0) { V.on = false; return 0.0f; }
-    V.len = ALL_ABOARD_SPEECH[V.seg].ms * (AUDIO_SAMPLE_RATE / 1000);
+    if (V.ph[V.seg].ms == 0) { V.on = false; return 0.0f; }
+    V.len = V.ph[V.seg].ms * (AUDIO_SAMPLE_RATE / 1000);
   }
-  return V.lp * 0.18f;
+  return V.lp * 0.18f + fr;
 }
 // OFF: stop every sound (fades out over ~30 ms in the audio task)
 static volatile bool silenceAll = false;

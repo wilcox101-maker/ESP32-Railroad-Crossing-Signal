@@ -134,9 +134,10 @@ struct AudioEngine {
       hornKindReq = 0;
     }
     if (locoBellReq) { locoBellReq = false; locoLeft = 8 * AUDIO_SAMPLE_RATE; }
-    if (allAboardReq) { allAboardReq = false; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
+    if (allAboardReq) { allAboardReq = false; voiceText = ALL_ABOARD_SPEECH; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
     if (fxReq >= 0) { fxStart(fx, fxReq); fxReq = -1; }
     if (silenceAll) { silenceAll = false; fading = true; }
+    if (resetSayReq && !fading) { resetSayReq = false; voiceText = RESET_SPEECH; voiceReq = true; }
   }
 
   HOT float mix() {                   // one sample, before the output stage

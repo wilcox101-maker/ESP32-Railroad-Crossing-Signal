@@ -472,6 +472,7 @@ static void resetAllSettings() {
   saveSettings();
   setMode(MODE_OFF, SRC_NONE);
   Serial.println("[xing] settings reset to defaults");
+  resetSayReq = true;            // the voice says "Reset!" once the sounds have faded out
   updateControl();
 }
 
@@ -500,7 +501,7 @@ static void updatePad(uint32_t now) {
     case PADA_CLACK:       fxReq = FX_CLACK; break;
     case PADA_CHIME:       fxReq = FX_CHIME; break;
     case PADA_AIR:         fxReq = FX_AIR; break;
-    case PADA_RESET:       resetAllSettings(); strikeRequest = true; break;   // one bell strike says "done"
+    case PADA_RESET:       resetAllSettings(); break;
     case PADA_ON_OFF:      if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_PAD); else stopCrossing(); break;
     case PADA_CROSSING:    selectPreset(cfg.preset + 1 >= NUM_PRESETS ? 1 : cfg.preset + 1, now); break;
     case PADA_TRAIN_NEXT:  train = (train + 1) % NUM_TRAINS; startTrainScene(train); break;
