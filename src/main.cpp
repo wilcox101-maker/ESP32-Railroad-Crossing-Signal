@@ -283,7 +283,7 @@ static void audioTask(void *) {
     }
     if (locoBellReq) { locoBellReq = false; locoManualLeft = 8 * AUDIO_SAMPLE_RATE; }
     if (allAboardReq) { allAboardReq = false; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
-    if (fxReq >= 0) { fx = Fx(); fx.kind = fxReq; fxReq = -1; }
+    if (fxReq >= 0) { fxStart(fx, fxReq); fxReq = -1; }
     if (silenceAll) { silenceAll = false; fading = true; }
 
     float peak = 0.0f;
@@ -918,7 +918,18 @@ void setup() {
 
   i2sInit();
   updateControl();
-  xTaskCreatePinnedToCore(audioTask, "bell", 4096, nullptr, 5, nullptr, 0);
+  {  // how much of the CPU the busiest one-shot sound needs, for the boot log
+    static Fx test; uint32_t rng = 1, worst = 0; volatile float sink = 0;
+    for (int k = FX_GRIND; k <= FX_DIESEL; k++) {
+      fxStart(test, (int8_t)k);
+      const uint32_t t0 = micros();
+      for (int i = 0; i < 1024; i++) sink = sink + fxSample(test, rng);
+      worst = max(worst, (uint32_t)(micros() - t0));
+    }
+    Serial.printf("[audio] busiest effect uses %.1f%% of one core\n",
+                  100.0f * worst / (1024.0f * 1e6f / AUDIO_SAMPLE_RATE));
+  }
+  xTaskCreatePinnedToCore(audioTask, "bell", 8192, nullptr, 5, nullptr, 0);
 
   setupWifi();
   setupWeb();

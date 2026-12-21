@@ -139,7 +139,7 @@ details.grown>summary::-webkit-details-marker{display:none}
   <button class="snd" onclick="fx(0)"><span>&#128642;</span>Choo-choo</button>
   <button class="snd" onclick="fx(3)"><span>&#128740;&#65039;</span>Clickety-clack</button>
   <button class="snd" onclick="fx(1)"><span>&#127788;&#65039;</span>Air brakes</button>
-  <button class="snd" onclick="fx(2)"><span>&#128721;</span>Squeaky brakes</button>
+  <button class="snd" onclick="fx(2)"><span>&#128721;</span>Grinding brakes</button>
   <button class="snd" onclick="fx(5)"><span>&#9981;</span>Diesel engine</button>
   <button class="snd" onclick="fx(4)"><span>&#128279;</span>Coupling cars</button>
   <button class="snd wide" onclick="post('/api/allaboard')"><span>&#128075;</span>All aboard!</button>
@@ -148,7 +148,7 @@ details.grown>summary::-webkit-details-marker{display:none}
 </div>
 
 <details class="grown">
-<summary>&#9881;&#65039; Grown-up settings</summary>
+<summary>&#9881;&#65039; Train Conductor Settings</summary>
 
 <div class="card">
  <b>Status</b>

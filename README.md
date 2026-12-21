@@ -22,7 +22,7 @@ The idea is a bit of holiday magic that keeps on giving:
   and hear it come down the line, blow its horn for the crossing and rumble past, then
   wave at the caboose.
 - **No phone needed:** the two buttons on the base do everything that matters. The phone
-  page adds the picture buttons and the grown-up settings.
+  page adds the picture buttons and the Train Conductor Settings.
 - **For the grown-up who built it:** real crossing rules from ten countries, measured bell
   sounds, rule-book horn signals and an auto demo for display, all documented here.
 
@@ -33,7 +33,7 @@ The idea is a bit of holiday magic that keeps on giving:
 | **Crossing** | Alternating red flashers (or 6 other patterns), a crossing bell, and 11 crossing styles from 10 countries plus a 1920s-50s US wig-wag |
 | **Trains** | Freight (with caboose), steam, passenger, bullet, European electric and trolley. Each plays a full "train comes by" scene with Doppler shift |
 | **Sounds** | Train horns, steam whistle, engine bell, crossing bells, spoken "All aboard!", choo-choo, clickety-clack, brakes, diesel engine, coupling cars, station chime, and 7 rule-book horn signals |
-| **Controls** | Button 1: on/off, hold for a train. Button 2: next crossing style, hold to go back to the first. Phone: a kid page with big picture buttons, and grown-up settings |
+| **Controls** | Button 1: on/off, hold for a train. Button 2: next crossing style, hold to go back to the first. Phone: a kid page with big picture buttons, and Train Conductor Settings |
 
 ![Kid page](docs/photos/ui-1_idle_full.png)
 
@@ -58,7 +58,7 @@ The idea is a bit of holiday magic that keeps on giving:
 | | | |
 |---|---|---|
 | ![Kid page](docs/photos/ui-1_idle_full.png) Kid page | ![Steam coming](docs/photos/ui-2_steam_coming.png) A train is coming | ![Wave at the caboose](docs/photos/ui-3_wave_caboose.png) Wave at the caboose |
-| ![Grown-up settings](docs/photos/ui-4_grownup_settings.png) Grown-up settings | | |
+| ![Train Conductor Settings](docs/photos/ui-4_conductor_settings.png) Train Conductor Settings | | |
 
 ## Quick start
 

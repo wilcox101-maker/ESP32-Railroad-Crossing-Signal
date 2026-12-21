@@ -88,3 +88,18 @@ cascade of five resonators (F4 3300 Hz, F5 3750 Hz and bandwidths 90/110/170/250
 Klatt 1980), a Rosenberg-style glottal pulse (open quotient 0.6) instead of an impulse, breath
 noise, jitter, shimmer, 4.5 Hz vibrato and a second source 0.6 % flat. On the PC render, energy
 above 2.5 kHz fell from -25 to -37 dB re the total, with the vowel formants still in place.
+
+## Brakes, rail joints, coupling and diesel (src/extra_fx.h)
+Measured with `tools/bell-analysis/analyze_fx.py` and fitted by shaping noise bursts through seven
+octave filters. The renders were then measured the same way. No recorded audio is stored.
+
+| Sound | Recording | Octave levels, dB of total (125 / 250 / 500 / 1k / 2k / 4k / 8k Hz) | Other measurements |
+|---|---|---|---|
+| Grinding brakes | [Freesound 87376](https://freesound.org/s/87376/), Heigh-hoo, CC0 | -9 / -8 / -12 / -11 / -6 / -5 / -18 | loudness swells at 1.4, 5.1 and 8.6 Hz |
+| Clickety-clack | [Freesound 769890](https://freesound.org/s/769890/), WeenyBeany, CC BY | -9 / -8 / -4 / -9 / -8 / -14 / -23 | gaps 0.07, 0.10, 0.07, 0.25 s, repeating; each hit falls 5 dB in 10 ms, 8 dB in 25 ms |
+| Coupling cars | [Freesound 675302](https://freesound.org/s/675302/), craigsmith, CC0, and [198605](https://freesound.org/s/198605/), toam, CC BY | -4 / -11 / -12 / -11 / -8 / -7 / -13 and -14 / -11 / -6 / -8 / -9 / -8 / -7 | ringing at 546, 801, 1136, 1592, 2204, 2484, 3771 and 6636 Hz; each hit falls 3 dB in 10 ms and 5-11 dB in 80 ms |
+| Diesel engine | [Freesound 417553](https://freesound.org/s/417553/), Wakerone, CC0 | -10 / -8 / -5 / -8 / -13 / -21 / -28 | loudness pulses at 5.1, 10.2, 20.6 and 30.7 Hz: once a turn at about 307 rpm, and its multiples |
+
+The clickety-clack gaps are the four wheelsets either side of a car joint. They match the layout
+of two freight trucks, which is why the pattern is "da-dum da-dum, pause". The short outdoor
+echo added to these four sounds is a choice.

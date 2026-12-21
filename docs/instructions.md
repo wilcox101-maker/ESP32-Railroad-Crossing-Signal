@@ -8,7 +8,7 @@
 5. [First use](#first-use)
 6. [The two buttons](#the-two-buttons)
 7. [The web page](#the-web-page)
-8. [Grown-up settings](#grown-up-settings)
+8. [Train Conductor Settings](#train-conductor-settings)
 9. [Troubleshooting](#troubleshooting)
 10. [HTTP API](#http-api)
 
@@ -118,12 +118,12 @@ The top of the page is for a young child:
   and turns the crossing on. The current one is outlined in yellow.
 - **Volume:** a big slider near the top, for all sounds. It is saved.
 - **Make a sound!:** horn, steam whistle, engine bell, crossing bell, choo-choo, clickety-clack,
-  air brakes, squeaky brakes, diesel engine, coupling cars, station chime, and "All aboard!" (a
+  air brakes, grinding brakes, diesel engine, coupling cars, station chime, and "All aboard!" (a
   spoken "All aboard!" and then the conductor's whistle).
 
-## Grown-up settings
+## Train Conductor Settings
 
-Tap **Grown-up settings** to open:
+Tap **Train Conductor Settings** to open:
 
 | Card | What it does |
 |---|---|
@@ -146,7 +146,7 @@ Tap **Grown-up settings** to open:
 | Sound distorts or the board resets at loud volume | Use a 2 A or better supply, add the 1000 µF capacitor, and keep LED brightness moderate |
 | No `Crossing-XXXX` Wi-Fi | Wait 5 seconds after power-up, then check the serial log for `[wifi] AP ...` |
 | Page loads but buttons do nothing | Reload the page. The phone must stay on the crossing's Wi-Fi |
-| A train arrives on its own | The auto demo is on: set it to Off in Grown-up settings |
+| A train arrives on its own | The auto demo is on: set it to Off in Train Conductor Settings |
 | Lamps too dim | Raise brightness. If "power-capped" shows in the status, the 850 mA LED limit is in force |
 
 ## HTTP API
@@ -162,6 +162,6 @@ Tap **Grown-up settings** to open:
   2 = passenger P3, 3 = European two-tone, playing horn signal N.
 - `POST /api/strike`: the crossing bell. `POST /api/locobell`: the engine bell.
   `POST /api/allaboard`: the voice and whistle.
-- `POST /api/fx?type=0-6`: choo-choo, air brakes, squeaky brakes, clickety-clack, coupling cars,
+- `POST /api/fx?type=0-6`: choo-choo, air brakes, grinding brakes, clickety-clack, coupling cars,
   diesel engine, station chime.
 - `POST /api/reset`: back to the defaults.

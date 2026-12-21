@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
   writeWav(dir + "/all_aboard.wav", x);
   printf("all_aboard.wav\n");
   for (int k = 0; k < NUM_FX; k++) {      // one-shot sounds; prints level so trims can be set
-    Fx f; f.kind = (int8_t)k; uint32_t r = 7; std::vector<float> y;
+    Fx f; fxStart(f, (int8_t)k); uint32_t r = 7; std::vector<float> y;
     while (f.kind >= 0) y.push_back(FX_GAIN * fxSample(f, r));
     float pk = 0, best = 0, acc = 0; const size_t W = AUDIO_SAMPLE_RATE * 4 / 10;
     for (size_t i = 0; i < y.size(); i++) {   // loudest 0.4 s RMS

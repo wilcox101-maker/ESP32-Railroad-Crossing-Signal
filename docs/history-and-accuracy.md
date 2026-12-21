@@ -78,7 +78,7 @@ about 1 dB.
 
 ## Horn signals
 
-The 7 signals in Grown-up settings are the North American rule-book horn signals:
+The 7 signals in Train Conductor Settings are the North American rule-book horn signals:
 
 | Signal | Sounds | Rule |
 |---|---|---|
@@ -108,9 +108,11 @@ short 0.5-0.9 s in the model.
 | Sound | Basis |
 |---|---|
 | Choo-choo | ✅ Four exhaust beats per turn of the driving wheels ([Trains magazine](https://trains.com/?p=39527)). 🟡 How fast it speeds up, and the puff tone |
-| Clickety-clack | ✅ 39 ft US rails at 40 mph give one joint every 0.66 s. 🟡 Truck and car spacing are typical values |
-| Diesel engine | ✅ EMD 16-645: V16 two-stroke, 315 rpm idle and 900 rpm full throttle ([Conrail SD40-2 data](https://conrailphotos.thecrhs.org/conrail-info/sd40-2-technical-information)), so it fires 84 to 240 times a second. 🟡 Tone, turbocharger pitch, how fast it revs |
-| Air brakes, squeaky brakes, coupling cars | 🟡 Stylised |
+| Clickety-clack | ✅ Rhythm, tone and decay measured from freight cars crossing a rail joint ([Freesound 769890](https://freesound.org/s/769890/), WeenyBeany, CC BY). 🟡 Played 1.35 times slower than that fast train |
+| Diesel engine | ✅ EMD 16-645: V16 two-stroke, 315 rpm idle and 900 rpm full throttle ([Conrail SD40-2 data](https://conrailphotos.thecrhs.org/conrail-info/sd40-2-technical-information)), so it fires 84 to 240 times a second. Tone fitted to idling locomotives ([Freesound 417553](https://freesound.org/s/417553/), CC0), whose loudness pulses 5.1 and 10.2 times a second, matching about 307 rpm. 🟡 Turbocharger pitch, how fast it revs |
+| Grinding brakes | ✅ Tone balance measured from a freight train braking to a stop ([Freesound 87376](https://freesound.org/s/87376/), CC0). 🟡 The way the grinding slows down |
+| Coupling cars | ✅ Tone, ringing pitches and decay measured from two coupling recordings ([Freesound 675302](https://freesound.org/s/675302/), CC0; [Freesound 198605](https://freesound.org/s/198605/), toam, CC BY). 🟡 The order and spacing of the clanks |
+| Air brakes | 🟡 Stylised |
 | Station chime | 🟡 A plain two-note "ding-dong", not any railway's own jingle |
 
 ## What this model does not do
