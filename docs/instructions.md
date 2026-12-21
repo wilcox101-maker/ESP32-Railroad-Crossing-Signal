@@ -144,6 +144,10 @@ SNES and NES. Check each wire against the plug with a multimeter first
 
 **Hold Select for more sounds (SNES):** A diesel engine, B grinding brakes, X coupling cars,
 Y clickety-clack, L station chime, R air brakes.
+
+**Master reset:** hold **Select + Start** for 5 seconds. Everything goes back to the defaults, the same as
+*Reset all settings* on the web page: crossing off and quiet, style #1, default volume. One bell strike
+says it is done. The Wi-Fi name and password do not change.
 ## The web page
 
 The top of the page is for a young child:

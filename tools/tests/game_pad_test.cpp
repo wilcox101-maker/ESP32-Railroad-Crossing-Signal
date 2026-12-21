@@ -43,6 +43,11 @@ int main() {
   check("NES Start and Right", {{NES | 8, 60}, {NES, 60}, {NES | 128, 60}, {NES, 60}}, {PADA_ON_OFF, PADA_TRAIN_NEXT});
   check("NES Select + A is All aboard", {{NES | 4, 80}, {NES | 5, 80}, {NES, 50}}, {PADA_ALL_ABOARD});
   check("NES Select + B is the engine bell", {{NES | 4, 80}, {NES | 6, 80}, {NES, 50}}, {PADA_ENGINE_BELL});
+  check("Select + Start held 5 s resets", {{PAD_SELECT, 60}, {PAD_SELECT | PAD_START, 5200}, {0, 50}}, {PADA_RESET});
+  check("Start first, then Select, also resets", {{PAD_START, 60}, {PAD_SELECT | PAD_START, 5200}, {0, 50}}, {PADA_ON_OFF, PADA_RESET});
+  check("Select + Start let go early does nothing", {{PAD_SELECT, 60}, {PAD_SELECT | PAD_START, 3000}, {0, 50}}, {});
+  check("reset happens once per hold", {{PAD_SELECT | PAD_START, 12000}, {0, 50}}, {PADA_RESET});
+  check("Select works again after a reset", {{PAD_SELECT | PAD_START, 5200}, {0, 50}, {PAD_SELECT, 60}, {0, 50}}, {PADA_RESET, PADA_CROSSING});
   if (fails) printf("%d FAILED\n", fails); else printf("all passed\n");
   return fails != 0;
 }

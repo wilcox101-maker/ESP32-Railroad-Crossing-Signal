@@ -33,7 +33,8 @@ enum PadAction : uint8_t {
   PADA_COUPLE,        // Select + X
   PADA_CLACK,         // Select + Y
   PADA_CHIME,         // Select + L
-  PADA_AIR            // Select + R
+  PADA_AIR,           // Select + R
+  PADA_RESET          // hold Select + Start for 5 s: everything back to the defaults
 };
 
 // 16 raw bits, first bit read = bit 0, set = pressed -> the buttons above. isNes reports the type.
@@ -50,6 +51,7 @@ struct GamePad {
   uint16_t last = 0, stable = 0;
   uint32_t changeMs = 0, repeatMs = 0;
   bool     combo = false;                 // Select was used with another button
+  uint32_t resetMs = 0;                   // when Select + Start were first held together (0 = not)
 
   // Call every few ms; returns at most one action per call.
   PadAction update(uint16_t raw, uint32_t now) {
@@ -62,6 +64,8 @@ struct GamePad {
     const uint16_t down = b & ~stable, up = stable & ~b;
     stable = b;
     if (down & PAD_SELECT) combo = false;
+    const uint16_t both = PAD_SELECT | PAD_START;
+    if ((b & both) == both && (down & both)) { combo = true; resetMs = now | 1; return PADA_NONE; }   // the reset hold
     const uint16_t extra = PAD_A | PAD_B | PAD_X | PAD_Y | PAD_L | PAD_R;
     if ((b & PAD_SELECT) && (down & extra)) {
       combo = true;
@@ -87,6 +91,11 @@ struct GamePad {
 
  private:
   PadAction repeat(uint32_t now) {
+    if (resetMs && (stable & (PAD_SELECT | PAD_START)) == (PAD_SELECT | PAD_START) && last == stable) {
+      if (now - resetMs >= 5000) { resetMs = 0; return PADA_RESET; }
+      return PADA_NONE;
+    }
+    resetMs = 0;
     if (!(stable & (PAD_UP | PAD_DOWN)) || last != stable || (int32_t)(now - repeatMs) < 0) return PADA_NONE;
     repeatMs = now + 180;
     return (stable & PAD_UP) ? PADA_VOL_UP : PADA_VOL_DOWN;
