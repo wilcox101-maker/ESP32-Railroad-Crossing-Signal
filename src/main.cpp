@@ -18,7 +18,7 @@
 
 #include "config.h"
 #include "audio_engine.h"
-#include "nes_pad.h"
+#include "game_pad.h"
 #include "web_page.h"
 
 // ---------------------------------------------------------------------------
@@ -447,41 +447,53 @@ static void updateButtons(uint32_t now) {
 }
 
 // ---------------------------------------------------------------------------
-// NES controller (see nes_pad.h for the button layout)
+// SNES or NES controller (see game_pad.h for the button layout)
 // ---------------------------------------------------------------------------
-#if NES_CLOCK_PIN >= 0
-static uint8_t readNesPad() {           // about 0.1 ms; slow edges suit a long cable
-  uint8_t pressed = 0;
-  digitalWrite(NES_LATCH_PIN, HIGH); delayMicroseconds(12);
-  digitalWrite(NES_LATCH_PIN, LOW);  delayMicroseconds(6);
-  for (int i = 0; i < 8; i++) {
-    if (digitalRead(NES_DATA_PIN) == LOW) pressed |= 1 << i;
-    digitalWrite(NES_CLOCK_PIN, HIGH); delayMicroseconds(6);
-    digitalWrite(NES_CLOCK_PIN, LOW);  delayMicroseconds(6);
+#if PAD_CLOCK_PIN >= 0
+static uint16_t readPad() {             // about 0.2 ms; slow edges suit a long cable
+  uint16_t pressed = 0;
+  digitalWrite(PAD_LATCH_PIN, HIGH); delayMicroseconds(12);
+  digitalWrite(PAD_LATCH_PIN, LOW);  delayMicroseconds(6);
+  for (int i = 0; i < 16; i++) {
+    if (digitalRead(PAD_DATA_PIN) == LOW) pressed |= 1 << i;
+    digitalWrite(PAD_CLOCK_PIN, HIGH); delayMicroseconds(6);
+    digitalWrite(PAD_CLOCK_PIN, LOW);  delayMicroseconds(6);
   }
   return pressed;
 }
 
-static void updateNesPad(uint32_t now) {
-  static NesPad   pad;
+static void playHorn(uint8_t kind, uint8_t call) { hornCallReq = call; hornKindReq = kind; }
+
+static void updatePad(uint32_t now) {
+  static GamePad  pad;
   static uint32_t lastReadMs = 0, saveAtMs = 0;
   static int8_t   train = -1;           // last train sent from the controller
   if (saveAtMs && (int32_t)(now - saveAtMs) >= 0) { saveAtMs = 0; saveSettings(); }
   if (now - lastReadMs < 4) return;
   lastReadMs = now;
-  const NesAction a = pad.update(readNesPad(), now);
+  const uint16_t before = pad.stable;
+  const PadAction a = pad.update(readPad(), now);
+  if (pad.stable != before) Serial.printf("[pad] buttons %03X\n", (unsigned)pad.stable);
   switch (a) {
-    case NES_HORN:        hornCallReq = 0; hornKindReq = 1; break;
-    case NES_WHISTLE:     hornCallReq = 0; hornKindReq = 2; break;
-    case NES_ALL_ABOARD:  allAboardReq = true; break;
-    case NES_ENGINE_BELL: locoBellReq = true; break;
-    case NES_ON_OFF:      if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_PAD); else stopCrossing(); break;
-    case NES_CROSSING:    selectPreset(cfg.preset + 1 >= NUM_PRESETS ? 1 : cfg.preset + 1, now); break;
-    case NES_TRAIN_NEXT:  train = (train + 1) % NUM_TRAINS; startTrainScene(train); break;
-    case NES_TRAIN_PREV:  train = train <= 0 ? NUM_TRAINS - 1 : train - 1; startTrainScene(train); break;
-    case NES_VOL_UP:
-    case NES_VOL_DOWN: {
-      const int v = (int)cfg.volume + (a == NES_VOL_UP ? 10 : -10);
+    case PADA_HORN:        playHorn(1, 0); break;
+    case PADA_WHISTLE:     playHorn(2, 0); break;
+    case PADA_LOOK_OUT:    playHorn(1, 6); break;
+    case PADA_ALL_ABOARD:  allAboardReq = true; break;
+    case PADA_ENGINE_BELL: locoBellReq = true; break;
+    case PADA_CHOO:        fxReq = FX_CHOO; break;
+    case PADA_DIESEL:      fxReq = FX_DIESEL; break;
+    case PADA_BRAKES:      fxReq = FX_GRIND; break;
+    case PADA_COUPLE:      fxReq = FX_COUPLE; break;
+    case PADA_CLACK:       fxReq = FX_CLACK; break;
+    case PADA_CHIME:       fxReq = FX_CHIME; break;
+    case PADA_AIR:         fxReq = FX_AIR; break;
+    case PADA_ON_OFF:      if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_PAD); else stopCrossing(); break;
+    case PADA_CROSSING:    selectPreset(cfg.preset + 1 >= NUM_PRESETS ? 1 : cfg.preset + 1, now); break;
+    case PADA_TRAIN_NEXT:  train = (train + 1) % NUM_TRAINS; startTrainScene(train); break;
+    case PADA_TRAIN_PREV:  train = train <= 0 ? NUM_TRAINS - 1 : train - 1; startTrainScene(train); break;
+    case PADA_VOL_UP:
+    case PADA_VOL_DOWN: {
+      const int v = (int)cfg.volume + (a == PADA_VOL_UP ? 10 : -10);
       cfg.volume = v > 100 ? 100 : v < 0 ? 0 : v;
       if (mode == MODE_OFF) strikeRequest = true;   // one bell strike, to hear the new volume
       saveAtMs = (now + 2000) | 1;                  // save once, after the last change
@@ -489,7 +501,6 @@ static void updateNesPad(uint32_t now) {
     }
     default: break;
   }
-  if (a) Serial.printf("[pad] action %u\n", (unsigned)a);
 }
 #endif
 
@@ -516,8 +527,8 @@ static void updateControl() {
 #endif
 
   updateButtons(now);
-#if NES_CLOCK_PIN >= 0
-  updateNesPad(now);
+#if PAD_CLOCK_PIN >= 0
+  updatePad(now);
 #endif
 
   // Train scene finished: gates up, crossing clear.
@@ -786,10 +797,10 @@ void setup() {
 #if TRIGGER_PIN >= 0
   pinMode(TRIGGER_PIN, INPUT_PULLUP);
 #endif
-#if NES_CLOCK_PIN >= 0
-  pinMode(NES_CLOCK_PIN, OUTPUT); digitalWrite(NES_CLOCK_PIN, LOW);
-  pinMode(NES_LATCH_PIN, OUTPUT); digitalWrite(NES_LATCH_PIN, LOW);
-  pinMode(NES_DATA_PIN, INPUT_PULLUP);
+#if PAD_CLOCK_PIN >= 0
+  pinMode(PAD_CLOCK_PIN, OUTPUT); digitalWrite(PAD_CLOCK_PIN, LOW);
+  pinMode(PAD_LATCH_PIN, OUTPUT); digitalWrite(PAD_LATCH_PIN, LOW);
+  pinMode(PAD_DATA_PIN, INPUT_PULLUP);
 #endif
 #if BUTTON_POWER_PIN >= 0
   pinMode(BUTTON_POWER_PIN, INPUT_PULLUP);

@@ -7,7 +7,7 @@
 4. [Software and flashing](#software-and-flashing)
 5. [First use](#first-use)
 6. [The two buttons](#the-two-buttons)
-   - [NES controller (optional)](#nes-controller)
+   - [Game controller (optional)](#game-controller)
 7. [The web page](#the-web-page)
 8. [Train Conductor Settings](#train-conductor-settings)
 9. [Troubleshooting](#troubleshooting)
@@ -37,7 +37,7 @@
 | NS4168 CTRL | – | Tied on this module (`AMP_CTRL_PIN -1`). To drive it, use a free GPIO other than 27/33 |
 | Button 1 (on/off) | 33 | Momentary, from the pin to GND |
 | Button 2 (crossing style) | 27 | Momentary, from the pin to GND |
-| NES controller (optional) | 18, 19, 21 | Clock, latch, data. See [NES controller](#nes-controller) |
+| SNES or NES controller (optional) | 18, 19, 21 | Clock, latch, data. See [Game controller](#game-controller) |
 | Trigger input | – | Off in this build (`TRIGGER_PIN -1`). Set a GPIO in `src/config.h` to use a track detector or relay contact |
 
 **Power:**
@@ -105,37 +105,45 @@ The buttons work without any phone or Wi-Fi.
 - **Crossing styles:** Button 2 cycles through 11 of them (10 countries and the wig-wag).
 - **Memory:** the chosen style is saved.
 
-## NES controller
+## Game controller
 
-An original NES controller plugs in as a sturdy remote. Everything works without a phone, and
-nothing changes if no controller is connected.
+An original SNES or NES controller plugs in as a sturdy remote. Everything works without a phone,
+and nothing changes if no controller is connected. The firmware tells the two apart by itself.
 
-**Keep the controller whole:** cut an NES extension cable instead, and wire the socket end to the ESP32.
+**Keep the controller whole:** cut an extension cable instead, and wire the socket end to the ESP32.
 
-| Controller wire | Usual colour | ESP32 |
-|---|---|---|
-| Power | White | **3V3** (not 5V: that could damage the ESP32) |
-| Ground | Brown | GND |
-| Clock | Red | 18 |
-| Latch | Orange | 19 |
-| Data | Yellow | 21 |
+| Wire | SNES pin | SNES usual colour | NES usual colour | ESP32 |
+|---|---|---|---|---|
+| Power | 1 | White | White | **3V3** (not 5V: that could damage the ESP32) |
+| Clock | 2 | Yellow | Red | 18 |
+| Latch | 3 | Orange | Orange | 19 |
+| Data | 4 | Red | Yellow | 21 |
+| Ground | 7 | Brown | Brown | GND |
 
-Colours vary, especially on clones and extension cables, and some swap red and yellow. Check
-each wire against the plug with a multimeter first
-([connector pinout](https://consolemods.org/wiki/NES:Connector_Pinouts)). The controller's
-CD4021 chip works from 3 V to 18 V ([TI](https://www.ti.com/product/cd4021b)), so 3.3 V is enough.
+**SNES plug:** pins 1-4 are the group of four, pins 5-7 the group of three by the rounded end.
+Pins 5 and 6 are not used.
+
+Colours vary, especially on clones and extension cables, and red and yellow are swapped between
+SNES and NES. Check each wire against the plug with a multimeter first
+([SNES pinout](https://connectorbook.com/hardwarebook/connector/userinput/snescontroller.html),
+[NES pinout](https://consolemods.org/wiki/NES:Connector_Pinouts)). Adafruit also
+[runs a SNES pad at 3.3 V](https://learn.adafruit.com/super-nintendo-usb-controller).
 
 | Button | What it does |
 |---|---|
 | **Start** | Crossing on / off. Off also stops every sound |
 | **Right / Left** | The next / previous train comes by |
+| **Up / Down** | Volume. Hold to keep going; with the crossing off, the bell strikes once so you can hear it |
 | **A** | Diesel horn, crossing call |
 | **B** | Steam whistle, crossing call |
-| **Up / Down** | Volume. Hold to keep going; with the crossing off, the bell strikes once so you can hear it |
+| **X** | "All aboard!" (NES: Select + A) |
+| **Y** | Engine bell (NES: Select + B) |
+| **L** | "Look out!" warning horn |
+| **R** | Choo-choo |
 | **Select** | Next crossing style |
-| **Select + A** | "All aboard!" |
-| **Select + B** | Engine bell |
 
+**Hold Select for more sounds (SNES):** A diesel engine, B grinding brakes, X coupling cars,
+Y clickety-clack, L station chime, R air brakes.
 ## The web page
 
 The top of the page is for a young child:

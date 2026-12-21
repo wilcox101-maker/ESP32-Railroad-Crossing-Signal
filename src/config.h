@@ -43,11 +43,11 @@
 #define BUTTON_DEBOUNCE_MS  30   // input must hold steady this long to count (same as trigger)
 #define BUTTON_LONG_MS    3000   // hold Button2 this long to go back to signal #1
 
-// Original NES controller (optional): 5 wires, powered from 3.3 V so its data line is safe for
-// the ESP32. Nothing happens if no controller is plugged in. Set NES_CLOCK_PIN to -1 to disable.
-#define NES_CLOCK_PIN      18
-#define NES_LATCH_PIN      19
-#define NES_DATA_PIN       21   // internal pull-up: reads "no buttons" when unplugged
+// Original SNES or NES controller (optional): 5 wires, powered from 3.3 V so its data line is safe for
+// the ESP32. Nothing happens if no controller is plugged in. Set PAD_CLOCK_PIN to -1 to disable.
+#define PAD_CLOCK_PIN      18
+#define PAD_LATCH_PIN      19
+#define PAD_DATA_PIN       21   // internal pull-up: reads "no buttons" when unplugged
 
 // Power budget (5 V supply). LED current is estimated every frame and the whole strip is
 // scaled down if it would exceed LED_BUDGET_MA. For a 5 V 2 A brick:
