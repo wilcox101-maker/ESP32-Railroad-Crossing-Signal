@@ -45,9 +45,16 @@
 
 // Original SNES or NES controller (optional): 5 wires, powered from 3.3 V so its data line is safe for
 // the ESP32. Nothing happens if no controller is plugged in. Set PAD_CLOCK_PIN to -1 to disable.
+// To match wires soldered the other way round, set these in local_config.h instead.
+#ifndef PAD_CLOCK_PIN
 #define PAD_CLOCK_PIN      18
+#endif
+#ifndef PAD_LATCH_PIN
 #define PAD_LATCH_PIN      19
+#endif
+#ifndef PAD_DATA_PIN
 #define PAD_DATA_PIN       21   // internal pull-up: reads "no buttons" when unplugged
+#endif
 
 // Power budget (5 V supply). LED current is estimated every frame and the whole strip is
 // scaled down if it would exceed LED_BUDGET_MA. For a 5 V 2 A brick:
