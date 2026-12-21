@@ -62,6 +62,12 @@ The idea is a bit of holiday magic that keeps on giving:
 | ![Kid page](docs/photos/ui-1_idle_full.png) Kid page | ![Steam coming](docs/photos/ui-2_steam_coming.png) A train is coming | ![Wave at the caboose](docs/photos/ui-3_wave_caboose.png) Wave at the caboose |
 | ![Train Conductor Settings](docs/photos/ui-4_conductor_settings.png) Train Conductor Settings | | |
 
+### Game controller
+
+An original SNES or NES controller runs the crossing too. Print the map and keep it with the signal: [Crossing Controller map](docs/controller-map.md).
+
+![Crossing Controller map: what every button does](docs/photos/controller-map.png)
+
 ## Quick start
 
 1. Build it as shown in [the instructions](docs/instructions.md#wiring).
