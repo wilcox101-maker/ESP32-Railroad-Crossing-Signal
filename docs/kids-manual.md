@@ -115,9 +115,23 @@ crossing is off, it's crossing number 1, and the volume is normal. Then the cros
 
 **Ask a grown-up to help you the first time.**
 
-1. On the phone or tablet, open **Wi-Fi** and pick the network called **Crossing-** (with some
-   letters after it). A grown-up knows the password.
-2. Open the web browser and go to **192.168.4.1**
+| | |
+|---|---|
+| 📶 **Wi-Fi name** | **RR_Crossing** |
+| 🔑 **Password** | **RR123456** |
+| 🌐 **Go to** | **192.168.4.1** |
+
+*Grown-ups: a Wi-Fi password must be at least 8 characters. To change it, see the
+[instructions](instructions.md#connecting-a-phone-or-computer).*
+
+1. On the phone or tablet, open **Settings**, then **Wi-Fi**, and tap **RR_Crossing**.
+2. Type the password **RR123456**.
+3. If the phone says there's no internet, that's OK! Stay connected. The crossing has its own
+   Wi-Fi just for trains.
+4. Open the web browser (Safari or Chrome) and type **192.168.4.1**
+
+A computer works too. Grown-ups: step-by-step help for iPhone, Android, Windows and Mac is in
+[Connecting a phone or computer](instructions.md#connecting-a-phone-or-computer).
 
 You'll see this page:
 

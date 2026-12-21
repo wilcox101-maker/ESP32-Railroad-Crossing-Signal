@@ -83,10 +83,16 @@
 // The board always starts its own access point. If STA_SSID is not empty it
 // also joins that network (AP+STA), so the UI is reachable both ways.
 // ---------------------------------------------------------------------------
-#define AP_SSID_PREFIX   "Crossing-"      // the last 4 hex digits of the MAC are appended
-#ifndef AP_PASSWORD
-#define AP_PASSWORD      "crossing1234"   // 8+ chars; set your own in local_config.h
+// The crossing's own Wi-Fi. Name and password are printed in the docs and the kids' manual so
+// anyone can join; change them in local_config.h if you want a private one. WPA2 needs a
+// password of 8 to 63 characters, and the ESP32 will not start the network with a shorter one.
+#ifndef AP_SSID
+#define AP_SSID          "RR_Crossing"
 #endif
+#ifndef AP_PASSWORD
+#define AP_PASSWORD      "RR123456"
+#endif
+static_assert(sizeof(AP_PASSWORD) - 1 >= 8 && sizeof(AP_PASSWORD) - 1 <= 63, "AP_PASSWORD must be 8-63 characters (WPA2)");
 #ifndef STA_SSID
 #define STA_SSID         ""
 #endif

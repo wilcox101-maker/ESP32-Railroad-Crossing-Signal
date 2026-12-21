@@ -71,10 +71,12 @@ An original SNES or NES controller runs the crossing too. Print the map and keep
 ## Quick start
 
 1. Build it as shown in [the instructions](docs/instructions.md#wiring).
-2. Copy `src/local_config.example.h` to `src/local_config.h`, then set your own Wi-Fi password
-   and, if you like, a name for the page header.
+2. Copy `src/local_config.example.h` to `src/local_config.h` and, if you like, set a name for the
+   page header.
 3. Flash it with PlatformIO (`pio run -t upload`), or run `flash.ps1` on Windows.
-4. Power it from a 5 V 2 A USB supply, then press Button 1.
+4. Power it from a 5 V 2 A USB supply. Join the Wi-Fi **RR_Crossing** (password **RR123456**) and
+   open http://192.168.4.1, or use the game controller. Step by step for phones and computers:
+   [Connecting a phone or computer](docs/instructions.md#connecting-a-phone-or-computer).
 
 Toolchain: PlatformIO, `espressif32@6.9.0` (Arduino-ESP32 2.0.17 / ESP-IDF 4.4), Adafruit
 NeoPixel 1.12.x. It uses the legacy `driver/i2s.h` API.

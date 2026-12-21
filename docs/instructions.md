@@ -68,8 +68,9 @@
 1. **Install** [PlatformIO](https://platformio.org/) (in VS Code, or the command-line tool).
 2. **Clone** this repository.
 3. **Local settings:** copy `src/local_config.example.h` to `src/local_config.h`, then set:
-   - `AP_PASSWORD`: the password for the crossing's own Wi-Fi, 8 characters or more.
    - `SITE_NAME`: the header on the web page, for example the name of your railroad.
+   - Optional: `AP_SSID` / `AP_PASSWORD` for a private Wi-Fi name and password (8-63 characters).
+     Without them the crossing uses **RR_Crossing** / **RR123456**.
    - Optional: `STA_SSID` / `STA_PASSWORD` to also join your home Wi-Fi.
 
    `local_config.h` is never committed, so your names and passwords stay on your computer.
@@ -85,11 +86,55 @@
 1. Power the board. The crossing always starts **off** (clear). Settings from last time are
    kept.
 2. Press **Button 1**: the lamps flash and the bell rings. Press it again to stop.
-3. **For the phone page:**
-   - **Join the Wi-Fi** called `Crossing-XXXX`. The last 4 characters come from the board.
-   - **Password:** `AP_PASSWORD`.
-   - **Open the page:** http://192.168.4.1/. On your home network it's http://crossing.local/
-     instead, if you set `STA_SSID`.
+3. **For the phone page:** see [Connecting a phone or computer](#connecting-a-phone-or-computer).
+
+## Connecting a phone or computer
+
+The crossing makes its own Wi-Fi network. It has no internet; it is just for the crossing.
+
+| | |
+|---|---|
+| **Wi-Fi name** | `RR_Crossing` |
+| **Password** | `RR123456` |
+| **Web page** | http://192.168.4.1 |
+
+To change the name or password, set `AP_SSID` / `AP_PASSWORD` in `src/local_config.h` and flash again.
+The password must be **at least 8 characters** (up to 63): that is the Wi-Fi (WPA2) rule, and the
+ESP32 will not start its Wi-Fi with a shorter one. The build stops with a message if it is too short.
+
+**iPhone or iPad**
+1. Open **Settings**, then **Wi-Fi**, and tap **RR_Crossing**.
+2. Type the password `RR123456` and tap **Join**.
+3. It may say *No Internet Connection*. That's normal: stay connected.
+4. Open **Safari** and go to **192.168.4.1**.
+5. Optional: tap **Share**, then **Add to Home Screen**, for a crossing button on the home screen.
+
+**Android phone or tablet**
+1. Open **Settings**, then **Wi-Fi** (or **Network & internet**), and tap **RR_Crossing**.
+2. Type the password `RR123456` and tap **Connect**.
+3. If it asks *"This network has no internet access. Stay connected?"*, choose **Yes** / **Keep**.
+4. Open **Chrome** and go to **192.168.4.1**.
+5. Optional: menu ⋮, then **Add to Home screen**.
+
+**Windows computer**
+1. Click the Wi-Fi icon at the bottom right of the screen and pick **RR_Crossing**.
+2. Click **Connect**, type `RR123456`, and click **Next**.
+3. Open a web browser and go to **http://192.168.4.1**.
+
+**Mac**
+1. Click the Wi-Fi icon at the top right of the screen and pick **RR_Crossing**.
+2. Type `RR123456` and click **Join**.
+3. Open Safari and go to **http://192.168.4.1**.
+
+**If the page won't open:**
+- Check you're still on **RR_Crossing**. Phones sometimes switch back to a Wi-Fi with internet.
+- Turn off mobile data for a moment. Some phones send web pages over mobile data when the Wi-Fi
+  has no internet.
+- Type the address exactly: **192.168.4.1**, with dots, not commas.
+- Power the crossing off and on, and wait 5 seconds for the Wi-Fi to appear.
+
+If you set `STA_SSID` so the crossing also joins your home Wi-Fi, you can open
+http://crossing.local/ from any device on your home network.
 
 ## The two buttons
 
@@ -198,7 +243,7 @@ Tap **Train Conductor Settings** to open:
 | Red shows as green | The LEDs may be RGB rather than GRB: change `NEO_GRB` to `NEO_RGB` in `src/main.cpp` |
 | No sound | Volume above 0 and the bell enabled, then the amplifier wiring (BCLK 26, LRCLK 25, DIN 22) and its 5 V supply |
 | Sound distorts or the board resets at loud volume | Use a 2 A or better supply, add the 1000 µF capacitor, and keep LED brightness moderate |
-| No `Crossing-XXXX` Wi-Fi | Wait 5 seconds after power-up, then check the serial log for `[wifi] AP ...` |
+| No `RR_Crossing` Wi-Fi | Wait 5 seconds after power-up, then check the serial log for `[wifi] AP ...` |
 | Page loads but buttons do nothing | Reload the page. The phone must stay on the crossing's Wi-Fi |
 | A train arrives on its own | The auto demo is on: set it to Off in Train Conductor Settings |
 | Lamps too dim | Raise brightness. If "power-capped" shows in the status, the 850 mA LED limit is in force |

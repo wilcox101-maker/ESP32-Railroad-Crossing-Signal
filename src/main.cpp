@@ -779,15 +779,11 @@ static void setupWeb() {
 }
 
 static void setupWifi() {
-  uint8_t mac[6];
-  WiFi.macAddress(mac);
-  char suffix[8];
-  snprintf(suffix, sizeof(suffix), "%02X%02X", mac[4], mac[5]);
-  apSsid = String(AP_SSID_PREFIX) + suffix;
+  apSsid = AP_SSID;
 
   bool useSta = strlen(STA_SSID) > 0;
   WiFi.mode(useSta ? WIFI_AP_STA : WIFI_AP);
-  WiFi.softAP(apSsid.c_str(), AP_PASSWORD);
+  if (!WiFi.softAP(apSsid.c_str(), AP_PASSWORD)) Serial.println("[wifi] ERROR: access point did not start");
   Serial.printf("[wifi] AP %s  http://%s/\n", apSsid.c_str(), WiFi.softAPIP().toString().c_str());
 
   if (useSta) {
