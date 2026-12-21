@@ -64,7 +64,7 @@ The idea is a bit of holiday magic that keeps on giving:
 
 ### Game controller
 
-An original SNES or NES controller runs the crossing too. Print the map and keep it with the signal: [Crossing Controller map](docs/controller-map.md). For the young engineer: [the Engineer's Handbook](docs/kids-manual.md), a kids' guide to every button and feature.
+An original SNES or NES controller runs the crossing too. Print the map and keep it with the signal: [Crossing Controller map](docs/controller-map.md). For the young engineer: [the Engineer's Handbook](docs/kids-manual.md) ([printable PDF](docs/kids-manual.pdf)), a kids' guide to every button and feature.
 
 ![Crossing Controller map: what every button does](docs/photos/controller-map.png)
 
