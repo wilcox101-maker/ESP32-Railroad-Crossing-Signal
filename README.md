@@ -32,7 +32,7 @@ The idea is a bit of holiday magic that keeps on giving:
 |---|---|
 | **Crossing** | Alternating red flashers (or 6 other patterns), a crossing bell, and 11 crossing styles from 10 countries plus a 1920s-50s US wig-wag |
 | **Trains** | Freight (with caboose), steam, passenger, bullet, European electric and trolley. Each plays a full "train comes by" scene with Doppler shift |
-| **Sounds** | Train horns, steam whistle, engine bell, crossing bells, spoken "All aboard!", and 7 rule-book horn signals |
+| **Sounds** | Train horns, steam whistle, engine bell, crossing bells, spoken "All aboard!", choo-choo, clickety-clack, brakes, diesel engine, coupling cars, station chime, and 7 rule-book horn signals |
 | **Controls** | Button 1: on/off, hold for a train. Button 2: next crossing style, hold to go back to the first. Phone: a kid page with big picture buttons, and grown-up settings |
 
 ![Kid page](docs/photos/ui-1_idle_full.png)

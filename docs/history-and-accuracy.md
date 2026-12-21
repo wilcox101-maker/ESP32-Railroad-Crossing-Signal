@@ -103,6 +103,16 @@ short 0.5-0.9 s in the model.
 | Conductor's whistle | ✅ About 3.6 kHz, the blow tone listed for an Acme Thunderer whistle. 🟡 The pea's trill rate |
 | Spoken "All aboard!" | ✅ Vowel sounds use the classic measured averages for adult men (Peterson & Barney, 1952, JASA 24). The voice uses a Klatt-style speech synthesiser (Klatt, 1980). 🟡 Timing and pitch of the phrase |
 
+## One-button train sounds
+
+| Sound | Basis |
+|---|---|
+| Choo-choo | ✅ Four exhaust beats per turn of the driving wheels ([Trains magazine](https://trains.com/?p=39527)). 🟡 How fast it speeds up, and the puff tone |
+| Clickety-clack | ✅ 39 ft US rails at 40 mph give one joint every 0.66 s. 🟡 Truck and car spacing are typical values |
+| Diesel engine | ✅ EMD 16-645: V16 two-stroke, 315 rpm idle and 900 rpm full throttle ([Conrail SD40-2 data](https://conrailphotos.thecrhs.org/conrail-info/sd40-2-technical-information)), so it fires 84 to 240 times a second. 🟡 Tone, turbocharger pitch, how fast it revs |
+| Air brakes, squeaky brakes, coupling cars | 🟡 Stylised |
+| Station chime | 🟡 A plain two-note "ding-dong", not any railway's own jingle |
+
 ## What this model does not do
 
 - **Gate arms:** there are no gates, so no gate lights or gate motors.

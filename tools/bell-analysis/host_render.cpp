@@ -18,6 +18,7 @@ static inline float rand01(uint32_t &s) { return ((lcg(s) >> 8) & 0xFFFF) / 6553
 
 #include "bells.h"
 #include "train_fx.h"
+#include "extra_fx.h"
 
 static void writeWav(const std::string &path, const std::vector<float> &x) {
   FILE *f = fopen(path.c_str(), "wb");
@@ -88,5 +89,16 @@ int main(int argc, char **argv) {
   }
   writeWav(dir + "/all_aboard.wav", x);
   printf("all_aboard.wav\n");
+  for (int k = 0; k < NUM_FX; k++) {      // one-shot sounds; prints level so trims can be set
+    Fx f; f.kind = (int8_t)k; uint32_t r = 7; std::vector<float> y;
+    while (f.kind >= 0) y.push_back(FX_GAIN * fxSample(f, r));
+    float pk = 0, best = 0, acc = 0; const size_t W = AUDIO_SAMPLE_RATE * 4 / 10;
+    for (size_t i = 0; i < y.size(); i++) {   // loudest 0.4 s RMS
+      pk = fmaxf(pk, fabsf(y[i])); acc += y[i] * y[i]; if (i >= W) acc -= y[i - W] * y[i - W];
+      best = fmaxf(best, acc / W);
+    }
+    char name[64]; snprintf(name, sizeof name, "/fx_%d.wav", k); writeWav(dir + name, y);
+    printf("fx_%d %-16s peak %.2f  loudest rms %.3f\n", k, FX_NAMES[k], pk, sqrtf(best));
+  }
   return 0;
 }

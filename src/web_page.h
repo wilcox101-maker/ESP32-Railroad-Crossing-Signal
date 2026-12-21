@@ -71,6 +71,15 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 .xtile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;font-size:.85rem;font-weight:700;background:#3a332c;border:2px solid #4f463c}
 .xtile span{font-size:2rem;line-height:1}
 .xtile.sel{border-color:var(--sign);background:#4a3f1c}
+.snd.chime{background:#3a332c}
+/* Kid volume: a thick track and a thumb big enough for small fingers */
+.kidvol{display:flex;align-items:center;gap:10px}.kidvol span{font-size:1.7rem;line-height:1}
+.kidvol .val{font-size:1.1rem;font-weight:800;min-width:2.2em;text-align:right}
+.kidvol input{flex:1;min-width:0;height:44px;margin:0;-webkit-appearance:none;appearance:none;background:transparent}
+.kidvol input::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:linear-gradient(90deg,#4a4036,var(--sign))}
+.kidvol input::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;margin-top:-12px;border-radius:50%;background:#f4f1e8;border:4px solid #b3160a}
+.kidvol input::-moz-range-track{height:16px;border-radius:8px;background:linear-gradient(90deg,#4a4036,var(--sign))}
+.kidvol input::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:#f4f1e8;border:4px solid #b3160a}
 details.grown{margin-top:6px}
 details.grown>summary{cursor:pointer;padding:12px 14px;margin-bottom:14px;border-radius:10px;background:var(--card);
  border:1px solid #352e27;color:var(--mut);font-weight:700;list-style:none}
@@ -94,6 +103,13 @@ details.grown>summary::-webkit-details-marker{display:none}
 <div class="btns big">
  <button class="on" onclick="setv({mode:1})">ON</button>
  <button class="off" onclick="stopAll()">OFF</button>
+</div>
+
+<div class="card kidvol">
+ <span>&#128264;</span>
+ <input type="range" id="vol2" min="0" max="100" step="5" aria-label="Volume">
+ <span>&#128266;</span>
+ <span class="val" id="vol2_v"></span>
 </div>
 
 <div class="card">
@@ -120,10 +136,15 @@ details.grown>summary::-webkit-details-marker{display:none}
   <button class="snd" onclick="post('/api/horn','type=1&amp;call=0')"><span>&#128168;</span>Whistle</button>
   <button class="snd" onclick="post('/api/locobell')"><span>&#128276;</span>Engine bell</button>
   <button class="snd" onclick="post('/api/strike')"><span>&#128680;</span>Crossing bell</button>
+  <button class="snd" onclick="fx(0)"><span>&#128642;</span>Choo-choo</button>
+  <button class="snd" onclick="fx(3)"><span>&#128740;&#65039;</span>Clickety-clack</button>
+  <button class="snd" onclick="fx(1)"><span>&#127788;&#65039;</span>Air brakes</button>
+  <button class="snd" onclick="fx(2)"><span>&#128721;</span>Squeaky brakes</button>
+  <button class="snd" onclick="fx(5)"><span>&#9981;</span>Diesel engine</button>
+  <button class="snd" onclick="fx(4)"><span>&#128279;</span>Coupling cars</button>
   <button class="snd wide" onclick="post('/api/allaboard')"><span>&#128075;</span>All aboard!</button>
+  <button class="snd wide chime" onclick="fx(6)"><span>&#128649;</span>Station chime</button>
  </div>
- <label>Volume <span class="val" id="vol2_v"></span>%</label>
- <input type="range" id="vol2" min="0" max="100" step="1">
 </div>
 
 <details class="grown">
@@ -227,6 +248,7 @@ const TRAIN_EMOJI=['\u{1F683}','\u{1F682}','\u{1F686}','\u{1F684}','\u{1F688}','
  s.style.background=c;s.onclick=()=>setv({col:c});$('sw').appendChild(s);});
 function post(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b||''}).then(r=>r.json()).then(s=>{t0=performance.now();apply(s);}).catch(()=>{});}
 function setv(o){post('/api/set',new URLSearchParams(o).toString());}
+function fx(i){post('/api/fx','type='+i);}
 function train(i){post('/api/scene','type='+i);}
 // Crossing picker: preset index -> flag/picture and a short name a child can read
 const XINGS=[[1,'\u{1F1FA}\u{1F1F8}','USA bell'],[2,'\u{1F1FA}\u{1F1F8}','USA beep'],[3,'\u{1F1EF}\u{1F1F5}','Japan'],

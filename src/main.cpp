@@ -220,6 +220,7 @@ static inline uint32_t lcg(uint32_t &s) { s = s * 1664525u + 1013904223u; return
 static inline float rand01(uint32_t &s) { return ((lcg(s) >> 8) & 0xFFFF) / 65535.0f; }
 
 #include "train_fx.h"
+#include "extra_fx.h"
 
 static void audioTask(void *) {
   const int FRAMES = 256;
@@ -246,6 +247,7 @@ static void audioTask(void *) {
   static LocoBell  loco;
   static Scene     scene;
   static Voice     voice;
+  static Fx        fx;
   uint32_t locoManualLeft = 0;   // samples left of a manual locomotive-bell ring
   uint32_t whistleIn = 0;        // samples until the "All aboard!" whistle follows the voice
   float    fade = 1.0f;          // OFF: master fade-out, then everything is reset
@@ -281,6 +283,7 @@ static void audioTask(void *) {
     }
     if (locoBellReq) { locoBellReq = false; locoManualLeft = 8 * AUDIO_SAMPLE_RATE; }
     if (allAboardReq) { allAboardReq = false; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
+    if (fxReq >= 0) { fx = Fx(); fx.kind = fxReq; fxReq = -1; }
     if (silenceAll) { silenceAll = false; fading = true; }
 
     float peak = 0.0f;
@@ -370,14 +373,15 @@ static void audioTask(void *) {
         // as the crossing bell (rendered with tools/bell-analysis/host_render.cpp).
         // While the train passes, the crossing bell is ducked up to ~6 dB under it.
         if (scene.on) s *= 1.0f - 0.5f * fminf(1.0f, scene.rumble);
-        s += (8.0f * h + 3.0f * lb + 5.0f * sc + VOICE_GAIN * voiceSample(voice, rng)) * bellGain;
+        s += (8.0f * h + 3.0f * lb + 5.0f * sc + VOICE_GAIN * voiceSample(voice, rng)
+              + FX_GAIN * fxSample(fx, rng)) * bellGain;
       }
       if (fading) {   // OFF pressed: fade everything out over ~30 ms, then silence every source
         s *= fade;
         fade -= 1.0f / (0.03f * AUDIO_SAMPLE_RATE);
         if (fade <= 0.0f) {
           fade = 1.0f; fading = false;
-          horn = HornState(); loco = LocoBell(); voice = Voice(); scene.on = false;
+          horn = HornState(); loco = LocoBell(); voice = Voice(); fx = Fx(); scene.on = false;
           locoManualLeft = 0; whistleIn = 0;
           for (int p = 0; p < 6; p++) env[p] = 0.0f;
           clickEnv = 0.0f; bounceIn = 0; samplesToStrike = 0; contEnv = 0.0f; strikeRequest = false;
@@ -837,6 +841,8 @@ static void setupWeb() {
     sendState();
   });
   server.on("/api/locobell", HTTP_POST, [] { locoBellReq = true; sendState(); });
+  // One-shot sounds: type = index into FX_NAMES (extra_fx.h)
+  server.on("/api/fx", HTTP_POST, [] { fxReq = (int8_t)argClamp("type", 0, NUM_FX - 1, 0); sendState(); });
   server.on("/api/allaboard", HTTP_POST, [] { allAboardReq = true; sendState(); });
   server.on("/api/trains", HTTP_GET, [] {
     String j = "[";

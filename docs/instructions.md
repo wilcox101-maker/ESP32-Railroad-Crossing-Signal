@@ -116,9 +116,10 @@ The top of the page is for a young child:
   4. It leaves, and the crossing clears.
 - **Pick a crossing!:** 11 flag buttons. One tap switches the lights and bell to that country
   and turns the crossing on. The current one is outlined in yellow.
-- **Make a sound!:** horn, steam whistle, engine bell, crossing bell, and "All aboard!" (a
+- **Volume:** a big slider near the top, for all sounds. It is saved.
+- **Make a sound!:** horn, steam whistle, engine bell, crossing bell, choo-choo, clickety-clack,
+  air brakes, squeaky brakes, diesel engine, coupling cars, station chime, and "All aboard!" (a
   spoken "All aboard!" and then the conductor's whistle).
-- **Volume:** one slider for all sounds.
 
 ## Grown-up settings
 
@@ -161,4 +162,6 @@ Tap **Grown-up settings** to open:
   2 = passenger P3, 3 = European two-tone, playing horn signal N.
 - `POST /api/strike`: the crossing bell. `POST /api/locobell`: the engine bell.
   `POST /api/allaboard`: the voice and whistle.
+- `POST /api/fx?type=0-6`: choo-choo, air brakes, squeaky brakes, clickety-clack, coupling cars,
+  diesel engine, station chime.
 - `POST /api/reset`: back to the defaults.
