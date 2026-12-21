@@ -73,5 +73,9 @@ NeoPixel 1.12.x. It uses the legacy `driver/i2s.h` API.
 
 ## Licence and credits
 
-No licence file has been chosen for this repository yet. The sounds are synthesised in code; the field recordings used to measure them are credited in
+Open source under the [MIT License](LICENSE): code, documents and photos are free to use,
+change, share and build on. The libraries it builds with (Arduino-ESP32, Adafruit NeoPixel)
+keep their own licences.
+
+The sounds are synthesised in code; the field recordings used to measure them are credited in
 [docs/bell-measurements.md](docs/bell-measurements.md) and are not included here.
