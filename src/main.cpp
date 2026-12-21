@@ -18,13 +18,14 @@
 
 #include "config.h"
 #include "audio_engine.h"
+#include "nes_pad.h"
 #include "web_page.h"
 
 // ---------------------------------------------------------------------------
 // Settings (persisted in NVS) and runtime state
 // ---------------------------------------------------------------------------
 enum Mode : uint8_t { MODE_OFF = 0, MODE_FLASH = 1, MODE_STEADY = 2 };
-enum Source : uint8_t { SRC_NONE = 0, SRC_WEB = 1, SRC_TRIGGER = 2, SRC_BUTTON = 3, SRC_TRAIN = 4 };
+enum Source : uint8_t { SRC_NONE = 0, SRC_WEB = 1, SRC_TRIGGER = 2, SRC_BUTTON = 3, SRC_TRAIN = 4, SRC_PAD = 5 };
 enum Pattern : uint8_t {
   PAT_ALTERNATE = 0,   // classic alternating flash (US / most of the world)
   PAT_ALT_GAP   = 1,   // alternating with a short dark gap between lamps
@@ -446,6 +447,53 @@ static void updateButtons(uint32_t now) {
 }
 
 // ---------------------------------------------------------------------------
+// NES controller (see nes_pad.h for the button layout)
+// ---------------------------------------------------------------------------
+#if NES_CLOCK_PIN >= 0
+static uint8_t readNesPad() {           // about 0.1 ms; slow edges suit a long cable
+  uint8_t pressed = 0;
+  digitalWrite(NES_LATCH_PIN, HIGH); delayMicroseconds(12);
+  digitalWrite(NES_LATCH_PIN, LOW);  delayMicroseconds(6);
+  for (int i = 0; i < 8; i++) {
+    if (digitalRead(NES_DATA_PIN) == LOW) pressed |= 1 << i;
+    digitalWrite(NES_CLOCK_PIN, HIGH); delayMicroseconds(6);
+    digitalWrite(NES_CLOCK_PIN, LOW);  delayMicroseconds(6);
+  }
+  return pressed;
+}
+
+static void updateNesPad(uint32_t now) {
+  static NesPad   pad;
+  static uint32_t lastReadMs = 0, saveAtMs = 0;
+  static int8_t   train = -1;           // last train sent from the controller
+  if (saveAtMs && (int32_t)(now - saveAtMs) >= 0) { saveAtMs = 0; saveSettings(); }
+  if (now - lastReadMs < 4) return;
+  lastReadMs = now;
+  const NesAction a = pad.update(readNesPad(), now);
+  switch (a) {
+    case NES_HORN:        hornCallReq = 0; hornKindReq = 1; break;
+    case NES_WHISTLE:     hornCallReq = 0; hornKindReq = 2; break;
+    case NES_ALL_ABOARD:  allAboardReq = true; break;
+    case NES_ENGINE_BELL: locoBellReq = true; break;
+    case NES_ON_OFF:      if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_PAD); else stopCrossing(); break;
+    case NES_CROSSING:    selectPreset(cfg.preset + 1 >= NUM_PRESETS ? 1 : cfg.preset + 1, now); break;
+    case NES_TRAIN_NEXT:  train = (train + 1) % NUM_TRAINS; startTrainScene(train); break;
+    case NES_TRAIN_PREV:  train = train <= 0 ? NUM_TRAINS - 1 : train - 1; startTrainScene(train); break;
+    case NES_VOL_UP:
+    case NES_VOL_DOWN: {
+      const int v = (int)cfg.volume + (a == NES_VOL_UP ? 10 : -10);
+      cfg.volume = v > 100 ? 100 : v < 0 ? 0 : v;
+      if (mode == MODE_OFF) strikeRequest = true;   // one bell strike, to hear the new volume
+      saveAtMs = (now + 2000) | 1;                  // save once, after the last change
+      break;
+    }
+    default: break;
+  }
+  if (a) Serial.printf("[pad] action %u\n", (unsigned)a);
+}
+#endif
+
+// ---------------------------------------------------------------------------
 // Control logic: trigger input, buttons, timers, bell gating
 // ---------------------------------------------------------------------------
 static void updateControl() {
@@ -468,6 +516,9 @@ static void updateControl() {
 #endif
 
   updateButtons(now);
+#if NES_CLOCK_PIN >= 0
+  updateNesPad(now);
+#endif
 
   // Train scene finished: gates up, crossing clear.
   if (sceneDone) { sceneDone = false; if (source == SRC_TRAIN) setMode(MODE_OFF, SRC_NONE); }
@@ -508,7 +559,7 @@ static void updateControl() {
 // ---------------------------------------------------------------------------
 static const char *srcName(Source s) {
   return s == SRC_WEB ? "web" : s == SRC_TRIGGER ? "trigger" : s == SRC_BUTTON ? "button" :
-         s == SRC_TRAIN ? "train" : "none";
+         s == SRC_TRAIN ? "train" : s == SRC_PAD ? "controller" : "none";
 }
 
 static void sendState() {
@@ -734,6 +785,11 @@ void setup() {
 #endif
 #if TRIGGER_PIN >= 0
   pinMode(TRIGGER_PIN, INPUT_PULLUP);
+#endif
+#if NES_CLOCK_PIN >= 0
+  pinMode(NES_CLOCK_PIN, OUTPUT); digitalWrite(NES_CLOCK_PIN, LOW);
+  pinMode(NES_LATCH_PIN, OUTPUT); digitalWrite(NES_LATCH_PIN, LOW);
+  pinMode(NES_DATA_PIN, INPUT_PULLUP);
 #endif
 #if BUTTON_POWER_PIN >= 0
   pinMode(BUTTON_POWER_PIN, INPUT_PULLUP);
