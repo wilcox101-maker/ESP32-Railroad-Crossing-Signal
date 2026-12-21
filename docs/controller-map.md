@@ -12,8 +12,8 @@ The pictures are the same ones the phone page uses, so a button and its phone ti
 | Button | Picture | What happens |
 |:---:|:---:|---|
 | **START** | 🚦 | The crossing turns **ON**, lights flash and the bell rings. Press again for **OFF**: everything goes quiet. |
-| **SELECT** | 🚧 | A **different crossing** from around the world. Keep pressing to try them all. |
-| **▶ Right** | 🚂 | **A train comes by!** Each press brings the next train: freight, steam, passenger, bullet, European, trolley. |
+| **SELECT** | 🚧 | A **different crossing**: 1 USA bell, 2 USA beep, 3 Japan, 4 Australia, 5 France, 6 Germany, 7 Germany 2, 8 Poland, 9 UK, 10 Russia, 11 Old wig-wag, then 1 again. |
+| **▶ Right** | 🚂 | **A train comes by!** Each press brings the next train: 1 freight, 2 steam, 3 passenger, 4 bullet, 5 European, 6 trolley, then 1 again. |
 | **◀ Left** | 🚃 | The **last train** comes by again. |
 | **▲ Up** | 🔊 | **Louder.** Hold it to keep going. |
 | **▼ Down** | 🔈 | **Quieter.** Hold it to keep going. When the crossing is off, the bell rings once so you can hear how loud it is. |
@@ -44,6 +44,8 @@ Hold **SELECT + START** together for **5 seconds**. Everything goes back to the 
 the normal volume. Then the voice says **"Reset!"** The Wi-Fi name and password stay the same.
 
 ## For grown-ups
+
+- The whole kids' guide, controller and phone page: [the Engineer's Handbook](kids-manual.md).
 
 - Wiring and parts: [Game controller](instructions.md#game-controller) in the instructions.
 - An original NES controller works too. It has fewer buttons: **Select + A** is "All aboard!" and

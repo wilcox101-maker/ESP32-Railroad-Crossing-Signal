@@ -1,0 +1,232 @@
+# 🚂 My Railroad Crossing: the Engineer's Handbook 🚦
+
+Welcome, engineer! This is your very own railroad crossing. It flashes its lights and rings its
+bell, just like a real one, and it can bring trains by, blow horns and whistles, and even talk.
+
+You can drive it two ways:
+
+- 🎮 **The game controller**: no phone needed.
+- 📱 **A phone or tablet**: lots of big picture buttons.
+
+> **A real-crossing rule:** when real crossing lights flash and the bell rings, a train is coming.
+> Stop, look both ways, and listen. Never go around the gates. Your crossing is the safe kind to
+> play with!
+
+---
+
+## 🎮 Part 1: The game controller
+
+![What every button on the controller does](photos/controller-map.png)
+
+### Turn it on and off
+
+| Press | What happens |
+|:---:|---|
+| **START** 🚦 | The crossing turns **ON**: the lights flash and the bell rings. |
+| **START** again | **OFF**: the lights go dark and every sound stops. |
+
+### Bring a train by
+
+Press **▶** and a train comes down the track! First you hear it far away, then it roars past the
+crossing, and then it rumbles off. The crossing turns on by itself and turns off when the train has
+gone.
+
+Each press of **▶** brings the **next** train. **◀** brings the one **before**.
+
+| # | Train | Listen for |
+|:---:|---|---|
+| 1 | 🚃 **Freight train** | a big diesel horn and the engine bell |
+| 2 | 🚂 **Steam train** | a steam whistle and puffing |
+| 3 | 🚆 **Passenger train** | a horn, going fast |
+| 4 | 🚄 **Bullet train** | no horn, just a super-fast **whoosh!** |
+| 5 | 🚈 **European train** | a two-tone horn |
+| 6 | 🚋 **Trolley** | clang, clang goes the gong |
+
+After the trolley, ▶ starts again at the freight train.
+
+### Change the crossing
+
+Press **SELECT** 🚧 to see how crossings look and sound in other countries. Each press is a new
+one, and after number 11 it goes back to number 1. If the crossing is off, SELECT turns it on so you
+can see it.
+
+| # | Crossing | What's special |
+|:---:|---|---|
+| 1 | **USA bell** | red lights side to side, and a gong |
+| 2 | **USA beep** | bright LED lights and an electronic bell |
+| 3 | **Japan** | a "kan-kan-kan" bell |
+| 4 | **Australia** | red lights and a bell |
+| 5 | **France** | red lights that flash together |
+| 6 | **Germany** | red lights that flash together, and a slow bell that rings with each flash |
+| 7 | **Germany 2** | yellow first, then steady red, like a traffic light |
+| 8 | **Poland** | a beeping alarm |
+| 9 | **UK** | yellow first, then flashing red, and a "yodel" alarm |
+| 10 | **Russia** | red lights, and a blinking white light when it's safe to cross |
+| 11 | **Old wig-wag** | a light that swings back and forth, like crossings 100 years ago |
+
+### Make sounds
+
+| Press | Sound |
+|:---:|---|
+| **A** 📣 | **Horn**: a diesel train blows for the crossing. |
+| **B** 💨 | **Whistle**: a steam train blows for the crossing. |
+| **X** 👋 | **"All aboard!"** The conductor calls, then blows a whistle. |
+| **Y** 🔔 | **Engine bell**: ding, ding, ding. |
+| **L** ⚠️ | **"Look out!"**: lots of short horn blasts. Engineers use it to warn people or animals on the track. |
+| **R** 🚂 | **Choo-choo!** A steam engine puffing. |
+
+### ⭐ Secret sounds
+
+**Hold SELECT down**, then press one of these:
+
+| SELECT + | Sound |
+|:---:|---|
+| **A** ⛽ | A diesel engine rumbling |
+| **B** 🛑 | Grinding brakes: a train stopping |
+| **X** 🔗 | Coupling cars: train cars hooking together, CLANK! |
+| **Y** 🛤️ | Clickety-clack: wheels over the rails |
+| **L** 🚉 | A station chime |
+| **R** 🌬️ | Air brakes: pssshhh! |
+
+### Louder and quieter
+
+| Press | What happens |
+|:---:|---|
+| **▲** 🔊 | Louder. Hold it to keep going. |
+| **▼** 🔈 | Quieter. Hold it to keep going. |
+
+When the crossing is off, the bell rings once each time, so you can hear how loud it is.
+
+### One sound at a time
+
+Sounds take turns. If you press a new sound, the one playing stops, and the new one plays. While a
+train is going by, it's the train's turn: the sound buttons don't work until it has gone. The crossing
+bell keeps ringing the whole time, because that's its job.
+
+### 🔄 Reset
+
+Hold **SELECT + START** together for **5 seconds**. Everything goes back to the start: the
+crossing is off, it's crossing number 1, and the volume is normal. Then the crossing says
+**"Reset!"**
+
+---
+
+## 📱 Part 2: The phone page
+
+**Ask a grown-up to help you the first time.**
+
+1. On the phone or tablet, open **Wi-Fi** and pick the network called **Crossing-** (with some
+   letters after it). A grown-up knows the password.
+2. Open the web browser and go to **192.168.4.1**
+
+You'll see this page:
+
+![The phone page](photos/ui-1_idle_full.png)
+
+### ON and OFF
+
+The big green **ON** button turns the crossing on. The big red **OFF** button turns it off and
+stops every sound.
+
+### 🔈 ━━●━━ 🔊 Volume
+
+Slide it left for quieter and right for louder.
+
+### Pick a train!
+
+Tap a train and it comes by the crossing. Watch the sign at the top of the page: it tells you what
+the train is doing.
+
+| The sign says | What's happening |
+|---|---|
+| 🚂 **The steam train is coming!** | You can hear it far away. The crossing turns on. |
+| 🚂 **Here it goes!** 🚂 | It's going past the crossing right now! |
+| 👋 **Wave at the caboose!** | The last car is going by. Wave! |
+| **Bye-bye, steam train!** 👋 | It's going away. Soon the crossing turns off. |
+
+![A train is coming](photos/ui-2_steam_coming.png) ![Wave at the caboose](photos/ui-3_wave_caboose.png)
+
+The trains are the same six as on the controller: 🚃 Freight, 🚂 Steam, 🚆 Passenger,
+🚄 Bullet, 🚈 Europe and 🚋 Trolley.
+
+### Pick a crossing!
+
+Tap a flag to change the crossing. These are the same 11 crossings as SELECT on the controller.
+
+### Train talk!
+
+Real engineers talk with the horn! A long blast is **━** and a short blast is **●**.
+
+1. First pick a horn: **Diesel**, **Steam**, **Passenger** or **Europe**.
+2. Then tap what you want to say:
+
+| Tap | The horn goes | What it means |
+|---|:---:|---|
+| ⚠️ **Look out!** | ● ● ● ● ● | Get off the track! |
+| 🚧 **Crossing ahead** | ━ ━ ● ━ | The train is coming to a crossing. This is the famous one! |
+| 🟢 **Here we go!** | ━ ━ | The train is starting to move. |
+| ⏪ **Backing up** | ● ● ● | The train is going backwards. |
+| 🚉 **Station stop** | ● | Coming into the station. |
+| ↩️ **Curve ahead** | ━ ● | A curve or a station is coming. |
+| 👍 **Got it!** | ● ● | "I understand!" |
+| 🚦 **What signal?** | ● ● ● ● | "What does the signal say?" |
+| 🚩 **OK, stopping** | ● ● ━ | "I see your flag, I'm stopping." |
+| 🔍 **Check train** | ● ━ | "Please check the train for leaks." |
+| 🛑 **Brakes on** | ● | The brakes are on, the train is standing still. |
+
+### Pick a bell!
+
+Tap a bell to hear it. The one you tap becomes your crossing's bell.
+
+🔔 US gong · 🛎️ US e-bell · 🔨 Big old gong · 🚂 Engine bell · 🚋 Trolley gong · Japan ·
+France · Germany · UK yodel · Russia · Poland · 🎵 Soft chime · 📢 Siren
+
+### Make a sound!
+
+| Tap | Sound |
+|---|---|
+| 📣 **Horn** | a diesel train horn |
+| 💨 **Whistle** | a steam train whistle |
+| 🔔 **Engine bell** | ding, ding, ding |
+| 🚨 **Crossing bell** | the crossing bell rings once |
+| 🚂 **Choo-choo** | a steam engine puffing |
+| 🛤️ **Clickety-clack** | wheels over the rails |
+| 🌬️ **Air brakes** | pssshhh! |
+| 🛑 **Grinding brakes** | a train stopping |
+| ⛽ **Diesel engine** | a diesel engine rumbling |
+| 🔗 **Coupling cars** | CLANK! cars hooking together |
+| 👋 **All aboard!** | the conductor calls, then a whistle |
+| 🚉 **Station chime** | the station's ding-dong |
+
+### Train Conductor Settings
+
+At the bottom of the page is a section for grown-ups. It changes how the lights and bell work. If
+something gets mixed up, a grown-up can tap **Reset all settings**, or you can hold
+**SELECT + START** on the controller for 5 seconds.
+
+---
+
+## ⭐ Things to try
+
+- 🚂 Bring the **steam train** by and listen for its whistle. When it has gone, press **B** and blow
+  the whistle yourself!
+- 🌍 Go around the world: press **SELECT** 11 times and visit every country.
+- 👂 Close your eyes and listen to a train go by. Can you hear it come closer and then go away?
+  The sound even changes pitch as it passes, just like a real train.
+- 🗣️ Play conductor: press **X** for "All aboard!", then **▶** for a train to come by.
+- 🤫 Find all six **secret sounds** with **SELECT**.
+- 📣 Learn train talk: press **A** for a horn, then try **━ ━ ● ━** on the phone page. That's what
+  trains blow at every crossing!
+
+---
+
+## 🧰 Taking care of your crossing
+
+- Be gentle with the controller cord: don't pull it or swing the controller by it.
+- Keep it dry, and away from drinks.
+- If it stops working, ask a grown-up to unplug it, count to 10, and plug it back in.
+
+---
+
+*For grown-ups: wiring, settings and how it works are in the [instructions](instructions.md). The
+history of each sound and signal is in [history and accuracy](history-and-accuracy.md).*
