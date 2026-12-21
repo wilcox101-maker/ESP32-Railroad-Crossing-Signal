@@ -37,7 +37,7 @@ Hold **SELECT** down, then press:
 | **L** | 🚉 | Station chime |
 | **R** | 🌬️ | Air brakes |
 
-## 🔄 Grown-up reset
+## 🔄 Reset
 
 Hold **SELECT + START** together for **5 seconds**. Everything goes back to the start, the same as
 *Reset all settings* on the phone page: the crossing is off and quiet, the first crossing style,

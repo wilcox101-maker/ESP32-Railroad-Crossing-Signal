@@ -434,7 +434,7 @@ static const Phone ALL_ABOARD_SPEECH[] = {
   { 25, 400, 1700, 2700,   0, 45, 120},  // d burst
   {  0, 0, 0, 0, 0, 0, 0},
 };
-// "Reset!" (ree-SET), said after a master reset. Vowels from the same source: Peterson & Barney
+// "Reset!" (ree-SET), said after a reset (Select + Start held 5 s). Vowels from the same source: Peterson & Barney
 // (1952) "ih" 390 / 1990 / 2550 Hz, "eh" 530 / 1840 / 2480 Hz; /r/ the F3 dip as above. /s/ and
 // the /t/ burst are frication (f1 = 0 below): high-passed noise added beside the vocal tract, as in
 // Klatt's (1980) parallel branch, since the sibilant band (about 4-8 kHz) is far above the vowel

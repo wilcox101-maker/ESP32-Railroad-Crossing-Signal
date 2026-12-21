@@ -147,7 +147,7 @@ A printable, kid-friendly picture of these buttons: [Crossing Controller map](co
 **Hold Select for more sounds (SNES):** A diesel engine, B grinding brakes, X coupling cars,
 Y clickety-clack, L station chime, R air brakes.
 
-**Master reset:** hold **Select + Start** for 5 seconds. Everything goes back to the defaults, the same as
+**Reset:** hold **Select + Start** for 5 seconds. Everything goes back to the defaults, the same as
 *Reset all settings* on the web page: crossing off and quiet, style #1, default volume. The voice says
 "Reset!" when it is done. The Wi-Fi name and password do not change.
 ## The web page
