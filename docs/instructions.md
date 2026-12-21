@@ -53,8 +53,10 @@
 ## Building the mast
 
 - **Lamps:** the two 12-LED lamps go side by side under the crossbuck, left lamp = LEDs 1-12.
-- **Front of the base:** the speaker and the two buttons.
-- **Inside the base:** the ESP32 and the amplifier, with the USB socket reachable for power
+- **Bell and speaker:** in this build the speaker is mounted beside a real bell at the top of a metal
+  tube, so the ringing comes from the right place ([photo](photos/10-speaker-and-bell.jpg)).
+- **Buttons:** on the front of the base.
+- **Electronics:** the ESP32 and the amplifier, here in a clear case ([photo](photos/07-built-assembly.jpg)), with the USB socket reachable for power
   and updates.
 - **White "safe" lamp:** some country styles use a white lamp, made from the centre four
   LEDs of each lamp (LEDs 5-8 and 17-20).

@@ -52,6 +52,8 @@ The idea is a bit of holiday magic that keeps on giving:
 |---|---|
 | ![Crossbuck mast build](docs/photos/06-crossbuck-mast-build.jpg) Crossbuck mast: two 12-LED ring lamps; round yellow advance sign on the second post | ![Bench test](docs/photos/05-bench-test-setup.jpg) Bench test: ESP32 board, strip, amp, 4 Ω speaker |
 | ![ESP32 board](docs/photos/03-esp32-expansion-board.jpg) ESP32-WROOM-32D on a G/V/S expansion board | ![NS4168 amp](docs/photos/01-ns4168-amp-board.jpg) NS4168 amp board: G / V / BCL / LRC / DIN |
+| ![Built assembly](docs/photos/07-built-assembly.jpg) The working parts: electronics in a clear case, a metal tube up to the bell, and the LED strip | ![Speaker and bell](docs/photos/10-speaker-and-bell.jpg) The speaker sits beside a real bell |
+| ![Wiring](docs/photos/08-esp32-wiring-underside.jpg) ESP32 wiring from underneath, with lever connectors for 5 V, ground and LED data | ![ESP32 and amp](docs/photos/09-esp32-and-amp-in-case.jpg) ESP32 and NS4168 amp in the clear case |
 | ![Strip input](docs/photos/02-strip-input-pads.jpg) Strip input end: GND / Din / +5V | ![Strip wiring](docs/photos/04-strip-wiring-lever-connectors.jpg) White/grey = GND, green (330 Ω inline) = Din, red = +5V |
 
 ### Web page (phone)
