@@ -103,3 +103,49 @@ octave filters. The renders were then measured the same way. No recorded audio i
 The clickety-clack gaps are the four wheelsets either side of a car joint. They match the layout
 of two freight trucks, which is why the pattern is "da-dum da-dum, pause". The short outdoor
 echo added to these four sounds is a choice.
+
+## K5LA diesel horn (src/train_fx.h)
+Measured from the steady part (10.4-11.4 s) of [Freesound 554502](https://freesound.org/s/554502/)
+"train horn and wheel screeches" (C-V, CC0). Its five notes match a Nathan K5LA, with two of
+them a little flat, as real horns often are. Levels in dB re the loudest partial:
+
+| Note | Harmonic 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| 310.8 Hz | -6 | -12 | -18 | -16 | -17 | -18 | -17 |
+| 366.2 Hz | -7 | -5 | -14 | -7 | -19 | -20 | -17 |
+| 416.2 Hz | -3 | -9 | -16 | -17 | -21 | -23 | -20 |
+| 484.0 Hz | -14 | -4 | -14 | -17 | -15 | -20 | -26 |
+| 622.2 Hz | -12 | -16 | -18 | -23 | -31 | -33 | -35 |
+
+The 2nd harmonic of the lowest note lands on the highest note, so that level was split between
+them. The open-air echo, the slightly different speaking time of each note and the small
+variation in blast length are choices.
+
+## Sound engine and fidelity (src/audio_core.h, src/audio_engine.h)
+The whole engine now compiles on a PC too (`tools/bell-analysis/host_render.cpp`), so it can be
+measured. What was limiting quality, and what changed:
+
+| | Before | Now |
+|---|---|---|
+| Limiter distortion, long diesel horn blast | -19 dB (about 11 %) at 60 % volume | -28 dB (about 4 %) at every volume |
+| Sample rate | 22.05 kHz | 32 kHz: sound up to about 15 kHz instead of 10 kHz |
+| Sine waves | 2048-step table | the same table with interpolation |
+| Output rounding | cut off | dithered with noise shaping |
+| Below 120 Hz | sent to the speaker | filtered out: a speaker this small cannot play it |
+| Volume control | before the limiter | after it, so the slider works evenly on loud sounds |
+
+- **Limiter:** it now sees peaks 4 ms early, eases the level down before they arrive and holds
+  it for 80 ms. The settings came from a sweep of renders.
+- **Trade-off:** horns play about 5 dB quieter at the same slider position than before.
+- **For scale:** the NS4168's own distortion is about 0.2 % at 1 W (its data sheet).
+- **Checked:** moving to 32 kHz kept the octave balance of the one-shot sounds within about 1 dB
+  for most bands (the lowest and highest differ by up to 3 dB).
+- **Bells:** the five measured crossing bells were refitted with 8-12 overtones each instead of
+  5-6. That includes close pairs (such as 1839/1868 Hz in the US gong), which beat against each
+  other like a real bell. On mechanical bells each strike also excites the overtones slightly
+  differently.
+- **Processor load:** the board times its own busiest mix at every start and prints it in the boot
+  log: 51 % of one core. The first version needed 208 %. Playing each horn note from one prepared
+  wave, updating slow controls every 0.5 ms and running the sound code from internal memory
+  brought it down.
+- **Not measured:** the speaker itself. Its response is probably the largest remaining error.

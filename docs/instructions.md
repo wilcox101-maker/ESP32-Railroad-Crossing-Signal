@@ -119,6 +119,11 @@ The top of the page is for a young child:
 - **Pick a crossing!:** 11 flag buttons. One tap switches the lights and bell to that country
   and turns the crossing on. The current one is outlined in yellow.
 - **Volume:** a big slider near the top, for all sounds. It is saved.
+- **Train talk!:** the 11 horn signals engineers really use, from "Look out!" to "Backing up".
+  Pick one of 4 horns first (diesel, steam, passenger, Europe). The dots and dashes on each
+  button show the short and long blasts.
+- **Pick a bell!:** all 13 bells. A tap rings the bell for 3 seconds and makes it the
+  crossing's bell. Picking a crossing brings back that country's own bell.
 - **Make a sound!:** horn, steam whistle, engine bell, crossing bell, choo-choo, clickety-clack,
   air brakes, grinding brakes, diesel engine, coupling cars, station chime, and "All aboard!" (a
   spoken "All aboard!" and then the conductor's whistle).
@@ -130,10 +135,10 @@ Tap **Train Conductor Settings** to open:
 | Card | What it does |
 |---|---|
 | Status | Live state, LED current, and a lamp test (steady) |
-| Horn signals | 7 rule-book horn signals on 4 horns (diesel K5LA, steam whistle, passenger P3, European two-tone); **auto demo**: a random train every ~2-60 minutes while idle (off by default; saved) |
+| Auto demo | A random train every ~2-60 minutes while idle (off by default; saved) |
 | Country preset | The 11 crossing styles, the same as the flag buttons |
 | Lights | Pattern (alternating, alternating with gap, unison, double-flash, wig-wag sweep, UK amber-then-red, German amber-then-red), colour, speed, brightness, LED or incandescent fade, white "safe" lamp, amber time |
-| Bell | Bell on/off, bell type (12 voices), volume, strike rate, tune, strike in time with the lamps, silence after N seconds |
+| Bell | Bell on/off, volume, strike rate, tune, strike in time with the lamps, silence after N seconds |
 | Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (asks first; Wi-Fi name and password don't change) |
 
 - **Saving:** settings save automatically.
@@ -162,6 +167,7 @@ Tap **Train Conductor Settings** to open:
 - `POST /api/scene?type=N`: train N comes by. `?stop=1` stops everything.
 - `POST /api/horn?type=0-3&call=N`: horn 0 = diesel K5LA, 1 = steam whistle,
   2 = passenger P3, 3 = European two-tone, playing horn signal N.
+- `POST /api/bell?type=N`: make bell N the crossing's bell and ring it for 3 seconds.
 - `POST /api/strike`: the crossing bell. `POST /api/locobell`: the engine bell.
   `POST /api/allaboard`: the voice and whistle.
 - `POST /api/fx?type=0-6`: choo-choo, air brakes, grinding brakes, clickety-clack, coupling cars,

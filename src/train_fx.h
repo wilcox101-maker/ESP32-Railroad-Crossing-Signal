@@ -7,7 +7,7 @@
 //     (steam chuffs, slack clanks, wheel squeal, motor hum, high-speed whoosh).
 //   - the conductor's "All aboard!" whistle.
 // Sources and the values that are choices rather than data: docs/bell-measurements.md.
-// Included from main.cpp after sineLut, lcg() and BELL_VOICES are defined.
+// Included from audio_engine.h.
 
 // ---------------------------------------------------------------------------
 // Horn signals (CROR rule 14 / GCOR family; table in Wikipedia "Train horn"). The rules fix
@@ -22,6 +22,10 @@ static const HornCall HORN_CALLS[] = {
   {"Approaching station: short",             {600, 0}},
   {"Curve or station ahead: long short",     {1800, 500, 600, 0}},
   {"Warning, people or animals: shorts",     {350, 250, 350, 250, 350, 250, 350, 250, 350, 250, 350, 250, 350, 250, 350, 0}},
+  {"Calling for signals: four shorts",       {500, 350, 500, 350, 500, 350, 500, 0}},
+  {"Check train for brake leaks: short long", {550, 450, 2000, 0}},
+  {"Answering flagman's stop: short short long", {500, 350, 500, 450, 2000, 0}},
+  {"Brakes applied while standing: short",   {650, 0}},
 };
 static const int NUM_HORN_CALLS = sizeof(HORN_CALLS) / sizeof(HORN_CALLS[0]);
 // Scenes: the crossing call starts 16 s before the train reaches the crossing (49 CFR
@@ -39,11 +43,20 @@ static const uint16_t SCENE_EURO[] = {800, 80, 800, 1500, 800, 80, 800, 1500, 80
 //     the pea's warble rate is a choice
 struct HornSpec { float hz[5]; uint8_t notes; uint8_t harmonics; float tilt; float breath; bool alternate; };
 static const HornSpec HORNS[5] = {
-  {{311.1f, 370.0f, 415.3f, 493.9f, 622.3f}, 5, 7, 1.1f, 0.00f, false},  // reed horn
+  {{310.8f, 366.2f, 416.2f, 484.0f, 622.2f}, 5, 7, 1.1f, 0.02f, false},  // K5LA, pitches as measured
   {{335.0f, 420.0f, 545.0f, 0, 0},           3, 3, 2.2f, 0.06f, false},  // steam whistle
   {{277.2f, 329.6f, 440.0f, 0, 0},           3, 7, 1.0f, 0.00f, false},  // P3 passenger horn
   {{660.0f, 370.0f, 0, 0, 0},                2, 6, 1.2f, 0.00f, true},   // EU two-tone
   {{3600.0f, 0, 0, 0, 0},                    1, 1, 1.0f, 0.10f, false},  // pea whistle
+};
+// Level of harmonics 1-7 of each K5LA bell, measured from a real horn (Freesound 554502, CC0;
+// docs/bell-measurements.md). The other horns use a simple harmonic roll-off.
+static const float K5LA_HARM[5][7] = {
+  {0.84f, 0.30f, 0.21f, 0.27f, 0.24f, 0.21f, 0.24f},
+  {0.75f, 0.94f, 0.34f, 0.75f, 0.19f, 0.17f, 0.24f},
+  {1.19f, 0.60f, 0.27f, 0.24f, 0.15f, 0.12f, 0.17f},
+  {0.34f, 1.06f, 0.34f, 0.24f, 0.30f, 0.17f, 0.08f},
+  {0.30f, 0.27f, 0.21f, 0.12f, 0.05f, 0.04f, 0.03f},
 };
 static const uint16_t ALL_ABOARD[] = {250, 120, 900, 0};   // "tweet ... tweeeet"
 
@@ -64,48 +77,94 @@ struct HornState {
   uint8_t  step = 0;
   uint32_t left = 0;
   float    env = 0.0f, bend = 1.0f;
-  uint32_t ph[5][7] = {};
-  uint32_t vib = 0;
-  float    hAmp[7] = {};
+  uint32_t ph[5] = {}, inc[5] = {};
+  uint32_t vib = 0, tick = 0;
+  float    noteEnv[5] = {};      // each bell speaks at its own speed
+  bool     human = false;        // vary blast lengths a little, like a hand on the valve
 };
 
-static void hornStart(HornState &H, uint8_t kind, const uint16_t *pat) {
+#define HORN_WAVE_BITS 10
+#define HORN_WAVE (1 << HORN_WAVE_BITS)
+static float hornWave[5][HORN_WAVE + 1];
+#define CTRL 16        // slow controls (pitch, distance) update every 16 samples, 0.5 ms
+
+static void hornStart(HornState &H, uint8_t kind, const uint16_t *pat, bool human = false) {
   H.kind = kind; H.pat = pat; H.step = 0;
   H.left = pat[0] * (AUDIO_SAMPLE_RATE / 1000); H.bend = 0.96f;
-  for (int k = 0; k < 7; k++) H.hAmp[k] = 1.0f / powf((float)(k + 1), HORNS[kind - 1].tilt);
+  H.human = human;
+  // Build one cycle of each note, all its harmonics included, so playing it costs one table
+  // read. Harmonic phases are spread (Schroeder): same sound, lower peaks.
+  static uint8_t built = 0;
+  if (built == kind) return;
+  built = kind;
+  const HornSpec &S = HORNS[kind - 1];
+  float roll[7];
+  for (int k = 0; k < 7; k++) roll[k] = 1.0f / powf((float)(k + 1), S.tilt);
+  for (int n = 0; n < S.notes; n++)
+    for (int i = 0; i <= HORN_WAVE; i++) {
+      float s = 0.0f;
+      for (int k = 0; k < S.harmonics; k++) {
+        s += (kind == 1 ? K5LA_HARM[n][k] : roll[k]) * lutSin((uint32_t)(k + 1) * ((uint32_t)i << (32 - HORN_WAVE_BITS)) + (uint32_t)((14 - (k * (k + 1)) % 14) * 306783378u));
+      }
+      hornWave[n][i] = s;
+    }
 }
-
-static float hornSample(HornState &H, uint32_t &rng, float pitch) {
+static HOT float hornDry(HornState &H, uint32_t &rng, float pitch) {
   if (!H.kind) return 0.0f;
   const HornSpec &S = HORNS[H.kind - 1];
   const bool on = (H.step % 2) == 0;
-  H.env += ((on ? 1.0f : 0.0f) - H.env) * (on ? 0.0008f : 0.0004f);  // ~60 ms on, ~120 ms off
-  if (on) H.bend += (1.0f - H.bend) * 0.0006f;
+  H.env += ((on ? 1.0f : 0.0f) - H.env) * (on ? K_LP(0.0008) : K_LP(0.0004));  // ~60 ms on, ~120 ms off
+  if (on) H.bend += (1.0f - H.bend) * K_LP(0.0006);
   if (H.left && --H.left == 0) {
     H.step++;
     if (H.pat[H.step] == 0) { H.kind = 0; return 0.0f; }
     H.left = H.pat[H.step] * (AUDIO_SAMPLE_RATE / 1000);
+    if (H.human) H.left = (uint32_t)(H.left * (0.93f + 0.14f * rand01(rng)));
     if ((H.step % 2) == 0 && H.pat[H.step - 1] > 200) H.bend = 0.96f;
   }
   if (H.env < 1e-4f) return 0.0f;
-  float wobRate = H.kind == 5 ? 28.0f : 5.5f, wobDepth = H.kind == 5 ? 0.035f : 0.002f;  // pea trill
-  H.vib += (uint32_t)(wobRate * 4294967296.0f / AUDIO_SAMPLE_RATE);
-  const float wob = (1.0f + wobDepth * sineLut[H.vib >> (32 - SINE_BITS)]) * H.bend * pitch;
+  if (H.tick++ % CTRL == 0) {
+    const float wobRate = H.kind == 5 ? 28.0f : 5.5f, wobDepth = H.kind == 5 ? 0.035f : 0.002f;  // pea trill
+    H.vib += (uint32_t)(wobRate * CTRL * 4294967296.0f / AUDIO_SAMPLE_RATE);
+    const float wob = (1.0f + wobDepth * lutSin(H.vib)) * H.bend * pitch * (4294967296.0f / AUDIO_SAMPLE_RATE);
+    for (int n = 0; n < S.notes; n++) H.inc[n] = (uint32_t)(S.hz[n] * wob);
+  }
   float s = 0.0f;
   int n0 = 0, n1 = S.notes;
   if (S.alternate) { n0 = (H.step / 2) % 2; n1 = n0 + 1; }   // two-tone: one note per blast
+  const float to = on ? 1.0f : 0.0f;
   for (int n = n0; n < n1; n++) {
-    float f0 = S.hz[n] * wob;
-    for (int k = 1; k <= S.harmonics; k++) {
-      float hz = f0 * k;
-      if (hz > 0.45f * AUDIO_SAMPLE_RATE) break;
-      s += H.hAmp[k - 1] * sineLut[H.ph[n][k - 1] >> (32 - SINE_BITS)];
-      H.ph[n][k - 1] += (uint32_t)(hz * (4294967296.0f / AUDIO_SAMPLE_RATE));
-    }
-  }
-  s /= (n1 - n0);
-  if (S.breath > 0) s += S.breath * (((int32_t)(lcg(rng) >> 16) - 32768) / 32768.0f);
+    static const float SPEAK[5] = {K_LP(0.0011), K_LP(0.0017), K_LP(0.0014), K_LP(0.0024), K_LP(0.0030)};
+    H.noteEnv[n] += (to - H.noteEnv[n]) * SPEAK[n];
+    const uint32_t i = H.ph[n] >> (32 - HORN_WAVE_BITS);
+    const float f = (float)(H.ph[n] & ((1u << (32 - HORN_WAVE_BITS)) - 1)) * (1.0f / (1u << (32 - HORN_WAVE_BITS)));
+    const float b = hornWave[n][i] + (hornWave[n][i + 1] - hornWave[n][i]) * f;
+    s += S.notes == 5 ? b * H.noteEnv[n] : b;
+    H.ph[n] += H.inc[n];
+  }  static const float PER[6] = {0, 1.0f, 1.0f / 2, 1.0f / 3, 1.0f / 4, 1.0f / 5};
+  s *= PER[n1 - n0];
+  if (S.breath > 0) s += S.breath * noise1(rng);
   return s * H.env;
+}
+
+// Open-air echo for the horns: three soft reflections, 0.12-0.35 s late. (A choice.)
+#define HORN_ECHO 16384
+#define ECHO_AT(s) ((uint32_t)((s) * AUDIO_SAMPLE_RATE))
+static int16_t hornEcho[HORN_ECHO];      // samples x 8192
+static uint32_t hornEchoN = 0;
+static float hornEchoLp = 0.0f;
+static void hornEchoClear() { for (int i = 0; i < HORN_ECHO; i++) hornEcho[i] = 0; hornEchoLp = 0.0f; }
+static HOT float hornSample(HornState &H, uint32_t &rng, float pitch) {
+  // Trims that make the horns about equally loud (K5LA, steam, P3, EU, pea whistle)
+  static const float TRIM[6] = {1.0f, 1.0f, 0.95f, 0.63f, 0.43f, 0.45f};
+  const float trim = TRIM[H.kind];
+  const float x = hornDry(H, rng, pitch) * trim;
+  const uint32_t i = hornEchoN++;
+  const float r = (0.22f * hornEcho[(i - ECHO_AT(0.1183f)) & (HORN_ECHO - 1)] + 0.16f * hornEcho[(i - ECHO_AT(0.2313f)) & (HORN_ECHO - 1)]
+                + 0.11f * hornEcho[(i - ECHO_AT(0.3493f)) & (HORN_ECHO - 1)]) * (1.0f / 8192.0f);
+  hornEchoLp += (r - hornEchoLp) * K_LP(0.35);
+  hornEcho[i & (HORN_ECHO - 1)] = echoPack(x + 0.30f * hornEchoLp, 8192.0f);
+  return x + hornEchoLp;
 }
 
 // ---------------------------------------------------------------------------
@@ -115,11 +174,11 @@ static float hornSample(HornState &H, uint32_t &rng, float pitch) {
 struct LocoBell {
   uint8_t  voice = 0xFF;
   float    env[6] = {}, mul[6] = {};
-  uint32_t ph[6] = {};
-  uint32_t toStrike = 0, bounceIn = 0;
+  uint32_t ph[6] = {}, inc[6] = {};
+  uint32_t toStrike = 0, bounceIn = 0, tick = 0;
 };
 
-static float locoBellSample(LocoBell &B, uint8_t voice, uint32_t &rng, float pitch, bool ringing) {
+static HOT float locoBellSample(LocoBell &B, uint8_t voice, uint32_t &rng, float pitch, bool ringing) {
   const BellVoice &V = BELL_VOICES[voice];
   if (B.voice != voice) {
     B.voice = voice;
@@ -136,16 +195,22 @@ static float locoBellSample(LocoBell &B, uint8_t voice, uint32_t &rng, float pit
   } else {
     B.toStrike = 0;
   }
-  float lvl = 0.85f + 0.3f * rand01(rng);
-  if (B.bounceIn && --B.bounceIn == 0) { strike = true; lvl *= V.bounceAmp; }
-  if (strike) for (int p = 0; p < V.n; p++) B.env[p] = V.p[p].amp * lvl;
+  float lvl = 1.0f;
+  if (B.bounceIn && --B.bounceIn == 0) { strike = true; lvl = V.bounceAmp; }
+  if (strike) {
+    lvl *= 0.85f + 0.3f * rand01(rng);
+    for (int p = 0; p < V.n; p++) B.env[p] = V.p[p].amp * lvl;
+  }
+  if (B.tick++ % CTRL == 0)
+    for (int p = 0; p < V.n; p++)
+      B.inc[p] = (uint32_t)(V.baseHz * V.p[p].ratio * pitch * (4294967296.0f / AUDIO_SAMPLE_RATE));
   float s = 0.0f;
   for (int p = 0; p < V.n; p++) {
     if (B.env[p] > 1e-4f) {
-      s += B.env[p] * sineLut[B.ph[p] >> (32 - SINE_BITS)];
+      s += B.env[p] * lutSin(B.ph[p]);
       B.env[p] *= B.mul[p];
     }
-    B.ph[p] += (uint32_t)(V.baseHz * V.p[p].ratio * pitch * (4294967296.0f / AUDIO_SAMPLE_RATE));
+    B.ph[p] += B.inc[p];
   }
   return s * V.level;
 }
@@ -240,19 +305,20 @@ struct Scene {
   int8_t   type = -1;
   uint32_t n = 0;
   int      nextAxle = 0;
-  float    chuffPos = 0;              // metres travelled, for exhaust beats
+  float    chuffPos = 0;              // fraction of an exhaust beat
   uint8_t  chuffCount = 0;
   float    chuffEnv = 0, clickEnv = 0, thumpEnv = 0, clankEnv = 0;
   uint32_t thumpPh = 0, clankPh = 0, sqPh = 0, sqLfo = 0, humPh = 0, whinePh = 0;
   float    lp1 = 0, lp2 = 0, lp3 = 0, cp1 = 0, cp2 = 0, wp1 = 0, wp2 = 0;
   float    pitch = 1.0f, gain = 0.0f, rumble = 0.0f;
-  bool     bellOn = false;
+  bool     bellOn = false, horned = false, across = false;
+  float    target = 0.0f, gain2 = 0.0f, chuffStep = 0.0f;
+  uint32_t humInc = 0, whineInc = 0;
 };
 
-static inline float noise1(uint32_t &rng) { return ((int32_t)(lcg(rng) >> 16) - 32768) / 32768.0f; }
 
 // Returns the scene's own sound and sets S.pitch / S.gain / S.bellOn for the horn and bell.
-static float sceneSample(Scene &S, HornState &H, uint32_t &rng) {
+static HOT float sceneSample(Scene &S, HornState &H, uint32_t &rng) {
   int8_t req = sceneReq;
   if (req >= 0) {
     sceneReq = -1; S = Scene(); S.on = true; S.type = req;
@@ -266,85 +332,82 @@ static float sceneSample(Scene &S, HornState &H, uint32_t &rng) {
   if (!S.on) { S.bellOn = false; S.pitch = 1.0f; return 0.0f; }
 
   const TrainType &T = TRAINS[S.type];
-  const float t = (float)S.n++ / AUDIO_SAMPLE_RATE;
-  const float tLeave = T.tPass + sceneLengthM / T.speed;
-  if (t > tLeave + SCENE_END_PAD_S) {
-    S.on = false; sceneActive = false; sceneDone = true; sceneType = -1; return 0.0f;
+  if (S.n % CTRL == 0) {   // where the train is: every 0.5 ms is plenty
+    const float t = (float)S.n / AUDIO_SAMPLE_RATE;
+    if (t > T.tPass + sceneLengthM / T.speed + SCENE_END_PAD_S) {
+      S.on = false; sceneActive = false; sceneDone = true; sceneType = -1; return 0.0f;
+    }
+    if (T.horn && !S.horned && t >= fmaxf(0.5f, T.tPass - 16.0f)) { S.horned = true; hornStart(H, T.horn, T.hornPat); }
+    // Front of the train: + = past the crossing
+    const float x = T.speed * (t - T.tPass);
+    const float r = sqrtf(x * x + SCENE_OFFSET_M * SCENE_OFFSET_M);
+    S.pitch = SOUND_SPEED_MPS / (SOUND_SPEED_MPS + T.speed * x / r);
+    S.gain = fmaxf(0.06f, SCENE_OFFSET_M / r); S.gain2 = S.gain * S.gain;
+    S.bellOn = T.bellVoice != 0xFF && t > T.tPass - SCENE_BELL_LEAD_S && t < T.tPass + 2.0f;
+    scenePhase = x < 0 ? 0 : x < sceneLengthM - (T.caboose ? 14.0f : 0.0f) ? 1 : x < sceneLengthM ? 2 : 3;
+    const float near = x < 0 ? -x : (x < sceneLengthM ? 0 : x - sceneLengthM);
+    S.target = SCENE_OFFSET_M / sqrtf(near * near + SCENE_OFFSET_M * SCENE_OFFSET_M);
+    S.across = x >= 0 && x < sceneLengthM;
+    S.chuffStep = T.speed * T.chuffPerM / AUDIO_SAMPLE_RATE;
+    S.humInc = (uint32_t)(400.0f * S.pitch * (4294967296.0f / AUDIO_SAMPLE_RATE));
+    S.whineInc = (uint32_t)(1150.0f * S.pitch * (4294967296.0f / AUDIO_SAMPLE_RATE));
+    while (S.nextAxle < sceneAxleCount && x >= sceneAxles[S.nextAxle]) {   // an axle over the joint
+      S.nextAxle++;
+      S.clickEnv = S.thumpEnv = T.clicks * (0.75f + 0.5f * rand01(rng));
+    }
+    // Freight slack action: an occasional clank between cars while the train is across
+    if (T.slack > 0 && S.across && rand01(rng) < 0.9f * CTRL / AUDIO_SAMPLE_RATE) S.clankEnv = T.slack;
   }
-  const float hornAt = T.tPass - 16.0f;
-  if (T.horn && S.n == (uint32_t)(fmaxf(0.5f, hornAt) * AUDIO_SAMPLE_RATE)) hornStart(H, T.horn, T.hornPat);
-
-  // Front of the train: + = past the crossing
-  const float x = T.speed * (t - T.tPass);
-  const float r = sqrtf(x * x + SCENE_OFFSET_M * SCENE_OFFSET_M);
-  const float vr = T.speed * x / r;
-  S.pitch = SOUND_SPEED_MPS / (SOUND_SPEED_MPS + vr);
-  S.gain = fmaxf(0.06f, SCENE_OFFSET_M / r);
-  S.bellOn = T.bellVoice != 0xFF && t > T.tPass - SCENE_BELL_LEAD_S && t < T.tPass + 2.0f;
-  scenePhase = x < 0 ? 0 : x < sceneLengthM - (T.caboose ? 14.0f : 0.0f) ? 1 : x < sceneLengthM ? 2 : 3;
-
-  float near = x < 0 ? -x : (x < sceneLengthM ? 0 : x - sceneLengthM);
-  const float target = SCENE_OFFSET_M / sqrtf(near * near + SCENE_OFFSET_M * SCENE_OFFSET_M);
-  S.rumble += (target - S.rumble) * 0.0005f;
-  const bool across = x >= 0 && x < sceneLengthM;
-
+  S.n++;
+  S.rumble += (S.target - S.rumble) * K_LP(0.0005);
+  const bool across = S.across;
   float s = 0.0f;
-  const float nz = noise1(rng);
-
-  // Wheel clicks: each axle over the joint at x = 0
-  while (S.nextAxle < sceneAxleCount && x >= sceneAxles[S.nextAxle]) {
-    S.nextAxle++;
-    float lv = T.clicks * (0.75f + 0.5f * rand01(rng));
-    S.clickEnv = lv; S.thumpEnv = lv;
-  }
-  if (S.clickEnv > 1e-3f) { s += 0.9f * S.clickEnv * nz; S.clickEnv *= 0.9955f; }
+  const float nz = noise1(rng);  if (S.clickEnv > 1e-3f) { s += 0.9f * S.clickEnv * nz; S.clickEnv *= K_DK(0.9955); }
   if (S.thumpEnv > 1e-3f) {
-    s += 0.8f * S.thumpEnv * sineLut[S.thumpPh >> (32 - SINE_BITS)];
+    s += 0.8f * S.thumpEnv * lutSin(S.thumpPh);
     S.thumpPh += (uint32_t)(180.0f * (4294967296.0f / AUDIO_SAMPLE_RATE));
-    S.thumpEnv *= 0.9987f;
+    S.thumpEnv *= K_DK(0.9987);
   }
   // Rolling rumble, roughly 150-450 Hz
-  S.lp1 += (nz - S.lp1) * 0.12f; S.lp2 += (S.lp1 - S.lp2) * 0.12f; S.lp3 += (S.lp2 - S.lp3) * 0.04f;
+  S.lp1 += (nz - S.lp1) * K_LP(0.12); S.lp2 += (S.lp1 - S.lp2) * K_LP(0.12); S.lp3 += (S.lp2 - S.lp3) * K_LP(0.04);
   s += 2.2f * T.rumble * (S.lp2 - S.lp3) * S.rumble;
 
   // Steam exhaust: 4 beats per driver turn, the first of each four a little stronger
   if (T.chuffPerM > 0) {
-    S.chuffPos += T.speed / AUDIO_SAMPLE_RATE;
-    if (S.chuffPos * T.chuffPerM >= 1.0f) {
-      S.chuffPos -= 1.0f / T.chuffPerM;
+    S.chuffPos += S.chuffStep;
+    if (S.chuffPos >= 1.0f) {
+      S.chuffPos -= 1.0f;
       S.chuffEnv = (S.chuffCount++ % 4 == 0) ? 1.0f : 0.75f;
     }
-    S.cp1 += (nz - S.cp1) * 0.35f; S.cp2 += (S.cp1 - S.cp2) * 0.05f;   // ~300-1500 Hz "chuff"
+    S.cp1 += (nz - S.cp1) * K_LP(0.35); S.cp2 += (S.cp1 - S.cp2) * K_LP(0.05);   // ~300-1500 Hz "chuff"
     s += 1.6f * S.chuffEnv * (S.cp1 - S.cp2) * S.gain;
-    S.chuffEnv *= 0.99975f;                                            // ~180 ms puff
+    S.chuffEnv *= K_DK(0.99975);                                            // ~180 ms puff
   }
-  // Freight slack action: an occasional clank between cars while the train is across
-  if (T.slack > 0 && across && rand01(rng) < 0.6f / AUDIO_SAMPLE_RATE) S.clankEnv = T.slack;
   if (S.clankEnv > 1e-3f) {
-    s += S.clankEnv * (0.6f * nz + 0.7f * sineLut[S.clankPh >> (32 - SINE_BITS)]);
+    s += S.clankEnv * (0.6f * nz + 0.7f * lutSin(S.clankPh));
     S.clankPh += (uint32_t)(910.0f * (4294967296.0f / AUDIO_SAMPLE_RATE));
-    S.clankEnv *= 0.9992f;
+    S.clankEnv *= K_DK(0.9992);
   }
   // Wheel squeal on the curve: a narrow, wavering screech while wheels are across
   if (T.squeal > 0 && across) {
     S.sqLfo += (uint32_t)(3.0f * (4294967296.0f / AUDIO_SAMPLE_RATE));
-    float f = 2600.0f * (1.0f + 0.03f * sineLut[S.sqLfo >> (32 - SINE_BITS)]);
+    float f = 2600.0f * (1.0f + 0.03f * lutSin(S.sqLfo));
     S.sqPh += (uint32_t)(f * (4294967296.0f / AUDIO_SAMPLE_RATE));
-    float sw = 0.5f + 0.5f * sineLut[(S.sqLfo * 2) >> (32 - SINE_BITS)];
-    s += 0.35f * T.squeal * sw * sineLut[S.sqPh >> (32 - SINE_BITS)];
+    float sw = 0.5f + 0.5f * lutSin((S.sqLfo * 2));
+    s += 0.35f * T.squeal * sw * lutSin(S.sqPh);
   }
   // Electric traction hum (with Doppler): 400 Hz and its 2nd harmonic
   if (T.hum > 0) {
-    S.humPh += (uint32_t)(400.0f * S.pitch * (4294967296.0f / AUDIO_SAMPLE_RATE));
-    float h = sineLut[S.humPh >> (32 - SINE_BITS)] + 0.5f * sineLut[(S.humPh * 2) >> (32 - SINE_BITS)];
-    s += 0.5f * T.hum * h * S.gain * S.gain;
+    S.humPh += S.humInc;
+    float h = lutSin(S.humPh) + 0.5f * lutSin((S.humPh * 2));
+    s += 0.5f * T.hum * h * S.gain2;
   }
   // High-speed rush of air and a rising inverter whine
   if (T.whoosh > 0) {
-    S.wp1 += (nz - S.wp1) * 0.5f; S.wp2 += (S.wp1 - S.wp2) * 0.08f;
+    S.wp1 += (nz - S.wp1) * K_LP(0.5); S.wp2 += (S.wp1 - S.wp2) * K_LP(0.08);
     s += 1.4f * T.whoosh * (S.wp1 - S.wp2) * S.rumble * S.rumble;
-    S.whinePh += (uint32_t)(1150.0f * S.pitch * (4294967296.0f / AUDIO_SAMPLE_RATE));
-    s += 0.25f * T.whoosh * sineLut[S.whinePh >> (32 - SINE_BITS)] * S.gain * S.gain;
+    S.whinePh += S.whineInc;
+    s += 0.25f * T.whoosh * lutSin(S.whinePh) * S.gain2;
   }
   return s;
 }
@@ -372,7 +435,7 @@ static const Phone ALL_ABOARD_SPEECH[] = {
   {  0, 0, 0, 0, 0, 0, 0},
 };
 static volatile bool voiceReq = false;
-#define VOICE_GAIN 10.0f   // set so the voice is about as loud as the whistle after it
+#define VOICE_GAIN 2.2f   // set so the voice is about as loud as the whistle after it
 
 struct Resonator { float a = 0, b = 0, c = 0, y1 = 0, y2 = 0; };
 static inline void resSet(Resonator &R, float f, float bw) {
@@ -406,7 +469,7 @@ static inline float rosenberg(float p) {        // glottal flow, 0..1, open quot
   return 6.75f * (x * x - x * x * x);           // peak 1 at x = 2/3
 }
 
-static float voiceSample(Voice &V, uint32_t &rng) {
+static HOT float voiceSample(Voice &V, uint32_t &rng) {
   if (voiceReq) {
     voiceReq = false; V = Voice(); V.on = true;
     V.len = ALL_ABOARD_SPEECH[0].ms * (AUDIO_SAMPLE_RATE / 1000);
@@ -420,25 +483,25 @@ static float voiceSample(Voice &V, uint32_t &rng) {
   if ((V.n & 31) == 0) {
     resSet(V.r1, mix(Q.f1, P.f1), 90); resSet(V.r2, mix(Q.f2, P.f2), 110); resSet(V.r3, mix(Q.f3, P.f3), 170);
   }
-  V.amp += (P.voice / 100.0f - V.amp) * 0.004f;
-  V.nAmp += (P.noise / 100.0f - V.nAmp) * 0.05f;
+  V.amp += (P.voice / 100.0f - V.amp) * K_LP(0.004);
+  V.nAmp += (P.noise / 100.0f - V.nAmp) * K_LP(0.05);
 
   V.vib += (uint32_t)(4.5f * 4294967296.0f / AUDIO_SAMPLE_RATE);
-  const float f0 = mix(Q.f0, P.f0) * (1.0f + 0.008f * sineLut[V.vib >> (32 - SINE_BITS)]);
+  const float f0 = mix(Q.f0, P.f0) * (1.0f + 0.008f * lutSin(V.vib));
   V.ph1 += f0 * (1.0f + 0.006f * (rand01(rng) - 0.5f)) / AUDIO_SAMPLE_RATE;      // jitter
   if (V.ph1 >= 1.0f) { V.ph1 -= 1.0f; V.shim = 0.97f + 0.06f * rand01(rng); }  // shimmer
   V.ph2 += f0 * 0.994f / AUDIO_SAMPLE_RATE;
   if (V.ph2 >= 1.0f) V.ph2 -= 1.0f;
   const float flow = (rosenberg(V.ph1) * V.shim + 0.45f * rosenberg(V.ph2)) * V.amp;
-  float src = (flow - V.prevFlow) * 40.0f;        // lip radiation: differentiate the flow
+  float src = (flow - V.prevFlow) * 40.0f * RATE_SCALE;        // lip radiation: differentiate the flow
   V.prevFlow = flow;
   V.tilt += (src - V.tilt) * 1.0f;                // gentle spectral tilt
   src = V.tilt + noise1(rng) * (0.06f * flow + 0.6f * V.nAmp);   // breath + stop bursts
 
   float s = resRun(V.r5, resRun(V.r4, resRun(V.r3, resRun(V.r2, resRun(V.r1, src)))));
-  const float pre = s + 2.5f * (s - V.prevOut);   // gentle high shelf: restores F3 clarity
+  const float pre = s + 2.5f * RATE_SCALE * (s - V.prevOut);   // gentle high shelf: restores F3 clarity
   V.prevOut = s;
-  V.lp += (pre - V.lp) * 0.9f;                    // ~7 kHz low-pass
+  V.lp += (pre - V.lp) * K_LP(0.9);                    // ~7 kHz low-pass
   V.n++;
   if (++V.pos >= V.len) {
     V.seg++; V.pos = 0;

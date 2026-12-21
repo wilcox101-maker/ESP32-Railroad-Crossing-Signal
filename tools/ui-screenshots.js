@@ -19,10 +19,10 @@ const base = { mode: 0, src: 'none', elapsed_ms: 0, ringing: false, fpm: 45, bri
   col: '#FF0A00', bell: 1, btype: 0, vol: 60, brate: 150, tune: 100, bstop: 0, auto: 0, tclr: 5, amber: 3,
   led_ma: 24, plim: false, idle: 0, sync: 0, preset: 1, demo: 0, train: false, ttype: -1, tphase: 0, ap: 'Crossing-DE8C', apip: '192.168.4.1', staip: '' };
 const scenes = [
-  ['ui-1_idle_full', 2080, {}],
+  ['ui-1_idle_full', 3020, {}],
   ['ui-2_steam_coming', 900, { mode: 1, src: 'train', train: true, ttype: 1, tphase: 0, elapsed_ms: 200, ringing: true, led_ma: 192 }],
   ['ui-3_wave_caboose', 900, { mode: 1, src: 'train', train: true, ttype: 0, tphase: 2, elapsed_ms: 700, ringing: true, led_ma: 192 }],
-  ['ui-4_conductor_settings', 4100, { open: true }],
+  ['ui-4_conductor_settings', 4850, { open: true }],
 ];
 fs.mkdirSync(out, { recursive: true });
 for (const [name, h, over] of scenes) {

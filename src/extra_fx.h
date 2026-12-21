@@ -1,7 +1,7 @@
 #pragma once
 // One-shot train sounds for the "Make a sound!" buttons, all synthesised (no samples).
 // Which numbers are sourced and which are choices: docs/history-and-accuracy.md.
-// Included from main.cpp after train_fx.h (uses sineLut, lcg(), rand01(), noise1()).
+// Included from audio_engine.h after train_fx.h.
 
 enum FxKind : int8_t { FX_CHOO = 0, FX_AIR, FX_GRIND, FX_CLACK, FX_COUPLE, FX_DIESEL, FX_CHIME, NUM_FX };
 static const char *const FX_NAMES[NUM_FX] = {
@@ -9,7 +9,7 @@ static const char *const FX_NAMES[NUM_FX] = {
 static const float FX_SECONDS[NUM_FX] = {8.0f, 2.2f, 4.6f, 7.0f, 3.4f, 9.5f, 2.8f};
 // Loudness trims, set from PC renders so every button is about equally loud.
 static const float FX_LEVEL[NUM_FX] = {1.45f, 0.87f, 0.90f, 1.40f, 1.25f, 0.94f, 0.70f};
-#define FX_GAIN 4.0f
+#define FX_GAIN 2.6f
 
 static volatile int8_t fxReq = -1;
 
@@ -58,23 +58,23 @@ struct Fx {
 
 // Sound bouncing off the ground and nearby cars: three short, dulled echoes. Kept outside Fx
 // so resetting Fx never puts this buffer on the audio task's stack.
-#define FX_ECHO 2048
-static float fxEcho[FX_ECHO];
+#define FX_ECHO 4096
+static int16_t fxEcho[FX_ECHO];           // samples x 2048
 static float fxEchoLp = 0.0f;
 static uint32_t fxEchoN = 0;
 static inline float fxSpace(float x) {
   const uint32_t i = fxEchoN++;
-  const float r = 0.30f * fxEcho[(i - 507) & (FX_ECHO - 1)] + 0.24f * fxEcho[(i - 1123) & (FX_ECHO - 1)]
-                + 0.17f * fxEcho[(i - 1877) & (FX_ECHO - 1)];
-  fxEchoLp += (r - fxEchoLp) * 0.45f;
-  fxEcho[i & (FX_ECHO - 1)] = x + 0.35f * fxEchoLp;
+  const float r = (0.30f * fxEcho[(i - ECHO_AT(0.0230f)) & (FX_ECHO - 1)] + 0.24f * fxEcho[(i - ECHO_AT(0.0509f)) & (FX_ECHO - 1)]
+                + 0.17f * fxEcho[(i - ECHO_AT(0.0851f)) & (FX_ECHO - 1)]) * (1.0f / 2048.0f);
+  fxEchoLp += (r - fxEchoLp) * K_LP(0.45);
+  fxEcho[i & (FX_ECHO - 1)] = echoPack(x + 0.35f * fxEchoLp, 2048.0f);
   return x + fxEchoLp;
 }
 
 // Called once when a button is pressed (outside the per-sample path).
 static void fxStart(Fx &F, int8_t kind) {
   F = Fx(); F.kind = kind;
-  for (int i = 0; i < FX_ECHO; i++) fxEcho[i] = 0.0f;
+  for (int i = 0; i < FX_ECHO; i++) fxEcho[i] = 0;
   fxEchoLp = 0.0f;
   for (int i = 0; i < FX_BANDS; i++) {
     const float w = 2.0f * 3.14159265f * FX_BAND_HZ[i] / AUDIO_SAMPLE_RATE, al = sinf(w) / (2.0f * 1.41f);
@@ -84,7 +84,7 @@ static void fxStart(Fx &F, int8_t kind) {
     // white noise puts +3 dB more into each higher octave: take that back out
     F.gain[i] = powf(10.0f, (FX_BAND_DB[kind][i] - 3.01f * i) / 20.0f) * 6.0f;
   }
-  F.lpK = kind == FX_DIESEL ? 0.42f : kind == FX_CLACK ? 0.60f : kind == FX_GRIND ? 0.78f : 1.0f;
+  F.lpK = kind == FX_DIESEL ? K_LP(0.42) : kind == FX_CLACK ? K_LP(0.60) : kind == FX_GRIND ? K_LP(0.78) : 1.0f;
   if (kind == FX_COUPLE) {
     for (int i = 0; i < FX_MODES; i++) {
       const float w = 2.0f * 3.14159265f * COUPLE_HZ[i] / AUDIO_SAMPLE_RATE, r = fxDecay(COUPLE_TAU[i]);
@@ -106,11 +106,11 @@ static inline float fxShape(Fx &F, float x) {
 
 static inline float osc(uint32_t &ph, float hz) {
   ph += (uint32_t)(hz * (4294967296.0f / AUDIO_SAMPLE_RATE));
-  return sineLut[ph >> (32 - SINE_BITS)];
+  return lutSin(ph);
 }
 static inline float clamp01(float v) { return v < 0 ? 0.0f : v > 1 ? 1.0f : v; }
 
-static float fxSample(Fx &F, uint32_t &rng) {
+static HOT float fxSample(Fx &F, uint32_t &rng) {
   if (F.kind < 0) return 0.0f;
   const float t = (float)F.n++ / AUDIO_SAMPLE_RATE, T = FX_SECONDS[F.kind];
   if (t >= T) { F.kind = -1; return 0.0f; }
@@ -122,7 +122,7 @@ static float fxSample(Fx &F, uint32_t &rng) {
       const float rate = 1.3f + 6.7f * (t / T) * (t / T);
       F.phase += rate / AUDIO_SAMPLE_RATE;
       if (F.phase >= F.event) { F.e1 = (F.event % 4 == 0) ? 1.0f : 0.78f; F.event++; }  // 4 beats a turn
-      F.l1 += (nz - F.l1) * 0.35f; F.l2 += (F.l1 - F.l2) * 0.05f;
+      F.l1 += (nz - F.l1) * K_LP(0.35); F.l2 += (F.l1 - F.l2) * K_LP(0.05);
       s = 2.0f * F.e1 * (F.l1 - F.l2);
       F.e1 *= 1.0f - (6.0f + 1.6f * rate) / AUDIO_SAMPLE_RATE;   // long puffs when slow
       break;
@@ -130,7 +130,7 @@ static float fxSample(Fx &F, uint32_t &rng) {
     case FX_AIR: {    // "psssh": air let out of the brakes, then a short second puff
       const float a = t < 1.5f ? fminf(1.0f, t * 60.0f) * expf(-2.2f * t)
                                : 0.45f * fminf(1.0f, (t - 1.5f) * 80.0f) * expf(-9.0f * (t - 1.5f));
-      F.l1 += (nz - F.l1) * 0.7f; F.l2 += (F.l1 - F.l2) * 0.25f;
+      F.l1 += (nz - F.l1) * K_LP(0.7); F.l2 += (F.l1 - F.l2) * K_LP(0.25);
       s = 1.6f * a * (F.l1 - F.l2);
       break;
     }
@@ -141,7 +141,7 @@ static float fxSample(Fx &F, uint32_t &rng) {
         F.e1 = 0.55f + 0.75f * rand01(rng);
         F.next = t + (0.011f + 0.040f * (1.0f - v) * (1.0f - v)) * (0.55f + 0.9f * rand01(rng));
       }
-      F.rough += (fabsf(nz) - F.rough) * 0.004f;                      // slow random swell
+      F.rough += (fabsf(nz) / (32768.0f * noiseGain) - F.rough) * K_LP(0.004);                      // slow random swell
       const float wheel = 0.80f + 0.20f * osc(F.p1, 1.4f + 3.8f * v); // once a wheel turn
       const float body = clamp01(t * 5.0f) * clamp01((stop - t) * 6.0f) * (0.75f + 0.45f * (1.0f - v));
       const float x = nz * body * wheel * (0.28f + 1.6f * (F.rough - 0.42f) + 0.95f * F.e1);
@@ -213,9 +213,9 @@ static float fxSample(Fx &F, uint32_t &rng) {
       if (F.event == 0) { F.e1 = 1.0f; F.event = 1; }
       if (F.event == 1 && t >= 0.75f) { F.e2 = 1.0f; F.event = 2; }
       const float x = osc(F.p1, 659.3f), y = osc(F.p2, 523.3f);
-      s = 0.7f * F.e1 * (x + 0.25f * sineLut[(F.p1 * 3) >> (32 - SINE_BITS)])
-        + 0.7f * F.e2 * (y + 0.25f * sineLut[(F.p2 * 3) >> (32 - SINE_BITS)]);
-      F.e1 *= 0.99991f; F.e2 *= 0.99991f;
+      s = 0.7f * F.e1 * (x + 0.25f * lutSin((F.p1 * 3)))
+        + 0.7f * F.e2 * (y + 0.25f * lutSin((F.p2 * 3)));
+      F.e1 *= K_DK(0.99991); F.e2 *= K_DK(0.99991);
       s *= clamp01((T - t) * 4.0f) * clamp01(t * 300.0f);
       break;
     }

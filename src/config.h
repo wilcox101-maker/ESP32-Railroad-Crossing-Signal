@@ -52,11 +52,11 @@
 #define LED_BUDGET_MA     850.0f
 
 // Audio
-#define AUDIO_SAMPLE_RATE 22050
+#define AUDIO_SAMPLE_RATE 32000   // the NS4168 accepts 8-96 kHz
 
 // Speaker protection. The NS4168 is bridge-tied: at full scale a sine gives
 // P = VDD^2 / (2 * R) = 5^2 / (2 * 4) = 3.1 W into 4 ohm, and a clipped (square) signal
-// approaches VDD^2 / R = 6.25 W. A look-ahead-free peak limiter holds output at or below
+// approaches VDD^2 / R = 6.25 W. A look-ahead peak limiter (audio_core.h) holds output at or below
 // this fraction of full scale, so it never clips:
 //   peak sine power = 3.125 W * ceiling^2 -> 0.89 gives ~2.5 W, inside a 3 W / 4 ohm speaker.
 // Recompute for other speakers: ceiling = sqrt(P_speaker_W * 2 * R_ohm) / VDD.

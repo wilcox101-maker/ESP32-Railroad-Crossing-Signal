@@ -1,0 +1,168 @@
+#pragma once
+// The whole sound engine: crossing bell + horns + trains + voice + effects -> 16-bit samples.
+// main.cpp runs it in the audio task; host_render.cpp runs the same code on a PC.
+#include "audio_core.h"
+#include "bells.h"
+#include "train_fx.h"
+#include "extra_fx.h"
+
+// Controls, written by the control loop and web server, read by the audio task
+static volatile bool     bellRinging = false;
+static volatile uint32_t bellIntervalSamples = AUDIO_SAMPLE_RATE / 2;
+static volatile float    masterVolume = 0.5f;    // 0..1, after the limiter
+static volatile float    bellTune = 1.0f;
+static volatile uint8_t  bellVoice = 0;
+static volatile bool     strikeRequest = false;
+
+// Level into the limiter: a typical bell strike just reaches the ceiling at full volume.
+#define DRIVE 0.42f
+
+// ---------------------------------------------------------------------------
+// Crossing bell: struck voices (decaying partials + hammer click) and continuous alarms
+// ---------------------------------------------------------------------------
+namespace {   // internal linkage, see audio_core.h
+struct CrossingBell {
+  uint32_t phase[MAX_PARTIALS] = {}, inc[MAX_PARTIALS] = {};
+  float    env[MAX_PARTIALS] = {}, mul[MAX_PARTIALS] = {}, amp[MAX_PARTIALS] = {};
+  float    clickEnv = 0, clickMul = 0, bounceLevel = 0, contEnv = 0, base = 0;
+  uint32_t toStrike = 0, bounceIn = 0, lfoPhase = 0, lfoInc = 0, interval = 1;
+  uint8_t  voice = 0xFF;
+  bool     ringing = false;
+
+  void silence() {
+    for (int p = 0; p < MAX_PARTIALS; p++) env[p] = 0.0f;
+    clickEnv = contEnv = 0.0f; bounceIn = toStrike = 0;
+  }
+  void block() {   // pick up the controls once per block
+    const uint8_t vi = bellVoice < NUM_BELL_VOICES ? bellVoice : 0;
+    const BellVoice &V = BELL_VOICES[vi];
+    if (vi != voice) {
+      voice = vi;
+      for (int p = 0; p < V.n; p++) mul[p] = expf(-1.0f / (V.p[p].decay * AUDIO_SAMPLE_RATE));
+      for (int p = V.n; p < MAX_PARTIALS; p++) env[p] = 0.0f;
+      clickMul = expf(-1.0f / (V.clickDecayS * AUDIO_SAMPLE_RATE));
+    }
+    base = V.baseHz * bellTune; ringing = bellRinging;
+    interval = bellIntervalSamples ? bellIntervalSamples : 1;
+    lfoInc = (uint32_t)(4294967295.0 / interval);
+    for (int p = 0; p < V.n; p++) {   // mute partials near the top so high tunings cannot alias
+      const float hz = base * V.p[p].ratio;
+      inc[p] = (uint32_t)((double)hz * 4294967296.0 / AUDIO_SAMPLE_RATE);
+      amp[p] = hz < 0.45f * AUDIO_SAMPLE_RATE ? V.p[p].amp : 0.0f;
+    }
+  }
+  HOT float step(uint32_t &rng) {
+    const BellVoice &V = BELL_VOICES[voice];
+    float s = 0.0f;
+    if (V.cmod) {
+      if (strikeRequest) { strikeRequest = false; toStrike = 2 * AUDIO_SAMPLE_RATE; }  // "test bell"
+      if (toStrike) toStrike--;
+      contEnv += (((ringing || toStrike) ? 1.0f : 0.0f) - contEnv) * K_LP(0.002);
+      lfoPhase += lfoInc;
+      if (contEnv < 1e-5f) return 0.0f;
+      const float lfo = lutSin(lfoPhase);
+      float f = base, gate = 1.0f;
+      if (V.cmod == 1) {         // yodel: soft-square switch between two pitches
+        float sw = lfo * 6.0f; if (sw > 1) sw = 1; if (sw < -1) sw = -1;
+        f = base * (1.2f + 0.2f * sw);
+      } else if (V.cmod == 2) {  // pulsed beeps: on for half of each cycle, soft edges
+        gate = lfo * 8.0f; if (gate > 1) gate = 1; if (gate < 0) gate = 0;
+      } else {                   // wail: slow sine sweep
+        f = base * (1.3f + 0.3f * lfo);
+      }
+      for (int p = 0; p < V.n; p++) {
+        s += amp[p] * lutSin(phase[p]);
+        phase[p] += (uint32_t)(f * V.p[p].ratio * (4294967296.0f / AUDIO_SAMPLE_RATE));
+      }
+      return s * contEnv * gate * V.level;
+    }
+    bool strike = false; float strikeLevel = 1.0f;
+    if (strikeRequest) { strikeRequest = false; strike = true; }
+    if (ringing) {
+      if (toStrike == 0) {
+        strike = true;
+        toStrike = (uint32_t)(interval * (1.0f + V.jitter * (2.0f * rand01(rng) - 1.0f)));
+      }
+      toStrike--;
+    } else {
+      toStrike = 0;              // the first strike lands immediately on activation
+    }
+    if (bounceIn && --bounceIn == 0) { strike = true; strikeLevel = bounceLevel; }
+    if (strike) {
+      const float vary = strikeLevel * (0.9f + 0.2f * rand01(rng));
+      for (int p = 0; p < V.n; p++) {
+        // a real hammer never excites every overtone equally; an electronic bell always does
+        const float a = amp[p] * vary * (V.jitter > 0 ? 0.88f + 0.24f * rand01(rng) : 1.0f);
+        env[p] = strikeLevel < 1.0f ? env[p] + a : a;
+      }
+      clickEnv = V.clickAmp * vary;
+      if (strikeLevel >= 1.0f && V.bounceDelayS > 0) {
+        bounceIn = (uint32_t)(V.bounceDelayS * AUDIO_SAMPLE_RATE * (0.85f + 0.3f * rand01(rng)));
+        bounceLevel = V.bounceAmp;
+      }
+    }
+    for (int p = 0; p < V.n; p++) {
+      if (env[p] > 1e-4f) { s += env[p] * lutSin(phase[p]); env[p] *= mul[p]; }
+      phase[p] += inc[p];
+    }
+    if (clickEnv > 1e-4f) { s += clickEnv * noise1(rng); clickEnv *= clickMul; }
+    return s * V.level;
+  }
+};
+
+struct AudioEngine {
+  CrossingBell bell;
+  HornState    horn;
+  LocoBell     loco;
+  Scene        scene;
+  Voice        voice;
+  Fx           fx;
+  OutStage     outStage;
+  uint32_t     locoLeft = 0;      // samples left of a manual engine-bell ring
+  uint32_t     whistleIn = 0;     // samples until the "All aboard!" whistle follows the voice
+  float        fade = 1.0f;       // OFF: fade out, then reset every source
+  bool         fading = false;
+  uint32_t     rng = 0x12345678;
+
+  void init() { audioCoreInit(); noiseInit(); outStage.init(); bell.block(); }
+
+  void block() {                  // once per block: button and web requests
+    bell.block();
+    if (hornKindReq) {
+      const uint8_t call = hornCallReq < NUM_HORN_CALLS ? hornCallReq : 0;
+      hornStart(horn, hornKindReq, HORN_CALLS[call].ms, true);
+      hornKindReq = 0;
+    }
+    if (locoBellReq) { locoBellReq = false; locoLeft = 8 * AUDIO_SAMPLE_RATE; }
+    if (allAboardReq) { allAboardReq = false; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
+    if (fxReq >= 0) { fxStart(fx, fxReq); fxReq = -1; }
+    if (silenceAll) { silenceAll = false; fading = true; }
+  }
+
+  HOT float mix() {                   // one sample, before the output stage
+    float s = bell.step(rng);
+    if (whistleIn && --whistleIn == 0) hornStart(horn, 5, ALL_ABOARD);
+    const float sc = sceneSample(scene, horn, rng);
+    const float hp = scene.on ? scene.pitch : 1.0f, hg = scene.on ? scene.gain : 1.0f;
+    const float h = hornSample(horn, rng, hp) * hg;
+    if (locoLeft) locoLeft--;
+    const uint8_t bv = scene.on ? TRAINS[scene.type].bellVoice : (uint8_t)LOCO_BELL;
+    const float lb = bv == 0xFF ? 0.0f : locoBellSample(loco, bv, rng, hp, scene.bellOn || locoLeft) * hg;
+    // While a train passes, the crossing bell is ducked up to ~6 dB under it.
+    // Every scene source is scaled together, which keeps their balance and spares the limiter.
+    if (scene.on) s *= 0.62f * (1.0f - 0.5f * fminf(1.0f, scene.rumble));
+    s = DRIVE * (s + 5.0f * h + 1.9f * lb + 3.1f * sc + VOICE_GAIN * voiceSample(voice, rng)
+                 + FX_GAIN * fxSample(fx, rng));
+    if (fading) {
+      s *= fade; fade -= 1.0f / (0.03f * AUDIO_SAMPLE_RATE);
+      if (fade <= 0.0f) {
+        fade = 1.0f; fading = false;
+        horn = HornState(); hornEchoClear(); loco = LocoBell(); voice = Voice(); fx = Fx();
+        scene.on = false; locoLeft = 0; whistleIn = 0; bell.silence(); strikeRequest = false;
+      }
+    }
+    return s;
+  }
+  HOT int16_t step() { return outStage.out(mix(), masterVolume); }
+};
+}  // namespace

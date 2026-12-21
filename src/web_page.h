@@ -80,6 +80,9 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 .kidvol input::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;margin-top:-12px;border-radius:50%;background:#f4f1e8;border:4px solid #b3160a}
 .kidvol input::-moz-range-track{height:16px;border-radius:8px;background:linear-gradient(90deg,#4a4036,var(--sign))}
 .kidvol input::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:#f4f1e8;border:4px solid #b3160a}
+.horns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.horns .xtile{padding:8px 2px}
+.xtile i{font-style:normal;font-weight:900;color:var(--sign);letter-spacing:.12em;font-size:.95rem}
 details.grown{margin-top:6px}
 details.grown>summary{cursor:pointer;padding:12px 14px;margin-bottom:14px;border-radius:10px;background:var(--card);
  border:1px solid #352e27;color:var(--mut);font-weight:700;list-style:none}
@@ -130,6 +133,19 @@ details.grown>summary::-webkit-details-marker{display:none}
 </div>
 
 <div class="card">
+ <b>Train talk!</b>
+ <div class="hint">Engineers talk with the horn. Pick a horn, then tap what to say.</div>
+ <div class="horns" id="horns"></div>
+ <div class="xtiles" id="talk"></div>
+</div>
+
+<div class="card">
+ <b>Pick a bell!</b>
+ <div class="hint">Tap to hear it. It becomes the crossing's bell.</div>
+ <div class="xtiles" id="bells"></div>
+</div>
+
+<div class="card">
  <b>Make a sound!</b>
  <div class="sounds">
   <button class="snd" onclick="post('/api/horn','type=0&amp;call=0')"><span>&#128227;</span>Horn</button>
@@ -160,17 +176,7 @@ details.grown>summary::-webkit-details-marker{display:none}
 </div>
 
 <div class="card">
- <b>Horn signals</b>
- <label>Signal (rule-book calls)</label>
- <select id="hcall"></select>
- <div class="btns" style="margin-top:10px">
-  <button class="small" onclick="horn(0)">Diesel K5LA</button>
-  <button class="small" onclick="horn(1)">Steam whistle</button>
- </div>
- <div class="btns" style="margin-top:10px">
-  <button class="small" onclick="horn(2)">Passenger P3</button>
-  <button class="small" onclick="horn(3)">European two-tone</button>
- </div>
+ <b>Auto demo</b>
  <label>Auto demo: a random train comes by every</label>
  <select id="demo"><option value="0">Off</option><option value="2">~2 min</option><option value="5">~5 min</option><option value="10">~10 min</option><option value="20">~20 min</option><option value="30">~30 min</option><option value="60">~60 min</option></select>
 </div>
@@ -211,8 +217,7 @@ details.grown>summary::-webkit-details-marker{display:none}
 
 <div class="card">
  <div class="row"><b>Bell</b><label style="margin:0"><input type="checkbox" id="bell"> enabled</label></div>
- <label>Bell type</label>
- <select id="btype"></select>
+ <div class="hint">Choose the bell under "Pick a bell!" above.</div>
  <label>Volume <span class="val" id="vol_v"></span>%</label>
  <input type="range" id="vol" min="0" max="100" step="1">
  <label>Rate <span class="val" id="brate_v"></span> /min</label>
@@ -258,11 +263,28 @@ const XINGS=[[1,'\u{1F1FA}\u{1F1F8}','USA bell'],[2,'\u{1F1FA}\u{1F1F8}','USA be
 XINGS.forEach(([p,e,n])=>{const b=document.createElement('button');b.className='xtile';b.dataset.p=p;
  b.innerHTML=`<span>${e}</span>${n}`;b.onclick=()=>setv({preset:p,mode:1});$('xtiles').appendChild(b);});
 function stopAll(){post('/api/scene','stop=1');}
-function horn(k){post('/api/horn','type='+k+'&call='+$('hcall').value);}
+function tile(box,e,n,extra,go){const b=document.createElement('button');b.className='xtile';
+ b.innerHTML=`<span>${e}</span>${n}${extra||''}`;b.onclick=go;$(box).appendChild(b);return b;}
+// Train talk: index = horn signal in HORN_CALLS (train_fx.h). - is long, . is short.
+let hornK=0;
+const HORNB=[['\u{1F683}','Diesel'],['\u{1F682}','Steam'],['\u{1F686}','Passenger'],['\u{1F688}','Europe']].map(([e,n],k)=>
+ tile('horns',e,n,'',()=>{hornK=k;HORNB.forEach((b,i)=>b.classList.toggle('sel',i===k));say(3);}));
+HORNB[0].classList.add('sel');
+function say(c){post('/api/horn','type='+hornK+'&call='+c);}
+[[6,'\u26A0\uFE0F','Look out!','.....'],[0,'\u{1F6A7}','Crossing ahead','--.-'],[1,'\u{1F7E2}','Here we go!','--'],
+ [2,'\u23EA','Backing up','...'],[4,'\u{1F689}','Station stop','.'],[5,'\u21A9\uFE0F','Curve ahead','-.'],
+ [3,'\u{1F44D}','Got it!','..'],[7,'\u{1F6A6}','What signal?','....'],[9,'\u{1F6A9}','OK, stopping','..-'],
+ [8,'\u{1F50D}','Check train','.-'],[10,'\u{1F6D1}','Brakes on','.']].forEach(([c,e,n,p])=>
+ tile('talk',e,n,'<i>'+p.replace(/-/g,'\u2501 ').replace(/\./g,'\u25CF ').trim()+'</i>',()=>say(c)));
+// Bells: index = voice in BELL_VOICES (bells.h)
+[[0,'\u{1F514}','US gong'],[1,'\u{1F6CE}\uFE0F','US e-bell'],[2,'\u{1F528}','Big old gong'],[11,'\u{1F682}','Engine bell'],
+ [12,'\u{1F68B}','Trolley gong'],[6,'\u{1F1EF}\u{1F1F5}','Japan'],[7,'\u{1F1EB}\u{1F1F7}','France'],[10,'\u{1F1E9}\u{1F1EA}','Germany'],
+ [4,'\u{1F1EC}\u{1F1E7}','UK yodel'],[5,'\u{1F1F7}\u{1F1FA}','Russia'],[8,'\u{1F1F5}\u{1F1F1}','Poland'],[3,'\u{1F3B5}','Soft chime'],
+ [9,'\u{1F4E2}','Siren']].forEach(([v,e,n])=>{tile('bells',e,n,'',()=>post('/api/bell','type='+v)).dataset.v=v;});
 for(const id of ['fpm','bri','vol','brate','tune']){
  $(id).addEventListener('input',e=>$(id+'_v').textContent=e.target.value);
  $(id).addEventListener('change',e=>setv({[id]:e.target.value}));}
-for(const id of ['style','pat','btype','bstop','auto','tclr','amber','idle','preset','demo']) $(id).onchange=e=>setv({[id]:e.target.value});
+for(const id of ['style','pat','bstop','auto','tclr','amber','idle','preset','demo']) $(id).onchange=e=>setv({[id]:e.target.value});
 $('sync').onchange=e=>setv({sync:e.target.checked?1:0});
 $('vol2').addEventListener('input',e=>{$('vol2_v').textContent=e.target.value;$('vol').value=e.target.value;$('vol_v').textContent=e.target.value;});
 $('vol2').addEventListener('change',e=>setv({vol:e.target.value}));
@@ -271,9 +293,6 @@ $('col').onchange=e=>setv({col:e.target.value});
 $('bell').onchange=e=>setv({bell:e.target.checked?1:0});
 fetch('/api/presets').then(r=>r.json()).then(list=>{list.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;$('preset').appendChild(o);});
  if(S)$('preset').value=S.preset;});
-fetch('/api/horncalls').then(r=>r.json()).then(list=>{list.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;$('hcall').appendChild(o);});});
-fetch('/api/bells').then(r=>r.json()).then(list=>{list.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name;$('btype').appendChild(o);});
- if(S)$('btype').value=S.btype;});
 function banner(s){
  if(s.train&&s.ttype>=0){const n=TRAIN_NAMES[s.ttype],e=TRAIN_EMOJI[s.ttype];
   return [`${e} The ${n} is coming!`,`${e} Here it goes! ${e}`,'\u{1F44B} Wave at the caboose!',`Bye-bye, ${n}! \u{1F44B}`][s.tphase]||'';}
@@ -285,8 +304,9 @@ function apply(s){
  for(const id of ['fpm','bri','vol','brate','tune','bstop','auto','tclr','amber']){
   if($(id)!==ed||first)$(id).value=s[id];
   if($(id+'_v'))$(id+'_v').textContent=s[id];}
- for(const id of ['style','pat','btype','idle','preset','demo']) if($(id)!==ed)$(id).value=s[id];
- document.querySelectorAll('.xtile').forEach(b=>b.classList.toggle('sel',+b.dataset.p===s.preset));
+ for(const id of ['style','pat','idle','preset','demo']) if($(id)!==ed)$(id).value=s[id];
+ document.querySelectorAll('#xtiles .xtile').forEach(b=>b.classList.toggle('sel',+b.dataset.p===s.preset));
+ document.querySelectorAll('#bells .xtile').forEach(b=>b.classList.toggle('sel',+b.dataset.v===s.btype));
  $('banner').textContent=banner(s);$('banner').className='banner'+(s.mode?' live':'');
  $('sync').checked=!!s.sync;
  if($('vol2')!==ed)$('vol2').value=s.vol; $('vol2_v').textContent=s.vol;

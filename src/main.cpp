@@ -17,7 +17,7 @@
 #include <math.h>
 
 #include "config.h"
-#include "bells.h"
+#include "audio_engine.h"
 #include "web_page.h"
 
 // ---------------------------------------------------------------------------
@@ -107,14 +107,6 @@ static Source        source = SRC_NONE;
 static uint32_t      activeSinceMs = 0;
 static uint32_t      triggerLastLowMs = 0;
 
-// Shared with the audio task (aligned word writes from loop, reads from the audio task)
-static volatile bool     bellRinging = false;
-static volatile uint32_t bellIntervalSamples = AUDIO_SAMPLE_RATE / 2;
-static volatile float    bellGain = 0.2f;
-static volatile float    bellTune = 1.0f;
-static volatile uint8_t  bellVoice = 0;
-static volatile bool     strikeRequest = false;
-
 static String apSsid;
 
 // ---------------------------------------------------------------------------
@@ -181,10 +173,6 @@ static void setMode(Mode m, Source src) {
 // ---------------------------------------------------------------------------
 // Audio: bell synthesis -> I2S -> NS4168
 // ---------------------------------------------------------------------------
-#define SINE_BITS 11
-#define SINE_SIZE (1 << SINE_BITS)
-static float sineLut[SINE_SIZE];
-
 static void i2sInit() {
   i2s_config_t ic = {};
   ic.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX);
@@ -216,204 +204,34 @@ static inline void ampEnable(bool on) {
 #endif
 }
 
-static inline uint32_t lcg(uint32_t &s) { s = s * 1664525u + 1013904223u; return s; }
-static inline float rand01(uint32_t &s) { return ((lcg(s) >> 8) & 0xFFFF) / 65535.0f; }
-
-#include "train_fx.h"
-#include "extra_fx.h"
+static AudioEngine engine;
 
 static void audioTask(void *) {
   const int FRAMES = 256;
   static int16_t buf[FRAMES * 2];
-
-  uint32_t phase[6] = {0};
-  float env[6] = {0};
-  float decayMul[6] = {0};
-  float clickEnv = 0.0f, clickMul = 0.0f;
-  uint32_t rng = 0x12345678;
-
-  uint8_t curVoice = 0xFF;
-  uint32_t samplesToStrike = 0, bounceIn = 0;
-  float bounceLevel = 0.0f;
-  uint32_t lfoPhase = 0;      // yodel warble
-  float contEnv = 0.0f;       // yodel on/off ramp
   uint32_t silentSamples = 0;
   bool ampOn = false;
-  float limGain = 1.0f;
-  const float limRelease = 1.0f - expf(-1.0f / (0.150f * AUDIO_SAMPLE_RATE));
-  const uint32_t ampOffAfter = AUDIO_SAMPLE_RATE / 2;
-  // static: keeps these (~400 bytes) off this task's stack
-  static HornState horn;
-  static LocoBell  loco;
-  static Scene     scene;
-  static Voice     voice;
-  static Fx        fx;
-  uint32_t locoManualLeft = 0;   // samples left of a manual locomotive-bell ring
-  uint32_t whistleIn = 0;        // samples until the "All aboard!" whistle follows the voice
-  float    fade = 1.0f;          // OFF: master fade-out, then everything is reset
-  bool     fading = false;
-
   for (;;) {
-    const uint8_t vi = bellVoice < NUM_BELL_VOICES ? bellVoice : 0;
-    const BellVoice &V = BELL_VOICES[vi];
-    if (vi != curVoice) {
-      curVoice = vi;
-      for (int p = 0; p < 6; p++) decayMul[p] = expf(-1.0f / (V.p[p].decay * AUDIO_SAMPLE_RATE));
-      clickMul = expf(-1.0f / (V.clickDecayS * AUDIO_SAMPLE_RATE));
-    }
-    const float base = V.baseHz * bellTune;
-    const float gain = bellGain * V.level;
-    const bool ringing = bellRinging;
-    const uint32_t interval = bellIntervalSamples;
-
-    const float kPhase = 4294967296.0f / AUDIO_SAMPLE_RATE;
-    const uint32_t lfoInc = (uint32_t)(4294967296.0 / (interval ? interval : 1));
-    uint32_t inc[6];
-    float pAmp[6];  // partial levels, muted above ~0.45 fs so high tune settings cannot alias
-    for (int p = 0; p < V.n; p++) {
-      float hz = base * V.p[p].ratio;
-      inc[p] = (uint32_t)((double)hz * 4294967296.0 / AUDIO_SAMPLE_RATE);
-      pAmp[p] = hz < 0.45f * AUDIO_SAMPLE_RATE ? V.p[p].amp : 0.0f;
-    }
-
-    if (hornKindReq) {  // web horn / whistle request (call index set first)
-      uint8_t call = hornCallReq < NUM_HORN_CALLS ? hornCallReq : 0;
-      hornStart(horn, hornKindReq, HORN_CALLS[call].ms);
-      hornKindReq = 0;
-    }
-    if (locoBellReq) { locoBellReq = false; locoManualLeft = 8 * AUDIO_SAMPLE_RATE; }
-    if (allAboardReq) { allAboardReq = false; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
-    if (fxReq >= 0) { fxStart(fx, fxReq); fxReq = -1; }
-    if (silenceAll) { silenceAll = false; fading = true; }
-
-    float peak = 0.0f;
+    engine.block();
+    int peak = 0;
     for (int i = 0; i < FRAMES; i++) {
-      float s = 0.0f;
-
-      if (V.cmod) {
-        // "Test bell" plays two seconds of a continuous voice.
-        if (strikeRequest) { strikeRequest = false; samplesToStrike = 2 * AUDIO_SAMPLE_RATE; }
-        if (samplesToStrike) samplesToStrike--;
-        const float tgt = (ringing || samplesToStrike) ? 1.0f : 0.0f;
-        contEnv += (tgt - contEnv) * 0.002f;  // ~20 ms ramp, no clicks
-        lfoPhase += lfoInc;
-        float lfo = sineLut[lfoPhase >> (32 - SINE_BITS)];
-        float f = base, gate = 1.0f;
-        if (V.cmod == 1) {         // yodel: soft-square switch between two pitches
-          float sw = lfo * 6.0f; if (sw > 1) sw = 1; if (sw < -1) sw = -1;
-          f = base * (1.2f + 0.2f * sw);
-        } else if (V.cmod == 2) {  // pulsed beeps: on for half of each cycle, soft edges
-          gate = lfo * 8.0f; if (gate > 1) gate = 1; if (gate < 0) gate = 0;
-        } else {                   // wail: slow sine sweep
-          f = base * (1.3f + 0.3f * lfo);
-        }
-        for (int p = 0; p < V.n; p++) {
-          uint32_t pinc = (uint32_t)(f * V.p[p].ratio * kPhase);  // float: no soft-double per sample
-          s += pAmp[p] * sineLut[phase[p] >> (32 - SINE_BITS)];
-          phase[p] += pinc;
-        }
-        s *= contEnv * gate;
-      } else {
-        bool strike = false;
-        float strikeLevel = 1.0f;
-        if (strikeRequest) { strikeRequest = false; strike = true; }
-        if (ringing) {
-          if (samplesToStrike == 0) {
-            strike = true;
-            float j = 1.0f + V.jitter * (2.0f * rand01(rng) - 1.0f);
-            samplesToStrike = (uint32_t)(interval * j);
-          }
-          samplesToStrike--;
-        } else {
-          samplesToStrike = 0;  // first strike lands immediately on activation
-        }
-        if (bounceIn && --bounceIn == 0) { strike = true; strikeLevel = bounceLevel; }
-
-        if (strike) {
-          float vary = strikeLevel * (0.9f + 0.2f * rand01(rng));  // ±10 % hammer variation
-          for (int p = 0; p < V.n; p++) {
-            float a = pAmp[p] * vary;
-            env[p] = strikeLevel < 1.0f ? env[p] + a : a;  // a bounce adds to the ring
-          }
-          clickEnv = V.clickAmp * vary;
-          if (strikeLevel >= 1.0f && V.bounceDelayS > 0) {
-            bounceIn = (uint32_t)(V.bounceDelayS * AUDIO_SAMPLE_RATE * (0.85f + 0.3f * rand01(rng)));
-            bounceLevel = V.bounceAmp;
-          }
-        }
-
-        for (int p = 0; p < V.n; p++) {
-          if (env[p] > 1e-4f) {
-            s += env[p] * sineLut[phase[p] >> (32 - SINE_BITS)];
-            env[p] *= decayMul[p];
-          } else {
-            env[p] = 0.0f;
-          }
-          phase[p] += inc[p];
-        }
-        if (clickEnv > 1e-4f) {
-          s += clickEnv * (((int32_t)(lcg(rng) >> 16) - 32768) / 32768.0f);
-          clickEnv *= clickMul;
-        }
-      }
-
-      // Peak limiter: instant gain reduction to the ceiling, ~150 ms release. Prevents clipping,
-      // which would push a bridge-tied 4 ohm load well past the speaker's rating.
-      s *= gain;
-      if (whistleIn && --whistleIn == 0) hornStart(horn, 5, ALL_ABOARD);
-      {  // train effects share the bell's volume control
-        const float sc = sceneSample(scene, horn, rng);
-        const float hp = scene.on ? scene.pitch : 1.0f, hg = scene.on ? scene.gain : 1.0f;
-        const float h = hornSample(horn, rng, hp) * hg;
-        if (locoManualLeft) locoManualLeft--;
-        const uint8_t bv = scene.on ? TRAINS[scene.type].bellVoice : (uint8_t)LOCO_BELL;
-        const float lb = bv == 0xFF ? 0.0f
-                       : locoBellSample(loco, bv, rng, hp, scene.bellOn || locoManualLeft) * hg;
-        // Weights set so that, at closest approach, horn and passing train are about as loud
-        // as the crossing bell (rendered with tools/bell-analysis/host_render.cpp).
-        // While the train passes, the crossing bell is ducked up to ~6 dB under it.
-        if (scene.on) s *= 1.0f - 0.5f * fminf(1.0f, scene.rumble);
-        s += (8.0f * h + 3.0f * lb + 5.0f * sc + VOICE_GAIN * voiceSample(voice, rng)
-              + FX_GAIN * fxSample(fx, rng)) * bellGain;
-      }
-      if (fading) {   // OFF pressed: fade everything out over ~30 ms, then silence every source
-        s *= fade;
-        fade -= 1.0f / (0.03f * AUDIO_SAMPLE_RATE);
-        if (fade <= 0.0f) {
-          fade = 1.0f; fading = false;
-          horn = HornState(); loco = LocoBell(); voice = Voice(); fx = Fx(); scene.on = false;
-          locoManualLeft = 0; whistleIn = 0;
-          for (int p = 0; p < 6; p++) env[p] = 0.0f;
-          clickEnv = 0.0f; bounceIn = 0; samplesToStrike = 0; contEnv = 0.0f; strikeRequest = false;
-        }
-      }
-      float as = fabsf(s) * limGain;
-      if (as > OUTPUT_CEILING) limGain = OUTPUT_CEILING / fabsf(s);
-      s *= limGain;
-      limGain += (1.0f - limGain) * limRelease;
-      if (s > OUTPUT_CEILING) s = OUTPUT_CEILING;      // belt and braces
-      if (s < -OUTPUT_CEILING) s = -OUTPUT_CEILING;
-      float a = fabsf(s);
-      if (a > peak) peak = a;
-      int16_t v = (int16_t)(s * 32767.0f);
+      const int16_t v = engine.step();
+      if (abs(v) > peak) peak = abs(v);
       buf[2 * i] = v;
       buf[2 * i + 1] = v;
     }
-
-    // Amp power management: wake on sound, shut down after sustained silence.
-    if (peak > 0.0005f) {
+    // Amp power management: wake on sound, shut down after half a second of silence.
+    if (peak > 1) {
       silentSamples = 0;
       if (!ampOn) { ampEnable(true); ampOn = true; }
     } else {
       silentSamples += FRAMES;
-      if (ampOn && silentSamples > ampOffAfter) { ampEnable(false); ampOn = false; }
+      if (ampOn && silentSamples > AUDIO_SAMPLE_RATE / 2) { ampEnable(false); ampOn = false; }
     }
-
     size_t written;
     i2s_write(I2S_NUM_0, buf, sizeof(buf), &written, portMAX_DELAY);
   }
 }
-
 // ---------------------------------------------------------------------------
 // Lights
 // ---------------------------------------------------------------------------
@@ -583,6 +401,7 @@ static void startTrainScene(int type) {
   Serial.printf("[xing] train scene: %s\n", TRAINS[type].name);
 }
 
+static uint32_t bellSampleUntil = 0; // "Pick a bell!": ring the chosen bell until then (0 = no)
 static uint32_t nextDemoMs = 0;   // auto demo: when the next train comes (0 = re-arm)
 
 // OFF: the crossing clears and every sound stops (train, horns, whistles, bells, voice).
@@ -590,6 +409,7 @@ static uint32_t nextDemoMs = 0;   // auto demo: when the next train comes (0 = r
 static void stopCrossing() {
   if (sceneActive) sceneCancel = true;
   silenceAll = true;
+  bellSampleUntil = 0;
   setMode(MODE_OFF, SRC_NONE);
   nextDemoMs = 0;
 }
@@ -670,12 +490,15 @@ static void updateControl() {
 
   bellRinging = (mode == MODE_FLASH) && cfg.bell &&
                 (cfg.bellStopS == 0 || elapsedS < cfg.bellStopS);
+  if (bellSampleUntil) {
+    if ((int32_t)(now - bellSampleUntil) < 0) bellRinging = true; else bellSampleUntil = 0;
+  }
   // Sync: one strike per lamp flash; the wig-wag sweep strikes at each end of its swing.
   uint16_t rate = cfg.bellSync ? (cfg.pattern == PAT_SWEEP ? cfg.fpm * 2 : cfg.fpm)
                                : (cfg.bellRate ? cfg.bellRate : 120);
   bellIntervalSamples = (uint32_t)AUDIO_SAMPLE_RATE * 60UL / rate;
   float v = cfg.volume / 100.0f;
-  bellGain = v * v * 0.6f;  // squared for a perceptual taper; headroom for summed partials
+  masterVolume = v;               // applied after the limiter, so quality never depends on it
   bellTune = cfg.tune / 100.0f;
   bellVoice = cfg.bellType;
 }
@@ -841,6 +664,17 @@ static void setupWeb() {
     sendState();
   });
   server.on("/api/locobell", HTTP_POST, [] { locoBellReq = true; sendState(); });
+  // Pick a bell: it becomes the crossing's bell and rings for 3 s so it can be heard
+  server.on("/api/bell", HTTP_POST, [] {
+    cfg.bellType = (uint8_t)argClamp("type", 0, NUM_BELL_VOICES - 1, cfg.bellType);
+    cfg.bellRate = BELL_VOICES[cfg.bellType].defaultRate;
+    cfg.bellSync = false;
+    cfg.preset = 0;   // the crossing is now a custom mix
+    saveSettings();
+    bellSampleUntil = (millis() + 3000) | 1;
+    updateControl();
+    sendState();
+  });
   // One-shot sounds: type = index into FX_NAMES (extra_fx.h)
   server.on("/api/fx", HTTP_POST, [] { fxReq = (int8_t)argClamp("type", 0, NUM_FX - 1, 0); sendState(); });
   server.on("/api/allaboard", HTTP_POST, [] { allAboardReq = true; sendState(); });
@@ -908,8 +742,6 @@ void setup() {
   pinMode(BUTTON_PATTERN_PIN, INPUT_PULLUP);
 #endif
 
-  for (int i = 0; i < SINE_SIZE; i++) sineLut[i] = sinf(2.0f * (float)M_PI * i / SINE_SIZE);
-
   loadSettings();
 
   strip.begin();
@@ -918,16 +750,41 @@ void setup() {
 
   i2sInit();
   updateControl();
-  {  // how much of the CPU the busiest one-shot sound needs, for the boot log
-    static Fx test; uint32_t rng = 1, worst = 0; volatile float sink = 0;
-    for (int k = FX_GRIND; k <= FX_DIESEL; k++) {
-      fxStart(test, (int8_t)k);
-      const uint32_t t0 = micros();
-      for (int i = 0; i < 1024; i++) sink = sink + fxSample(test, rng);
-      worst = max(worst, (uint32_t)(micros() - t0));
+  {  // Boot check: the busiest case, a freight train passing with horn, bells and an effect
+    engine.init();
+    bellRinging = true; sceneReq = 0; fxReq = FX_COUPLE; allAboardReq = true;
+    engine.block(); engine.bell.toStrike = 0;
+    engine.mix();
+    engine.scene.n = (uint32_t)(17.5f * AUDIO_SAMPLE_RATE);
+    hornStart(engine.horn, 1, SCENE_HORN);
+#ifdef AUDIO_PROFILE
+    {
+      volatile float sink = 0; uint32_t t0;
+      #define PROF(name, expr) t0 = ESP.getCycleCount(); for (int i = 0; i < 1024; i++) sink = (float)(expr); \
+        Serial.printf("[prof] %-8s %4u cycles\n", name, (unsigned)((ESP.getCycleCount() - t0) / 1024));
+      PROF("bell", engine.bell.step(engine.rng)) PROF("horn", hornSample(engine.horn, engine.rng, 1.0f))
+      PROF("scene", sceneSample(engine.scene, engine.horn, engine.rng))
+      PROF("engbell", locoBellSample(engine.loco, LOCO_BELL, engine.rng, 1.0f, true))
+      PROF("voice", voiceSample(engine.voice, engine.rng)) PROF("effect", fxSample(engine.fx, engine.rng))
+      PROF("output", engine.outStage.out(2.0f * lutSin(i * 90000000u), 0.6f))
+      Serial.printf("[prof] budget %u cycles\n", (unsigned)(240000000 / AUDIO_SAMPLE_RATE));
     }
-    Serial.printf("[audio] busiest effect uses %.1f%% of one core\n",
-                  100.0f * worst / (1024.0f * 1e6f / AUDIO_SAMPLE_RATE));
+#endif
+    uint32_t took[24], worst = 0, sum = 0;
+    for (int b = 0; b < 24; b++) {
+      const uint32_t t0 = micros();
+      for (int i = 0; i < 256; i++) engine.step();
+      took[b] = micros() - t0; sum += took[b]; worst = max(worst, took[b]);
+    }
+    const float blockUs = 256.0f * 1e6f / AUDIO_SAMPLE_RATE;
+#ifdef AUDIO_PROFILE
+    for (int b = 0; b < 24; b++) Serial.printf("%s%.0f", b ? " " : "[prof] blocks %: ", 100.0f * took[b] / blockUs);
+    Serial.println();
+#endif
+    Serial.printf("[audio] %d Hz, busiest mix uses %.0f%% of one core (worst block %.0f%%), free memory %u KB\n",
+                  AUDIO_SAMPLE_RATE, 100.0f * sum / 24 / blockUs, 100.0f * worst / blockUs, (unsigned)(ESP.getFreeHeap() / 1024));    engine = AudioEngine(); hornEchoClear();
+    sceneActive = false; sceneDone = false; sceneType = -1; scenePhase = 0; bellRinging = false;
+    engine.init();
   }
   xTaskCreatePinnedToCore(audioTask, "bell", 8192, nullptr, 5, nullptr, 0);
 

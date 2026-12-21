@@ -57,7 +57,7 @@ about 1 dB.
 
 | Train | Speed | Horn or bell | Extras | Basis |
 |---|---|---|---|---|
-| Freight | 40 mph | Nathan K5LA horn: D#4 F#4 G#4 B4 D#5 (311/370/415/494/622 Hz) | Engine bell, caboose, slack clanks | ✅ 40 mph is the FRA Class 3 freight limit ([49 CFR 213.9](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-213/subpart-A/section-213.9)); K5LA notes ([train-horn.com](https://train-horn.com/sounds/library/k5la/), per TrainWeb). 🟡 Clanks, car lengths |
+| Freight | 40 mph | Nathan K5LA horn: D#4 F#4 G#4 B4 D#5 (311/370/415/494/622 Hz) | Engine bell, caboose, slack clanks | ✅ 40 mph is the FRA Class 3 freight limit ([49 CFR 213.9](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-II/part-213/subpart-A/section-213.9)); K5LA notes ([train-horn.com](https://train-horn.com/sounds/library/k5la/), per TrainWeb), with the tuning and tone of each note measured from a real horn ([Freesound 554502](https://freesound.org/s/554502/), CC0). 🟡 Clanks, car lengths |
 | Steam | 30 mph | Three-chime whistle, about 335/420/545 Hz | Chuffs: 4 per turn of the driving wheels | ✅ Two double-acting cylinders give 4 exhaust beats per wheel turn ([Trains magazine](https://trains.com/?p=39527)); whistle chord ([train-horn.com](https://train-horn.com/sounds/library/steam/)). 🟡 30 mph, 69 in wheels |
 | Passenger | 79 mph | Nathan P3 horn: C# E A (277/330/440 Hz) | Whoosh | ✅ 79 mph is the top speed without cab signals or train-stop systems (49 CFR 236.0); P3 notes ([train-horn.com](https://train-horn.com/sounds/library/old-train/), per TrainWeb) |
 | Bullet | 270 km/h | None | Rising whine, rush of air | ✅ Tokaido Shinkansen speeds are 270-285 km/h. Real Shinkansen lines have no level crossings, so this one is make-believe. 🟡 Whine pitch |
@@ -78,7 +78,7 @@ about 1 dB.
 
 ## Horn signals
 
-The 7 signals in Train Conductor Settings are the North American rule-book horn signals:
+The 11 "Train talk!" signals on the kid page are the North American rule-book horn signals:
 
 | Signal | Sounds | Rule |
 |---|---|---|
@@ -89,9 +89,15 @@ The 7 signals in Train Conductor Settings are the North American rule-book horn 
 | Approaching station | short | 14 (m) |
 | Curve or station ahead | long short | 14 (q) |
 | Warning, people or animals | series of shorts | 14 (p) |
+| Calling for signals | four shorts | 14 (j) |
+| Check the train for a brake leak or sticking brakes | short long | 14 (o) |
+| Answering a flagman's stop signal | short short long | 14 (f) |
+| Brakes applied while standing | short | 14 (a) |
 
 ✅ These are the Canadian Rail Operating Rules rule 14 signals and the matching US operating
 rules, from the table in [Wikipedia: Train horn](https://en.wikipedia.org/wiki/Train_horn).
+The table prints 14 (a) as a plain dash; [American Heritage](https://www.americanheritage.com/node/52748?issue=52747)
+lists one short for "apply brakes", so the model uses a short.
 🟡 The rules set the order of long and short sounds but not their lengths. Long is 1.8-3 s and
 short 0.5-0.9 s in the model.
 
