@@ -139,6 +139,17 @@ static void loadSettings() {
   if (cfg.pattern >= NUM_PATTERNS) cfg.pattern = 0;
   if (cfg.bellType >= NUM_BELL_VOICES) cfg.bellType = 0;
   if (cfg.fpm < 20 || cfg.fpm > 120) cfg.fpm = 45;
+  // Same limits as the web page, so a damaged or old saved value can never misbehave.
+  if (cfg.brightness < 10) cfg.brightness = 10;
+  if (cfg.style > 1) cfg.style = 1;
+  if (cfg.volume > 100) cfg.volume = 100;
+  if (cfg.bellRate < 30 || cfg.bellRate > 1200) cfg.bellRate = BELL_VOICES[cfg.bellType].defaultRate;
+  if (cfg.tune < 50 || cfg.tune > 200) cfg.tune = 100;
+  if (cfg.bellStopS > 600) cfg.bellStopS = 0;
+  if (cfg.autoOffS > 3600) cfg.autoOffS = 0;
+  if (cfg.trigClearS > 600) cfg.trigClearS = 5;
+  if (cfg.amberS > 30) cfg.amberS = 3;
+  if (cfg.demoMin > 60) cfg.demoMin = 0;
 }
 
 static void saveSettings() {
@@ -824,10 +835,12 @@ void setup() {
 
   i2sInit();
   updateControl();
-  {  // Boot check: the busiest case, a freight train passing with horn, bells and an effect
+  {  // Boot check: worse than anything that can really happen (sounds take turns, see
+     // AudioEngine): a freight train passing with horn and bells, plus an effect and the voice.
     engine.init();
-    bellRinging = true; sceneReq = 0; fxReq = FX_COUPLE; allAboardReq = true;
+    bellRinging = true; sceneReq = 0;
     engine.block(); engine.bell.toStrike = 0;
+    fxStart(engine.fx, FX_COUPLE); voiceText = ALL_ABOARD_SPEECH; voiceReq = true;
     engine.mix();
     engine.scene.n = (uint32_t)(17.5f * AUDIO_SAMPLE_RATE);
     hornStart(engine.horn, 1, SCENE_HORN);
@@ -856,7 +869,8 @@ void setup() {
     Serial.println();
 #endif
     Serial.printf("[audio] %d Hz, busiest mix uses %.0f%% of one core (worst block %.0f%%), free memory %u KB\n",
-                  AUDIO_SAMPLE_RATE, 100.0f * sum / 24 / blockUs, 100.0f * worst / blockUs, (unsigned)(ESP.getFreeHeap() / 1024));    engine = AudioEngine(); hornEchoClear();
+                  AUDIO_SAMPLE_RATE, 100.0f * sum / 24 / blockUs, 100.0f * worst / blockUs, (unsigned)(ESP.getFreeHeap() / 1024));
+    engine = AudioEngine(); hornEchoClear();
     sceneActive = false; sceneDone = false; sceneType = -1; scenePhase = 0; bellRinging = false;
     engine.init();
   }

@@ -124,20 +124,60 @@ struct AudioEngine {
   bool         fading = false;
   uint32_t     rng = 0x12345678;
 
+  // One sound at a time. The crossing bell is the signal itself and keeps ringing; every other
+  // sound (horn, whistle, engine bell, voice, effect) takes turns: a new one fades the one that
+  // is playing out over SWAP_S, then starts. A passing train is one sound with its own horn and
+  // bell, so sound buttons are ignored until it has gone; a new train cuts any sound short.
+  struct Pending {
+    uint8_t hornKind = 0, hornCall = 0; int8_t fx = -1; bool loco = false, aboard = false, reset = false;
+    bool any() const { return hornKind || fx >= 0 || loco || aboard || reset; }
+  };
+  Pending      pend;              // the newest request, waiting for its turn
+  float        soloGain = 1.0f;   // fade of the sound being replaced
+  bool         swapping = false;
+  #define SWAP_S 0.04f
+
+  bool hornIsSolo() const { return !(scene.on && scene.horned); }   // not the train's own horn
+  bool soloBusy() const {
+    return (horn.kind && hornIsSolo()) || locoLeft || voice.on || voiceReq || whistleIn || fx.kind >= 0;
+  }
+  void soloClear() {
+    if (hornIsSolo()) { horn = HornState(); hornEchoClear(); }
+    if (!scene.on) loco = LocoBell();
+    locoLeft = 0; voice = Voice(); voiceReq = false; whistleIn = 0; fx = Fx();
+  }
+  void soloStart(const Pending &p) {
+    if (p.hornKind) hornStart(horn, p.hornKind, HORN_CALLS[p.hornCall].ms, true);
+    if (p.loco) locoLeft = 8 * AUDIO_SAMPLE_RATE;
+    if (p.aboard) { voiceText = ALL_ABOARD_SPEECH; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
+    if (p.reset) { voiceText = RESET_SPEECH; voiceReq = true; }
+    if (p.fx >= 0) fxStart(fx, p.fx);
+  }
+
   void init() { audioCoreInit(); noiseInit(); outStage.init(); bell.block(); }
 
   void block() {                  // once per block: button and web requests
     bell.block();
+    // Take the requests; when several arrive together, the last one below wins.
     if (hornKindReq) {
-      const uint8_t call = hornCallReq < NUM_HORN_CALLS ? hornCallReq : 0;
-      hornStart(horn, hornKindReq, HORN_CALLS[call].ms, true);
+      pend = Pending(); pend.hornKind = hornKindReq <= sizeof(HORNS) / sizeof(HORNS[0]) ? hornKindReq : 1;
+      pend.hornCall = hornCallReq < NUM_HORN_CALLS ? hornCallReq : 0;
       hornKindReq = 0;
     }
-    if (locoBellReq) { locoBellReq = false; locoLeft = 8 * AUDIO_SAMPLE_RATE; }
-    if (allAboardReq) { allAboardReq = false; voiceText = ALL_ABOARD_SPEECH; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
-    if (fxReq >= 0) { fxStart(fx, fxReq); fxReq = -1; }
-    if (silenceAll) { silenceAll = false; fading = true; }
-    if (resetSayReq && !fading) { resetSayReq = false; voiceText = RESET_SPEECH; voiceReq = true; }
+    if (locoBellReq) { locoBellReq = false; pend = Pending(); pend.loco = true; }
+    if (allAboardReq) { allAboardReq = false; pend = Pending(); pend.aboard = true; }
+    if (fxReq >= 0) { const int8_t k = fxReq; fxReq = -1; if (k < NUM_FX) { pend = Pending(); pend.fx = k; } }
+    if (silenceAll) { silenceAll = false; fading = true; pend = Pending(); }   // OFF drops what waits
+    if (resetSayReq && !fading) { resetSayReq = false; pend = Pending(); pend.reset = true; }
+    if (fading) return;                                  // the rest waits for OFF's fade-out
+    if (scene.on || sceneReq >= 0) {                     // a train: it is the sound now
+      pend = Pending();
+      if (sceneReq >= 0 && soloBusy()) swapping = true;
+      return;
+    }
+    if (!pend.any()) return;
+    if (soloBusy()) { swapping = true; return; }         // starts once the old sound has faded
+    soloStart(pend); pend = Pending();
   }
 
   HOT float mix() {                   // one sample, before the output stage
@@ -152,12 +192,18 @@ struct AudioEngine {
     // While a train passes, the crossing bell is ducked up to ~6 dB under it.
     // Every scene source is scaled together, which keeps their balance and spares the limiter.
     if (scene.on) s *= 0.62f * (1.0f - 0.5f * fminf(1.0f, scene.rumble));
-    s = DRIVE * (s + 5.0f * h + 1.9f * lb + 3.1f * sc + VOICE_GAIN * voiceSample(voice, rng)
-                 + FX_GAIN * fxSample(fx, rng));
+    float solo = VOICE_GAIN * voiceSample(voice, rng) + FX_GAIN * fxSample(fx, rng), train = 3.1f * sc;
+    (hornIsSolo() ? solo : train) += 5.0f * h;
+    (scene.bellOn ? train : solo) += 1.9f * lb;
+    if (swapping) {                                      // the old sound fades out, then goes
+      solo *= soloGain; soloGain -= 1.0f / (SWAP_S * AUDIO_SAMPLE_RATE);
+      if (soloGain <= 0.0f) { soloClear(); soloGain = 1.0f; swapping = false; }
+    }
+    s = DRIVE * (s + train + solo);
     if (fading) {
       s *= fade; fade -= 1.0f / (0.03f * AUDIO_SAMPLE_RATE);
       if (fade <= 0.0f) {
-        fade = 1.0f; fading = false;
+        fade = 1.0f; fading = false; swapping = false; soloGain = 1.0f;
         horn = HornState(); hornEchoClear(); loco = LocoBell(); voice = Voice(); fx = Fx();
         scene.on = false; locoLeft = 0; whistleIn = 0; bell.silence(); strikeRequest = false;
       }

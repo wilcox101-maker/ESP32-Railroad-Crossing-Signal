@@ -449,7 +449,8 @@ static const Phone RESET_SPEECH[] = {
   { 70, 450, 1800, 2600,   0, 0, 150},   // t closure
   { 35,   0,    0,    0,   0, 70, 150},  // t burst (frication)
   {  0, 0, 0, 0, 0, 0, 0},
-};static volatile bool voiceReq = false;
+};
+static volatile bool voiceReq = false;
 static volatile bool resetSayReq = false;          // say "Reset!" once any fade-out has finished
 static const Phone *voiceText = ALL_ABOARD_SPEECH;  // what the next voiceReq says
 #define FRIC_GAIN  0.5f   // frication level beside the voice; see tools/bell-analysis (estimate)
