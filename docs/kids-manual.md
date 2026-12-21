@@ -242,5 +242,6 @@ something gets mixed up, a grown-up can tap **Reset all settings**, or you can h
 
 ---
 
-*For grown-ups: a printable copy of this handbook is [kids-manual.pdf](kids-manual.pdf) (remake it with`n`tools/kids-manual/make_pdf.py after an edit). Wiring, settings and how it works are in the [instructions](instructions.md). The
+*For grown-ups: a printable copy of this handbook is [kids-manual.pdf](kids-manual.pdf) (remake it with
+`tools/kids-manual/make_pdf.py` after an edit). Wiring, settings and how it works are in the [instructions](instructions.md). The
 history of each sound and signal is in [history and accuracy](history-and-accuracy.md).*
