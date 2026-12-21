@@ -142,6 +142,8 @@ SNES and NES. Check each wire against the plug with a multimeter first
 | **R** | Choo-choo |
 | **Select** | Next crossing style |
 
+A printable, kid-friendly picture of these buttons: [Crossing Controller map](controller-map.md).
+
 **Hold Select for more sounds (SNES):** A diesel engine, B grinding brakes, X coupling cars,
 Y clickety-clack, L station chime, R air brakes.
 
