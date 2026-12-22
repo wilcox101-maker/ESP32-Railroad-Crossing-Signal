@@ -32,15 +32,18 @@
  <circle cx="365" cy="304" r="6" fill="#7a5408"/>
  <!-- crossbuck -->
  <g transform="translate(365 392)">
-  <!-- like a real crossbuck: RAILROAD on the board from top left, CROSSING from bottom left,
-       each word split around the middle where the boards cross -->
-  <rect transform="rotate(40)" x="-150" y="-24" width="300" height="48" rx="6" fill="#fff" stroke="#1d1d1f" stroke-width="5"/>
-  <rect transform="rotate(-40)" x="-150" y="-24" width="300" height="48" rx="6" fill="#fff" stroke="#1d1d1f" stroke-width="5"/>
-  <g style="font:900 30px Arial;fill:#1d1d1f" text-anchor="middle">
-   <g transform="rotate(40)"><text x="-86" y="11">RAIL</text><text x="86" y="11">ROAD</text></g>
-   <g transform="rotate(-40)"><text x="-90" y="11">CROSS</text><text x="90" y="11">ING</text></g>
+  <!-- Lettered like the real thing: the RAILROAD board runs from top left to bottom right and sits
+       behind, so it reads RAIL ... ROAD either side of the middle; the CROSSING board runs from
+       bottom left to top right in front, with the whole word across the middle, as on a real
+       US crossbuck (sign R15-1) photographed for this project. -->
+  <g transform="rotate(40)">
+   <rect x="-150" y="-24" width="300" height="48" rx="6" fill="#fff" stroke="#1d1d1f" stroke-width="5"/>
+   <g style="font:900 30px Arial;fill:#1d1d1f" text-anchor="middle"><text x="-88" y="11">RAIL</text><text x="88" y="11">ROAD</text></g>
   </g>
-  <circle r="9" fill="#5f656d"/>
+  <g transform="rotate(-40)">
+   <rect x="-150" y="-24" width="300" height="48" rx="6" fill="#fff" stroke="#1d1d1f" stroke-width="5"/>
+   <text x="0" y="11" text-anchor="middle" style="font:900 30px Arial;fill:#1d1d1f;letter-spacing:7px">CROSSING</text>
+  </g>
  </g>
  <!-- crossarm and lamps: left lit, right dark, like a real alternating flash -->
  <rect x="240" y="535" width="250" height="18" rx="5" fill="#2d2d33"/>
