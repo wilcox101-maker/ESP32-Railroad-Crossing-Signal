@@ -13,6 +13,7 @@ import markdown
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "docs" / "kids-manual.md"
+COVER = ROOT / "tools" / "kids-manual" / "cover.svg"
 HTML = ROOT / "docs" / "kids-manual.print.html"   # temporary, deleted after printing
 PDF = ROOT / "docs" / "kids-manual.pdf"
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
@@ -38,6 +39,8 @@ blockquote { background: #fbeceb; border-left: 8px solid #b3261e; margin: 10px 0
 hr { display: none; }
 em { color: #6b5845; }
 li { margin: 3px 0; }
+.cover { height: 9.75in; display: flex; justify-content: center; align-items: center; break-after: page; }
+.cover svg { height: 100%; width: auto; }
 """
 
 def main():
@@ -53,8 +56,9 @@ def main():
                   lambda m: f'<a href="{REPO}/docs/{m.group(1)}{m.group(2) or ""}">', body)
     body = re.sub(r'<a href="(?!https?:)[^"]*kids-manual\.pdf">([^<]*)</a>', r"\1", body)   # the PDF itself
     assert 'href="' not in re.sub(r'href="https://[^"]*"', "", body), "a link was not made absolute"
+    cover = COVER.read_text(encoding="utf-8")
     HTML.write_text(f'<!DOCTYPE html><html><head><meta charset="utf-8"><title>Engineer\'s Handbook</title>'
-                    f"<style>{CSS}</style></head><body>{body}</body></html>", encoding="utf-8")
+                    f"<style>{CSS}</style></head><body><div class=\"cover\">{cover}</div>{body}</body></html>", encoding="utf-8")
     PDF.unlink(missing_ok=True)
     profile = pathlib.Path(tempfile.mkdtemp(prefix="edge-pdf-"))   # its own Edge, even if Edge is open
     try:
