@@ -150,7 +150,7 @@ struct AudioEngine {
     if (p.hornKind) hornStart(horn, p.hornKind, HORN_CALLS[p.hornCall].ms, true);
     if (p.loco) locoLeft = 8 * AUDIO_SAMPLE_RATE;
     if (p.aboard) { voiceText = ALL_ABOARD_SPEECH; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
-    if (p.reset) { voiceText = RESET_SPEECH; voiceReq = true; }
+    if (p.reset) { voiceText = SIX_SEVEN_RESET_SPEECH; voiceReq = true; }
     if (p.fx >= 0) fxStart(fx, p.fx);
   }
 

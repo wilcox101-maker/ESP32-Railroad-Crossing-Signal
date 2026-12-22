@@ -450,6 +450,35 @@ static const Phone RESET_SPEECH[] = {
   { 35,   0,    0,    0,   0, 70, 150},  // t burst (frication)
   {  0, 0, 0, 0, 0, 0, 0},
 };
+// "Six, seven, reset!" (Dale, 2026-12-21), said after a reset. Same voice and sources as above:
+// "ih" and "eh" from Peterson & Barney; the schwa in "-ven" is the neutral tract, about
+// 500 / 1500 / 2500 Hz; /n/ a nasal murmur with F1 near 250 Hz; /v/ voicing plus a little noise;
+// /k/ a closure then a burst. The /n/ and /v/ values are textbook approximations, tuned by ear.
+static const Phone SIX_SEVEN_RESET_SPEECH[] = {
+  {140,   0,    0,    0,   0, 75, 150},  // s
+  { 20, 390, 1990, 2550,  60, 0, 150},   // "ih" onset
+  {150, 390, 1990, 2550,  95, 0, 150},   // "SIH"
+  { 60, 300, 2100, 2700,   0, 0, 140},   // k closure
+  { 30,   0,    0,    0,   0, 55, 140},  // k burst
+  {150,   0,    0,    0,   0, 70, 140},  // s
+  {170, 390, 1990, 2550,   0, 0, 150},   // pause
+  {130,   0,    0,    0,   0, 75, 160},  // s
+  { 30, 500, 1800, 2450,  70, 0, 185},   // "eh" onset
+  {170, 530, 1840, 2480, 100, 0, 175},   // "SEH"
+  { 70, 300, 1500, 2400,  45, 25, 150},  // v
+  { 90, 500, 1500, 2500,  80, 0, 140},   // "uh"
+  {110, 250, 1100, 2500,  55, 0, 125},   // n
+  {190, 250, 1100, 2500,   0, 0, 130},   // pause
+  { 50, 350, 1100, 1600,  50, 0, 135},   // then "Reset!" as above
+  { 70, 360, 1250, 1700,  90, 0, 140},
+  {130, 390, 1990, 2550,  90, 0, 145},
+  {150,   0,    0,    0,   0, 80, 170},
+  { 40, 500, 1800, 2450,  70, 0, 200},
+  {230, 530, 1840, 2480, 100, 0, 185},
+  { 70, 450, 1800, 2600,   0, 0, 150},
+  { 35,   0,    0,    0,   0, 70, 150},
+  {  0, 0, 0, 0, 0, 0, 0},
+};
 static volatile bool voiceReq = false;
 static volatile bool resetSayReq = false;          // say "Reset!" once any fade-out has finished
 static const Phone *voiceText = ALL_ABOARD_SPEECH;  // what the next voiceReq says

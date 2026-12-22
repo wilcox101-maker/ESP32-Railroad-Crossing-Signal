@@ -82,7 +82,7 @@ int main(int argc, char **argv) {
     snprintf(n, sizeof n, "bell_%02d", v); render(n, 5, [&] { ring(v); });
   }
   if (want("voice")) render("all_aboard", 1, [&] { allAboardReq = true; });
-  if (want("voice")) render("reset", 1, [&] { resetSayReq = true; });
+  if (want("voice")) render("six_seven_reset", 1, [&] { resetSayReq = true; });
   if (want("voice")) render("reset_after_stop", 1, [&] { silenceAll = true; resetSayReq = true; });   // as on the board
   return 0;
 }
