@@ -12,7 +12,8 @@ You can drive it two ways:
 > Stop, look both ways, and listen. Never go around the gates. Your crossing is the safe kind to
 > play with!
 
---
+---
+
 ## 🎮 Part 1: The game controller
 
 ![What every button on the controller does](photos/controller-map.png)
@@ -108,7 +109,8 @@ Hold **SELECT + START** together for **5 seconds**. Everything goes back to the 
 crossing is off, it's crossing number 1, and the volume is normal. Then the crossing says
 **"Reset!"**
 
---
+---
+
 ## 📱 Part 2: The phone page
 
 **Ask a grown-up to help you the first time.**
@@ -216,7 +218,8 @@ At the bottom of the page is a section for grown-ups. It changes how the lights 
 something gets mixed up, a grown-up can tap **Reset all settings**, or you can hold
 **SELECT + START** on the controller for 5 seconds.
 
---
+---
+
 ## ⭐ Things to try
 
 - 🚂 Bring the **steam train** by and listen for its whistle. When it has gone, press **B** and blow
@@ -229,14 +232,15 @@ something gets mixed up, a grown-up can tap **Reset all settings**, or you can h
 - 📣 Learn train talk: press **A** for a horn, then try **━ ━ ● ━** on the phone page. That's what
   trains blow at every crossing!
 
---
+---
+
 ## 🧰 Taking care of your crossing
 
-- Be gentle with the controller cord: don't pull it or swing the controller by it.
 - Keep it dry, and away from drinks.
 - If it stops working, ask a grown-up to unplug it, count to 10, and plug it back in.
 
---
+---
+
 *For grown-ups: a printable copy of this handbook is [kids-manual.pdf](kids-manual.pdf) (remake it with
 `tools/kids-manual/make_pdf.py` after an edit). Wiring, settings and how it works are in the [instructions](instructions.md). The
 history of each sound and signal is in [history and accuracy](history-and-accuracy.md).*
