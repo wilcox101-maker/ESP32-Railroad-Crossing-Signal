@@ -16,8 +16,9 @@
 #define LED_PIN          13
 // Each lamp is a ring of 12 LEDs. How each ring is turned, and which way round its LEDs run, is
 // set on the web page (Train Conductor Settings, Eye calibration) and saved on the board, because
-// it depends on how the rings were mounted. The defaults suit the first build: left ring LED 1 at
-// 6 o'clock running clockwise, right ring running the other way and one LED round.
+// it depends on how the rings were mounted. The defaults suit the first build: seen from the front,
+// the right ring has LED 1 at 6 o'clock and runs clockwise; the left ring runs anticlockwise from
+// 5 o'clock.
 #define LED_COUNT        24
 #define LEFT_FIRST       0     // index of LED 01
 #define LEFT_COUNT       12

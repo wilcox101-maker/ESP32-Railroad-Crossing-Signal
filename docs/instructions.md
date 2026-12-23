@@ -348,8 +348,8 @@ way) decides which LED is "up". If the two eyes don't look the same way, line th
 5. Tap **Done**.
 
 It is saved on the board as you go, and a settings reset keeps it. The eyes and the night-light
-both use it. The defaults suit the first build (left ring LED 1 at 6 o'clock running clockwise,
-right ring running the other way and one LED round).
+both use it. The defaults suit the first build (seen from the front, the right ring has LED 1 at 6 o'clock and
+runs clockwise; the left ring runs anticlockwise from 5 o'clock).
 ## Night sounds
 A calm soundscape for bedtime, different every time, with a sleep timer.
 

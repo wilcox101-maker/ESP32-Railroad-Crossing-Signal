@@ -66,8 +66,10 @@ struct Settings {
   uint8_t  idleEyes   = 1;         // after a minute idle, the two rings become eyes that look around
   // Ring calibration, set on the web page (Eye calibration): for each lamp [left, right], how far
   // the ring is turned, in half LEDs (0-23), and whether its LEDs run anticlockwise.
-  uint8_t  ringRot[2]  = {0, 22};
-  uint8_t  ringFlip[2] = {0, 1};
+  // Defaults = the first build, worked out from photos of the test spot (2026-12-23): the right
+  // ring has LED 1 at 6 o'clock and runs clockwise; the left ring runs anticlockwise from 5 o'clock.
+  uint8_t  ringRot[2]  = {22, 0};
+  uint8_t  ringFlip[2] = {1, 0};
 };
 
 static const uint32_t AMBER = 0xFF6A00;
