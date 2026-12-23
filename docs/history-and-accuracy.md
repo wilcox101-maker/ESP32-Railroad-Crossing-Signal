@@ -127,6 +127,15 @@ short 0.5-0.9 s in the model.
 - **Bells after the gates are down:** real crossings in some countries stop the bell once the
   gates are down. The model can do this with "Silence bell after N seconds".
 
+## Signal box tune
+
+An original melody written for this project (`src/tune_fx.h`); it copies no existing tune. The
+sound is a model of a wooden bar instrument: each note is two decaying resonators, the bar's
+fundamental and its first overtone. Marimba makers tune that overtone to the 4th harmonic, two
+octaves up, and it dies away much sooner than the fundamental (Rossing, *Science of Percussion
+Instruments*; Fletcher & Rossing, *The Physics of Musical Instruments*). ⚠️ The decay times and
+the overtone's level are estimates by ear, and the lowest notes are faint on a small speaker.
+
 ## Night sounds
 
 All synthesised (`src/night_fx.h`). Nothing is recorded.

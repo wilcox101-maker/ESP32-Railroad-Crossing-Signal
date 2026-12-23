@@ -32,7 +32,11 @@ The idea is a bit of holiday magic that keeps on giving:
 |---|---|
 | **Crossing** | Alternating red flashers (or 6 other patterns), a crossing bell, and 11 crossing styles from 10 countries plus a 1920s-50s US wig-wag |
 | **Trains** | Freight (with caboose), steam, passenger, bullet, European electric and trolley. Each plays a full "train comes by" scene with Doppler shift |
-| **Sounds** | Train horns, steam whistle, engine bell, crossing bells, spoken "All aboard!", choo-choo, clickety-clack, brakes, diesel engine, coupling cars, station chime, and 11 rule-book horn signals |
+| **Sounds** | Train horns, steam whistle, engine bell, crossing bells, spoken "All aboard!", choo-choo, clickety-clack, brakes, diesel engine, coupling cars, station chime, an original marimba tune, and 11 rule-book horn signals |
+| **My sounds** | Ten slots for your own 5-second sounds, recorded or uploaded from a phone |
+| **Night sounds** | A sleepy night by the tracks for 15 minutes to all night: crickets, frogs, wind, rain, thunder, owls, wolves, coyotes, crows and far-away trains, different every time, with an amber night-light that glows with the sound |
+| **Idle eyes** | After a quiet minute the two lamp rings turn into eyes: they look around, blink with an eyelid from top to bottom, wink, go cross-eyed and roll, in slowly changing colours with a white pupil. A calibration on the page lines the rings up |
+| **Wi-Fi** | Joins your home network, or makes its own when there is none; firmware updates over Wi-Fi |
 | **Controls** | Button 1: on/off, hold for a train. Button 2: next crossing style, hold to go back to the first. Optional: an [original SNES or NES controller](docs/instructions.md#game-controller) ([kid's button map](docs/controller-map.md)). Phone: a kid page with big picture buttons, and Train Conductor Settings |
 
 ![Kid page](docs/photos/ui-1_idle_full.png)
