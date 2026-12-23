@@ -468,14 +468,21 @@ static void renderLights(float dt) {
     whiteAspect = false; show = 2;
     const float t = now * 0.001f, c = 0.5f + 0.5f * sinf(t * (6.2831853f / 63.0f));
     col = 0xFF0000 | ((uint32_t)(0x3A + c * (0x86 - 0x3A)) << 8) | (uint32_t)(c * 0x10);
-    const float breathe = 0.80f + 0.20f * sinf(t * (6.2831853f / 9.0f));
+    // The glow follows the sound: thunder swells it, a quiet spell lets it sink, and turning the
+    // volume down dims it too. (nightLevel is the loudness before the volume control.)
+    static float glow = 0.0f;
+    // measured on the PC over 3 minutes: usually 0.24-0.45, thunder up to 0.93
+    const float want = fminf(1.0f, fmaxf(0.0f, (nightLevel - 0.15f) * 1.5f));
+    glow += (want - glow) * fminf(1.0f, dt * (want > glow ? 14.0f : 2.5f));
+    const float vol = 0.35f + 0.65f * (cfg.volume / 100.0f);
+    const float breathe = (0.80f + 0.20f * sinf(t * (6.2831853f / 9.0f))) * vol * (0.62f + 1.15f * glow);
     const float pos = fmodf(t / 48.0f, 1.0f) * LEFT_COUNT;
     for (int e = 0; e < 2; e++) {                  // the right lamp is the mirror image of the left
       const float at = ringIndex(e, e ? 12.0f - pos : pos);
       for (int k = 0; k < LEFT_COUNT; k++) {
         const float d = ringGap((float)k, at);
         // The base is just bright enough that the LEDs can still show amber, not plain red.
-        target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = (0.24f + 0.18f * expf(-d * d / 3.2f)) * breathe;
+        target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = fminf(1.0f, (0.24f + 0.18f * expf(-d * d / 3.2f)) * breathe);
       }
     }
   }

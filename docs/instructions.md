@@ -372,7 +372,7 @@ A calm soundscape for bedtime, different every time, with a sleep timer.
 | ⛈️ Thunder | A far-off rumble every minute or two |
 | 🦉 Animals | One call at a time from far away: a great horned owl (sometimes a second owl answers), wolves howling, coyotes yipping, crows |
 | 🚂 Far trains | Every few minutes a train a mile off: a horn, a whistle, an engine bell or clickety-clack, soft and muffled |
-| 💡 Night-light | A dim amber glow while the night sounds play. It is never still: a soft glow drifts once round each lamp's ring every 48 seconds, the lamps breathe slowly, and the colour wanders between deep amber and warm gold |
+| 💡 Night-light | A dim amber glow while the night sounds play. It is never still: a soft glow drifts once round each lamp's ring every 48 seconds, the lamps breathe slowly, and the colour wanders between deep amber and warm gold. Its brightness follows the sound: thunder swells it, quiet spells let it sink, and a lower volume setting dims it |
 
 The crossing still works: buttons and sounds play over the night sounds, and **OFF** (or Start on
 the controller) stops everything, night sounds included. All of it is synthesised; which numbers

@@ -122,6 +122,7 @@ struct AudioEngine {
   ClipVoice    clip;
   Night        night;
   float        nightGain = 0.0f;  // fades the soundscape in (3 s) and out (20 s)
+  float        nightEnv = 0.0f;
   bool         farSolo = false;   // the sound playing is a far-away night train
   float        farLp = 0.0f;
   OutStage     outStage;
@@ -230,7 +231,12 @@ struct AudioEngine {
     if (nightOn || nightGain > 0.0f) {
       if (nightOn) nightGain = fminf(1.0f, nightGain + 1.0f / (NIGHT_FADE_IN_S * AUDIO_SAMPLE_RATE));
       else if ((nightGain -= 1.0f / (NIGHT_FADE_OUT_S * AUDIO_SAMPLE_RATE)) <= 0.0f) { nightGain = 0.0f; night = Night(); }
-      solo += NIGHT_GAIN * nightGain * nightGain * nightSample(night, rng);     // squared: an even fade to the ear
+      const float n = NIGHT_GAIN * nightGain * nightGain * nightSample(night, rng);     // squared: an even fade to the ear
+      solo += n;
+      // Loudness follower for the night-light: up within a few ms, down over about a quarter second
+      const float a = fabsf(n);
+      nightEnv += (a - nightEnv) * (a > nightEnv ? K_LP(0.012) : K_LP(0.00025));
+      nightLevel = nightEnv;
     }
     s = DRIVE * (s + train + solo);
     if (fading) {

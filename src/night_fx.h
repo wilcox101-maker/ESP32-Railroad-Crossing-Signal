@@ -34,6 +34,7 @@ enum NightLayer : uint8_t {
 };
 static volatile bool    nightOn = false;       // the control loop runs the sleep timer
 static volatile uint8_t nightLayers = NL_ALL;
+static volatile float   nightLevel = 0.0f;       // how loud the night sounds are right now (the night-light follows it)
 #define NIGHT_GAIN 1.0f
 // Layer levels, set from PC renders so the bed sits well under the bell and the calls stand out a little
 #define NG_INSECTS 2.5f
