@@ -7,7 +7,7 @@ its sounds through a small speaker, and is controlled by two big buttons on the 
 SNES game controller, or a phone. Left alone, its lamps turn into a pair of eyes that look
 around and wink, and at bedtime it plays the sounds of a night by the tracks.
 
-**Status: finished and in use.** Everything below is built, on the board and documented. The
+**Status: complete and working.** Everything below is built, on the board and documented. The
 firmware fills about 79 % of the ESP32's program space and a third of its memory.
 
 ![The crossbuck mast](docs/photos/06-crossbuck-mast-build.jpg)
