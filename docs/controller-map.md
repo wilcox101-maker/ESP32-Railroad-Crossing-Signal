@@ -37,6 +37,18 @@ Hold **SELECT** down, then press:
 | **L** | 🚉 | Station chime |
 | **R** | 🌬️ | Air brakes |
 
+## 🎤 My sounds
+
+Hold **L and R together**, then press a button to play one of your own recordings
+(added on the phone page, see [My sounds](instructions.md#my-sounds)):
+
+| Hold L + R, then | Plays |
+|:---:|---|
+| **A**, **B**, **X**, **Y** | My sounds 1, 2, 3, 4 |
+| **▲**, **▶**, **▼**, **◀** | My sounds 5, 6, 7, 8 |
+| **SELECT**, **START** | My sounds 9, 10 |
+An empty number does nothing. L or R by itself still plays its own sound, a blink later.
+
 ## 🔄 Reset
 
 Hold **SELECT + START** together for **5 seconds**. Everything goes back to the start, the same as

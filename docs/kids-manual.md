@@ -88,6 +88,15 @@ can see it.
 | **L** 🚉 | A station chime |
 | **R** 🌬️ | Air brakes: pssshhh! |
 
+### 🎤 My sounds
+
+Did a grown-up add sounds of your own? **Hold L and R together**, then press a button:
+
+| Hold L + R, then | Plays |
+|:---:|---|
+| **A**, **B**, **X**, **Y** | My sounds 1, 2, 3, 4 |
+| **▲**, **▶**, **▼**, **◀** | My sounds 5, 6, 7, 8 |
+| **SELECT**, **START** | My sounds 9, 10 |
 ### Louder and quieter
 
 | Press | What happens |
@@ -235,6 +244,11 @@ France · Germany · UK yodel · Russia · Poland · 🎵 Soft chime · 📢 Sir
 | 🔗 **Coupling cars** | CLANK! cars hooking together |
 | 👋 **All aboard!** | the conductor calls, then a whistle |
 | 🚉 **Station chime** | the station's ding-dong |
+
+### My sounds!
+
+A grown-up can add up to 10 sounds of your very own: maybe Grandpa saying hello, or a real train
+you heard! Each one gets a 🎤 button under **My sounds!** Tap it to hear it.
 
 ### Train Conductor Settings
 

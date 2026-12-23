@@ -19,10 +19,10 @@ const base = { mode: 0, src: 'none', elapsed_ms: 0, ringing: false, fpm: 45, bri
   col: '#FF0A00', bell: 1, btype: 0, vol: 60, brate: 150, tune: 100, bstop: 0, auto: 0, tclr: 5, amber: 3,
   led_ma: 24, plim: false, idle: 0, sync: 0, preset: 1, demo: 0, train: false, ttype: -1, tphase: 0, ap: 'RR_Crossing', apip: '192.168.4.1', staip: '', heap: 126, minheap: 118, ssid: '', rssi: 0, up: 8040, fw: 'Dec 23 2026' };
 const scenes = [
-  ['ui-1_idle_full', 3020, {}],
+  ['ui-1_idle_full', 3420, {}],
   ['ui-2_steam_coming', 900, { mode: 1, src: 'train', train: true, ttype: 1, tphase: 0, elapsed_ms: 200, ringing: true, led_ma: 192 }],
   ['ui-3_wave_caboose', 900, { mode: 1, src: 'train', train: true, ttype: 0, tphase: 2, elapsed_ms: 700, ringing: true, led_ma: 192 }],
-  ['ui-4_conductor_settings', 4850, { open: true }],
+  ['ui-4_conductor_settings', 6900, { open: true }],
 ];
 fs.mkdirSync(out, { recursive: true });
 for (const [name, h, over] of scenes) {
@@ -30,7 +30,7 @@ for (const [name, h, over] of scenes) {
   const openJs = over.open ? "addEventListener('DOMContentLoaded',()=>document.querySelector('details').open=true);" : '';
   const mock = `<style>html,body{width:420px;overflow:hidden}</style><script>
 performance.now=()=>0;
-const __R={'/api/state':${JSON.stringify(st)},'/api/bells':${JSON.stringify(bells)},'/api/presets':${JSON.stringify(presets)},'/api/horncalls':${JSON.stringify(calls)},'/api/wifi':{ssid:'',connected:false,ip:'',rssi:0,host:'crossing.local',ap:true,apssid:'RR_Crossing',apip:'192.168.4.1'}};
+const __R={'/api/state':${JSON.stringify(st)},'/api/bells':${JSON.stringify(bells)},'/api/presets':${JSON.stringify(presets)},'/api/horncalls':${JSON.stringify(calls)},'/api/clips':{clips:[{name:'Grandpa says hi',ms:3200},{name:'A real train',ms:5000},{name:'',ms:0},{name:'',ms:0},{name:'',ms:0},{name:'',ms:0},{name:'',ms:0},{name:'',ms:0},{name:'',ms:0},{name:'',ms:0}],free_kb:1180},'/api/wifi':{ssid:'',connected:false,ip:'',rssi:0,host:'crossing.local',ap:true,apssid:'RR_Crossing',apip:'192.168.4.1'}};
 window.fetch=(u)=>Promise.resolve({json:()=>Promise.resolve(__R[u]||__R['/api/state'])});
 ${openJs}
 </script>`;

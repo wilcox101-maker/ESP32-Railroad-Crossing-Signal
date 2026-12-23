@@ -48,6 +48,22 @@ int main() {
   check("Select + Start let go early does nothing", {{PAD_SELECT, 60}, {PAD_SELECT | PAD_START, 3000}, {0, 50}}, {});
   check("reset happens once per hold", {{PAD_SELECT | PAD_START, 12000}, {0, 50}}, {PADA_RESET});
   check("Select works again after a reset", {{PAD_SELECT | PAD_START, 5200}, {0, 50}, {PAD_SELECT, 60}, {0, 50}}, {PADA_RESET, PADA_CROSSING});
+  // "My sounds" shift: L + R held, then a button
+  const uint16_t LR = PAD_L | PAD_R;
+  struct { const char *n; uint16_t b; int clip; } my[] = {{"A", PAD_A, 1}, {"B", PAD_B, 2}, {"X", PAD_X, 3}, {"Y", PAD_Y, 4},
+    {"Up", PAD_UP, 5}, {"Right", PAD_RIGHT, 6}, {"Down", PAD_DOWN, 7}, {"Left", PAD_LEFT, 8}, {"Select", PAD_SELECT, 9}, {"Start", PAD_START, 10}};
+  for (auto &m : my) {
+    char name[40]; snprintf(name, sizeof name, "L + R + %s plays sound %d", m.n, m.clip);
+    check(name, {{PAD_L, 40}, {LR, 100}, {(uint16_t)(LR | m.b), 100}, {LR, 60}, {0, 300}}, {(PadAction)(PADA_CLIP_1 + m.clip - 1)});
+  }
+  check("L + R alone makes no sound", {{PAD_L, 60}, {LR, 400}, {PAD_R, 60}, {0, 300}}, {});
+  check("L and R pressed at the same moment", {{LR, 300}, {LR | PAD_A, 100}, {0, 300}}, {PADA_CLIP_1});
+  check("a quick tap of L still warns", {{PAD_L, 40}, {0, 300}}, {PADA_LOOK_OUT});
+  check("a quick tap of R still puffs", {{PAD_R, 40}, {0, 300}}, {PADA_CHOO});
+  check("L + R + Up held does not change the volume", {{LR, 100}, {LR | PAD_UP, 1500}, {0, 300}}, {(PadAction)(PADA_CLIP_1 + 4)});
+  check("Select + L is still the station chime", {{PAD_SELECT, 80}, {PAD_SELECT | PAD_L, 300}, {0, 300}}, {PADA_CHIME});
+  check("L + R + Select + Start does not reset", {{LR, 100}, {LR | PAD_SELECT, 100}, {LR | PAD_SELECT | PAD_START, 6000}, {0, 300}}, {(PadAction)(PADA_CLIP_1 + 8), (PadAction)(PADA_CLIP_1 + 9)});
+  check("L, then the horn, each play", {{PAD_L, 300}, {PAD_L | PAD_A, 100}, {0, 300}}, {PADA_LOOK_OUT, PADA_HORN});
   if (fails) printf("%d FAILED\n", fails); else printf("all passed\n");
   return fails != 0;
 }

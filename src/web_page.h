@@ -51,6 +51,7 @@ button.danger{background:transparent;border:2px solid #b3160a;color:#ff8a80;marg
 label{display:block;margin:12px 0 4px;font-size:.88rem;color:var(--mut)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 input[type=range]{width:100%}
+.cliprow{display:flex;gap:6px;align-items:center;margin-top:8px}.cliprow b{width:1.4em;text-align:right}.cliprow input[type=text]{flex:1;min-width:0}.cliprow button{flex:0 0 auto;padding:9px 9px;font-size:.95rem}.cliprow input[type=file]{display:none}
 .wlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wlist button{flex:1 1 45%;text-align:left}
 input{accent-color:var(--sign)}
 select,input[type=number],input[type=text],input[type=password],input[type=file]{box-sizing:border-box;width:100%;padding:8px;border-radius:6px;border:1px solid #444;background:#111;color:var(--fg)}
@@ -171,6 +172,11 @@ details.grown>summary::-webkit-details-marker{display:none}
  </div>
 </div>
 
+<div class="card" id="mycard" style="display:none">
+ <b>My sounds!</b>
+ <div class="xtiles" id="mysounds"></div>
+</div>
+
 <details class="grown">
 <summary>&#9881;&#65039; Train Conductor Settings</summary>
 
@@ -248,6 +254,13 @@ details.grown>summary::-webkit-details-marker{display:none}
  <input type="password" id="wpass" maxlength="63" autocomplete="new-password">
  <div class="btns" style="margin-top:10px"><button class="small" onclick="wsave()">Join this Wi-Fi</button><button class="small" onclick="wforget()">Forget it</button></div>
  <div class="hint">The crossing joins your home Wi-Fi and turns its own RR_Crossing Wi-Fi off. Then open http://crossing.local/ (or the address shown above) on a phone or computer on the same Wi-Fi. If it can't join, or the home Wi-Fi goes away, RR_Crossing comes back within about 12 seconds. A settings reset keeps the home Wi-Fi.</div>
+</div>
+
+<div class="card">
+ <b>My sounds</b>
+ <div class="hint">Add up to 10 of your own sounds, 5 seconds each: a voice, a real train, anything. Type a name, then tap 🎙 to record with this phone, or 📁 to upload a sound file from it. The page shortens and converts it. If 🎙 only offers files or video on your phone, record with its own recorder first (Voice Memos on iPhone, then Share and Save to Files) and use 📁.</div>
+ <div id="cliprows"></div>
+ <p class="status" id="clipstat"></p>
 </div>
 
 <div class="card">
@@ -402,6 +415,50 @@ function wsave(){const s=$('wssid').value.trim(),p=$('wpass').value;if(!s)return
 function wforget(){if(!confirm('Forget the home Wi-Fi? The crossing goes back to its own RR_Crossing Wi-Fi.'))return;
  $('wssid').value='';$('wpass').value='';fetch('/api/wifi/forget',WPOST).then(r=>r.json()).then(wshow).catch(()=>{});}
 wpoll();setInterval(()=>{if(document.querySelector('details.grown').open)wpoll();},4000);
+// My sounds (clip_player.h): the page turns any recording into 5 s of mono 16 kHz mu-law and
+// sends it to slot N. Names go in with textContent / value, never as HTML.
+const NCLIP=10;let CL=null;
+function ulaw(x){let s=Math.max(-32635,Math.min(32635,Math.round(x*32767))),sg=s<0?0x80:0;if(s<0)s=-s;s+=0x84;
+ let e=7;for(let m=0x4000;(s&m)===0&&e>0;m>>=1)e--;return (~(sg|(e<<4)|((s>>(e+3))&15)))&255;}
+async function clipConvert(file){
+ const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+ const buf=await new Promise((ok,no)=>{file.arrayBuffer().then(a=>{const p=ac.decodeAudioData(a,ok,no);if(p&&p.catch)p.catch(no);},no);});
+ ac.close&&ac.close();
+ const sr=buf.sampleRate,n=Math.min(buf.length,Math.floor(sr*5)),mono=new Float32Array(n);
+ for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)mono[i]+=d[i]/buf.numberOfChannels;}
+ const step=sr/16000,m=Math.floor(n/step),out=new Float32Array(m);let pk=0;
+ for(let i=0;i<m;i++){const a=Math.floor(i*step),b=Math.max(a+1,Math.min(n,Math.floor((i+1)*step)));let s=0;
+  for(let k=a;k<b;k++)s+=mono[k];out[i]=s/(b-a);pk=Math.max(pk,Math.abs(out[i]));}   // average = low-pass, then pick
+ const g=pk>0.001?0.9/pk:1,u=new Uint8Array(m),fade=Math.min(160,m>>1);
+ for(let i=0;i<m;i++){const f=Math.min(1,i/fade,(m-1-i)/fade);u[i]=ulaw(out[i]*g*f);}   // loud as it can be, soft ends
+ return u;}
+function clipLoad(){fetch('/api/clips').then(r=>r.json()).then(clipShow).catch(()=>{});}
+function clipShow(j){if(!j||j.error){if(j)$('clipstat').textContent=j.error;return;}CL=j.clips;
+ const K=$('mysounds');K.textContent='';let any=false;
+ CL.forEach((c,i)=>{if(!c.ms)return;any=true;const b=document.createElement('button');b.className='xtile';
+  const s=document.createElement('span');s.textContent='🎤';b.appendChild(s);b.appendChild(document.createTextNode(c.name||`Sound ${i+1}`));
+  b.onclick=()=>post('/api/clip/play','slot='+i);K.appendChild(b);});
+ $('mycard').style.display=any?'':'none';
+ const R=$('cliprows');if(!R.children.length)for(let i=0;i<NCLIP;i++){const d=document.createElement('div');d.className='cliprow';
+  // Two ways in: 🎙 asks the phone to record now (the "capture" hint; a phone that ignores it shows
+  // its file picker instead), 📁 picks a file already on the device.
+  d.innerHTML=`<b>${i+1}</b><input type="text" maxlength="20" placeholder="Name"><input type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg"><input type="file" accept="audio/*" capture><button title="Record now">🎙</button><button title="Upload a file">📁</button><button title="Play">▶</button><button title="Delete">✕</button>`;
+  const [,nm,fi,rec,recb,add,pl,del]=d.children;add.onclick=()=>fi.click();fi.onchange=()=>clipSend(i,fi,nm);
+  recb.onclick=()=>rec.click();rec.onchange=()=>clipSend(i,rec,nm);
+  pl.onclick=()=>post('/api/clip/play','slot='+i);
+  del.onclick=()=>{if(confirm(`Delete sound ${i+1}?`))fetch('/api/clip/delete?slot='+i,{method:'POST'}).then(r=>r.json()).then(clipShow);};
+  R.appendChild(d);}
+ CL.forEach((c,i)=>{const [,nm,,,,,pl,del]=R.children[i].children;if(document.activeElement!==nm)nm.value=c.ms?c.name:nm.value;
+  pl.disabled=del.disabled=!c.ms;pl.style.opacity=del.style.opacity=c.ms?1:.35;});
+ $('clipstat').textContent=`${CL.filter(c=>c.ms).length} of ${NCLIP} used · ${j.free_kb} KB free`;}
+async function clipSend(i,fi,nm){const f=fi.files[0],st=$('clipstat');if(!f)return;fi.value='';
+ try{st.textContent='Converting…';const u=await clipConvert(f);if(!u.length)throw 0;
+  st.textContent='Sending…';const d=new FormData();d.append('clip',new Blob([u]),'clip.u');
+  const name=(nm.value.trim()||f.name.replace(/\.[^.]*$/,'')).slice(0,20);
+  const r=await fetch(`/api/clip?slot=${i}&name=${encodeURIComponent(name)}`,{method:'POST',body:d});
+  clipShow(await r.json());post('/api/clip/play','slot='+i);
+ }catch(e){st.textContent='This phone could not read that file as sound. Try another recording or file type.';}}
+clipLoad();
 function fwup(){const f=$('fwfile').files[0],st=$('fwstat');if(!f){st.textContent='Choose the .bin file first.';return;}
  if(!confirm(`Update the crossing with ${f.name}? It restarts when done.`))return;
  const x=new XMLHttpRequest(),d=new FormData();d.append('firmware',f,f.name);

@@ -14,6 +14,7 @@
 #include <Preferences.h>
 #include <ArduinoOTA.h>
 #include <Update.h>
+#include <LittleFS.h>
 #include <Adafruit_NeoPixel.h>
 #include <driver/i2s.h>
 #include <math.h>
@@ -493,6 +494,75 @@ static void resetAllSettings() {
 
 static void playHorn(uint8_t kind, uint8_t call) { hornCallReq = call; hornKindReq = kind; }
 
+// ---------------------------------------------------------------------------
+// My sounds (clip_player.h): recordings kept as files /c0.u ... /c9.u in LittleFS, on the
+// partition named "spiffs". Their names are in NVS ("clips"). loop() feeds the playing clip to
+// the audio task's ring buffer.
+// ---------------------------------------------------------------------------
+static bool clipFsOk = false;
+static File clipFile;
+
+static void clipPath(char *out, size_t n, int slot) { snprintf(out, n, "/c%d.u", slot); }
+
+static String clipName(int slot) {
+  Preferences p; char k[4]; snprintf(k, sizeof k, "n%d", slot);
+  p.begin("clips", false);
+  String s = p.getString(k, "");
+  p.end();
+  return s;
+}
+
+static void clipSetName(int slot, const String &name) {
+  Preferences p; char k[4]; snprintf(k, sizeof k, "n%d", slot);
+  p.begin("clips", false);
+  if (name.length()) p.putString(k, name.substring(0, 20)); else p.remove(k);
+  p.end();
+}
+
+static void clipFill() {             // top the ring up from the open file
+  uint8_t buf[512];
+  while (clipFile && clipFile.available()) {
+    const uint16_t room = clipRoom();
+    if (room < 64) return;
+    const int n = clipFile.read(buf, room < sizeof(buf) ? room : sizeof(buf));
+    if (n <= 0) break;
+    clipFeed(buf, (uint16_t)n);
+  }
+}
+
+static void clipService() {          // called from loop()
+  const uint8_t st = clipState;
+  if (st == CLIP_WANTED) {
+    if (clipFile) clipFile.close();
+    char path[12]; clipPath(path, sizeof path, clipSlot);
+    clipHead = clipTail = 0;         // safe: the audio task does not read while WANTED
+    if (clipFsOk) clipFile = LittleFS.open(path, "r");
+    if (!clipFile) { clipState = CLIP_IDLE; return; }
+    clipFill();
+    clipState = CLIP_PLAYING;
+  } else if (st == CLIP_PLAYING) {
+    clipFill();
+    if (!clipFile || !clipFile.available()) { if (clipFile) clipFile.close(); clipState = CLIP_DRAINING; }
+  } else if (st == CLIP_IDLE && clipFile) {
+    clipFile.close();
+  }
+}
+
+static void sendClips() {
+  String j; j.reserve(700);
+  j = "{\"clips\":[";
+  for (int i = 0; i < NUM_CLIPS; i++) {
+    char path[12]; clipPath(path, sizeof path, i);
+    size_t bytes = 0;
+    if (clipFsOk && LittleFS.exists(path)) { File f = LittleFS.open(path, "r"); if (f) { bytes = f.size(); f.close(); } }
+    j += i ? "," : "";
+    j += "{\"name\":\"" + wifimgr::jsonEsc(bytes ? clipName(i) : String()) + "\",\"ms\":" + String((unsigned)(bytes * 1000 / CLIP_RATE)) + "}";
+  }
+  j += "],\"free_kb\":" + String(clipFsOk ? (unsigned)((LittleFS.totalBytes() - LittleFS.usedBytes()) / 1024) : 0) + "}";
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", j);
+}
+
 // A firmware update is starting. Writing flash pauses everything else in short bursts, which
 // would break up a playing sound and freeze the lamps part-lit, so go quiet and dark first.
 static void quietDownForUpdate() {
@@ -527,6 +597,7 @@ static void updatePad(uint32_t now) {
     case PADA_CHIME:       fxReq = FX_CHIME; break;
     case PADA_AIR:         fxReq = FX_AIR; break;
     case PADA_RESET:       resetAllSettings(); break;
+    case PADA_CLIP_1 ... PADA_CLIP_10: clipReq = (int8_t)(a - PADA_CLIP_1); break;   // My sounds
     case PADA_ON_OFF:      if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_PAD); else stopCrossing(); break;
     case PADA_CROSSING:    selectPreset(cfg.preset + 1 >= NUM_PRESETS ? 1 : cfg.preset + 1, now); break;
     case PADA_TRAIN_NEXT:  train = (train + 1) % NUM_TRAINS; startTrainScene(train); break;
@@ -807,6 +878,45 @@ static void setupWeb() {
     sendWifi();
   });
   server.on("/api/wifi/forget", HTTP_POST, [] { wifimgr::forget(); sendWifi(); });
+  // My sounds: list, play, delete, and upload (POST /api/clip?slot=N&name=..., the file is raw
+  // mu-law made by the web page; anything past 5 s is dropped).
+  server.on("/api/clips", HTTP_GET, sendClips);
+  server.on("/api/clip/play", HTTP_POST, [] { clipReq = (int8_t)argClamp("slot", 0, NUM_CLIPS - 1, 0); sendState(); });
+  server.on("/api/clip/delete", HTTP_POST, [] {
+    const int slot = (int)argClamp("slot", 0, NUM_CLIPS - 1, 0);
+    if (clipSlot == slot && clipState != CLIP_IDLE) { clipState = CLIP_IDLE; if (clipFile) clipFile.close(); }
+    char path[12]; clipPath(path, sizeof path, slot);
+    if (clipFsOk) LittleFS.remove(path);
+    clipSetName(slot, "");
+    sendClips();
+  });
+  static File upFile; static size_t upBytes = 0; static bool upOk = false;
+  server.on("/api/clip", HTTP_POST, [] {
+    if (!upOk) { server.send(400, "application/json", "{\"error\":\"could not save the sound\"}"); return; }
+    clipSetName((int)argClamp("slot", 0, NUM_CLIPS - 1, 0), server.arg("name").length() ? server.arg("name") : String("My sound"));
+    sendClips();
+  }, [] {
+    HTTPUpload &up = server.upload();
+    if (up.status == UPLOAD_FILE_START) {
+      const int slot = (int)argClamp("slot", 0, NUM_CLIPS - 1, 0);
+      if (clipSlot == slot && clipState != CLIP_IDLE) { clipState = CLIP_IDLE; if (clipFile) clipFile.close(); }
+      char path[12]; clipPath(path, sizeof path, slot);
+      upBytes = 0;
+      upOk = clipFsOk && (upFile = LittleFS.open(path, "w"));
+    } else if (up.status == UPLOAD_FILE_WRITE) {
+      size_t n = up.currentSize;
+      if (upBytes + n > CLIP_MAX_BYTES) n = CLIP_MAX_BYTES - upBytes;       // keep the first 5 s
+      if (upOk && n && upFile.write(up.buf, n) != n) upOk = false;          // storage full
+      upBytes += n;
+    } else if (up.status == UPLOAD_FILE_END) {
+      if (upFile) upFile.close();
+      upOk = upOk && upBytes > 0;
+      Serial.printf("[clip] slot %d: %u bytes %s\n", (int)argClamp("slot", 0, NUM_CLIPS - 1, 0), (unsigned)upBytes, upOk ? "saved" : "FAILED");
+    } else if (up.status == UPLOAD_FILE_ABORTED) {
+      if (upFile) upFile.close();
+      upOk = false;
+    }
+  });
   // Firmware update from the web page: POST /update?pw=<OTA_PASSWORD> with the .bin file. The new
   // firmware goes into the spare app slot and only runs if it arrived whole.
   static bool otaOk = false;
@@ -922,6 +1032,10 @@ void setup() {
   }
   xTaskCreatePinnedToCore(audioTask, "bell", 8192, nullptr, 5, nullptr, 0);
 
+  // Files for My sounds. The first start formats the partition, which takes a few seconds.
+  clipFsOk = clipInit() && LittleFS.begin(true);
+  Serial.printf("[clip] storage %s, %u KB free\n", clipFsOk ? "ready" : "NOT available",
+                clipFsOk ? (unsigned)((LittleFS.totalBytes() - LittleFS.usedBytes()) / 1024) : 0);
   wifimgr::setup();
   // Updates over Wi-Fi (arduino-esp32 ArduinoOTA, PlatformIO upload_protocol = espota). The
   // default partition table has two app slots, so a failed or cut-off update leaves the old
@@ -940,6 +1054,7 @@ void loop() {
   server.handleClient();
   wifimgr::loop(millis());
   ArduinoOTA.handle();
+  clipService();
   updateControl();
 
   uint32_t nowUs = micros();

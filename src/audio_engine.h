@@ -5,6 +5,7 @@
 #include "bells.h"
 #include "train_fx.h"
 #include "extra_fx.h"
+#include "clip_player.h"
 
 // Controls, written by the control loop and web server, read by the audio task
 static volatile bool     bellRinging = false;
@@ -117,6 +118,7 @@ struct AudioEngine {
   Scene        scene;
   Voice        voice;
   Fx           fx;
+  ClipVoice    clip;
   OutStage     outStage;
   uint32_t     locoLeft = 0;      // samples left of a manual engine-bell ring
   uint32_t     whistleIn = 0;     // samples until the "All aboard!" whistle follows the voice
@@ -129,8 +131,8 @@ struct AudioEngine {
   // is playing out over SWAP_S, then starts. A passing train is one sound with its own horn and
   // bell, so sound buttons are ignored until it has gone; a new train cuts any sound short.
   struct Pending {
-    uint8_t hornKind = 0, hornCall = 0; int8_t fx = -1; bool loco = false, aboard = false, reset = false;
-    bool any() const { return hornKind || fx >= 0 || loco || aboard || reset; }
+    uint8_t hornKind = 0, hornCall = 0; int8_t fx = -1, clip = -1; bool loco = false, aboard = false, reset = false;
+    bool any() const { return hornKind || fx >= 0 || clip >= 0 || loco || aboard || reset; }
   };
   Pending      pend;              // the newest request, waiting for its turn
   float        soloGain = 1.0f;   // fade of the sound being replaced
@@ -139,12 +141,13 @@ struct AudioEngine {
 
   bool hornIsSolo() const { return !(scene.on && scene.horned); }   // not the train's own horn
   bool soloBusy() const {
-    return (horn.kind && hornIsSolo()) || locoLeft || voice.on || voiceReq || whistleIn || fx.kind >= 0;
+    return (horn.kind && hornIsSolo()) || locoLeft || voice.on || voiceReq || whistleIn || fx.kind >= 0 ||
+           clipState != CLIP_IDLE;
   }
   void soloClear() {
     if (hornIsSolo()) { horn = HornState(); hornEchoClear(); }
     if (!scene.on) loco = LocoBell();
-    locoLeft = 0; voice = Voice(); voiceReq = false; whistleIn = 0; fx = Fx();
+    locoLeft = 0; voice = Voice(); voiceReq = false; whistleIn = 0; fx = Fx(); clipState = CLIP_IDLE;
   }
   void soloStart(const Pending &p) {
     if (p.hornKind) hornStart(horn, p.hornKind, HORN_CALLS[p.hornCall].ms, true);
@@ -152,6 +155,7 @@ struct AudioEngine {
     if (p.aboard) { voiceText = ALL_ABOARD_SPEECH; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
     if (p.reset) { voiceText = SIX_SEVEN_RESET_SPEECH; voiceReq = true; }
     if (p.fx >= 0) fxStart(fx, p.fx);
+    if (p.clip >= 0) { clipSlot = p.clip; clipState = CLIP_WANTED; }   // loop() opens the file
   }
 
   void init() { audioCoreInit(); noiseInit(); outStage.init(); bell.block(); }
@@ -167,6 +171,7 @@ struct AudioEngine {
     if (locoBellReq) { locoBellReq = false; pend = Pending(); pend.loco = true; }
     if (allAboardReq) { allAboardReq = false; pend = Pending(); pend.aboard = true; }
     if (fxReq >= 0) { const int8_t k = fxReq; fxReq = -1; if (k < NUM_FX) { pend = Pending(); pend.fx = k; } }
+    if (clipReq >= 0) { const int8_t k = clipReq; clipReq = -1; if (k < NUM_CLIPS) { pend = Pending(); pend.clip = k; } }
     if (silenceAll) { silenceAll = false; fading = true; pend = Pending(); }   // OFF drops what waits
     if (resetSayReq && !fading) { resetSayReq = false; pend = Pending(); pend.reset = true; }
     if (fading) return;                                  // the rest waits for OFF's fade-out
@@ -192,7 +197,8 @@ struct AudioEngine {
     // While a train passes, the crossing bell is ducked up to ~6 dB under it.
     // Every scene source is scaled together, which keeps their balance and spares the limiter.
     if (scene.on) s *= 0.62f * (1.0f - 0.5f * fminf(1.0f, scene.rumble));
-    float solo = VOICE_GAIN * voiceSample(voice, rng) + FX_GAIN * fxSample(fx, rng), train = 3.1f * sc;
+    float solo = VOICE_GAIN * voiceSample(voice, rng) + FX_GAIN * fxSample(fx, rng) + CLIP_GAIN * clipSample(clip),
+          train = 3.1f * sc;
     (hornIsSolo() ? solo : train) += 5.0f * h;
     (scene.bellOn ? train : solo) += 1.9f * lb;
     if (swapping) {                                      // the old sound fades out, then goes
@@ -206,6 +212,7 @@ struct AudioEngine {
         fade = 1.0f; fading = false; swapping = false; soloGain = 1.0f;
         horn = HornState(); hornEchoClear(); loco = LocoBell(); voice = Voice(); fx = Fx();
         scene.on = false; locoLeft = 0; whistleIn = 0; bell.silence(); strikeRequest = false;
+        clipState = CLIP_IDLE;
       }
     }
     return s;

@@ -41,6 +41,24 @@ int main() {
   fresh(); fxReq = 99; hornKindReq = 200; run(0.1f);
   check("bad requests are made safe", e.fx.kind < 0 && e.horn.kind == 1);
 
+  // My sounds: the test plays the part of loop(), which feeds the ring from the file.
+  clipInit();
+  auto serve = [](int bytes) { if (clipState == CLIP_WANTED) { clipHead = clipTail = 0; static uint8_t z[4096]; for (auto &b : z) b = 0x55; clipFeed(z, (uint16_t)bytes); clipState = CLIP_DRAINING; } };
+  fresh(); clipState = CLIP_IDLE; clipReq = 3; run(0.02f);
+  check("a clip is asked for", clipState == CLIP_WANTED && clipSlot == 3);
+  serve(4000); run(0.1f);
+  check("it plays from the ring", clipState == CLIP_DRAINING && clipQueued() < 4000);
+  run(0.3f);
+  check("and stops at the end (4000 bytes = 0.25 s)", clipState == CLIP_IDLE);
+  fresh(); clipReq = 1; run(0.02f); serve(4000); run(0.05f); hornKindReq = 1; run(0.2f);
+  check("a horn replaces a clip", clipState == CLIP_IDLE && e.horn.kind == 1);
+  fresh(); hornKindReq = 1; run(0.2f); clipReq = 0; run(0.2f);
+  check("a clip replaces a horn", e.horn.kind == 0 && clipState == CLIP_WANTED);
+  fresh(); clipState = CLIP_IDLE; sceneReq = 0; run(0.2f); clipReq = 2; run(0.1f);
+  check("clips wait out a train (ignored)", clipState == CLIP_IDLE);
+  fresh(); clipReq = 99; run(0.05f);
+  check("a bad clip number is ignored", clipState == CLIP_IDLE);
+  check("mu-law decodes silence and full scale", ulawDecode(0xFF) == 0 && ulawDecode(0x00) == -32124 && ulawDecode(0x80) == 32124);
   if (fails) printf("%d FAILED\n", fails); else printf("all passed\n");
   return fails != 0;
 }

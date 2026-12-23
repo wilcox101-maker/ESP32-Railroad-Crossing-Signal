@@ -20,8 +20,8 @@ enum PadAction : uint8_t {
   PADA_WHISTLE,       // B
   PADA_ALL_ABOARD,    // X          (NES: Select + A)
   PADA_ENGINE_BELL,   // Y          (NES: Select + B)
-  PADA_LOOK_OUT,      // L: many short blasts, the warning signal
-  PADA_CHOO,          // R: choo-choo
+  PADA_LOOK_OUT,      // L: many short blasts, the warning signal (starts 0.15 s after the press,
+  PADA_CHOO,          // R: choo-choo                              in case the other shoulder follows)
   PADA_ON_OFF,        // Start (off also stops every sound)
   PADA_CROSSING,      // Select, tapped on its own: next crossing style
   PADA_TRAIN_NEXT,    // Right
@@ -34,7 +34,10 @@ enum PadAction : uint8_t {
   PADA_CLACK,         // Select + Y
   PADA_CHIME,         // Select + L
   PADA_AIR,           // Select + R
-  PADA_RESET          // hold Select + Start for 5 s: everything back to the defaults
+  PADA_RESET,         // hold Select + Start for 5 s: everything back to the defaults
+  // Hold L + R together ("My sounds"), then: A B X Y = sounds 1-4, Up Right Down Left = 5-8,
+  // Select = 9, Start = 10.
+  PADA_CLIP_1, PADA_CLIP_10 = PADA_CLIP_1 + 9
 };
 
 // 16 raw bits, first bit read = bit 0, set = pressed -> the buttons above. isNes reports the type.
@@ -52,6 +55,9 @@ struct GamePad {
   uint32_t changeMs = 0, repeatMs = 0;
   bool     combo = false;                 // Select was used with another button
   uint32_t resetMs = 0;                   // when Select + Start were first held together (0 = not)
+  uint16_t shoulder = 0;                  // L or R pressed alone, waiting SHOULDER_MS to act
+  uint32_t shoulderMs = 0;
+  static const uint32_t SHOULDER_MS = 150;
 
   // Call every few ms; returns at most one action per call.
   PadAction update(uint16_t raw, uint32_t now) {
@@ -64,7 +70,13 @@ struct GamePad {
     const uint16_t down = b & ~stable, up = stable & ~b;
     stable = b;
     if (down & PAD_SELECT) combo = false;
-    const uint16_t both = PAD_SELECT | PAD_START;
+    if ((b & PAD_L) && (b & PAD_R)) {     // "My sounds" shift: L + R held
+      shoulder = 0; resetMs = 0;
+      if (b & PAD_SELECT) combo = true;   // so letting Select go does not change the crossing
+      static const uint16_t ORDER[10] = {PAD_A, PAD_B, PAD_X, PAD_Y, PAD_UP, PAD_RIGHT, PAD_DOWN, PAD_LEFT, PAD_SELECT, PAD_START};
+      for (int i = 0; i < 10; i++) if (down & ORDER[i]) return (PadAction)(PADA_CLIP_1 + i);
+      return PADA_NONE;
+    }    const uint16_t both = PAD_SELECT | PAD_START;
     if ((b & both) == both && (down & both)) { combo = true; resetMs = now | 1; return PADA_NONE; }   // the reset hold
     const uint16_t extra = PAD_A | PAD_B | PAD_X | PAD_Y | PAD_L | PAD_R;
     if ((b & PAD_SELECT) && (down & extra)) {
@@ -80,8 +92,7 @@ struct GamePad {
     if (down & PAD_B)     return PADA_WHISTLE;
     if (down & PAD_X)     return PADA_ALL_ABOARD;
     if (down & PAD_Y)     return PADA_ENGINE_BELL;
-    if (down & PAD_L)     return PADA_LOOK_OUT;
-    if (down & PAD_R)     return PADA_CHOO;
+    if (down & (PAD_L | PAD_R)) { shoulder = (down & PAD_L) ? PAD_L : PAD_R; shoulderMs = now; return PADA_NONE; }
     if (down & PAD_RIGHT) return PADA_TRAIN_NEXT;
     if (down & PAD_LEFT)  return PADA_TRAIN_PREV;
     if (down & (PAD_UP | PAD_DOWN)) { repeatMs = now + 450; return (down & PAD_UP) ? PADA_VOL_UP : PADA_VOL_DOWN; }
@@ -91,6 +102,11 @@ struct GamePad {
 
  private:
   PadAction repeat(uint32_t now) {
+    if (shoulder && now - shoulderMs >= SHOULDER_MS) {     // the other shoulder did not follow
+      const uint16_t s = shoulder; shoulder = 0;
+      return s == PAD_L ? PADA_LOOK_OUT : PADA_CHOO;
+    }
+    if ((stable & PAD_L) && (stable & PAD_R)) return PADA_NONE;   // no volume repeat in the shift
     if (resetMs && (stable & (PAD_SELECT | PAD_START)) == (PAD_SELECT | PAD_START) && last == stable) {
       if (now - resetMs >= 5000) { resetMs = 0; return PADA_RESET; }
       return PADA_NONE;

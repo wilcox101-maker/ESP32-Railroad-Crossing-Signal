@@ -13,6 +13,7 @@
    - [Game controller (optional)](#game-controller)
 7. [The web page](#the-web-page)
 8. [Train Conductor Settings](#train-conductor-settings)
+   - [My sounds](#my-sounds)
 9. [Troubleshooting](#troubleshooting)
 10. [HTTP API](#http-api)
 
@@ -247,6 +248,10 @@ A printable, kid-friendly picture of these buttons: [Crossing Controller map](co
 **Hold Select for more sounds (SNES):** A diesel engine, B grinding brakes, X coupling cars,
 Y clickety-clack, L station chime, R air brakes.
 
+**My sounds:** hold **L + R** together, then A, B, X, Y play your own sounds 1-4, Up, Right, Down,
+Left play 5-8, and Select and Start play 9 and 10 (see [My sounds](#my-sounds)). Because of this, L
+or R alone acts 0.15 s after the press.
+
 **Reset:** hold **Select + Start** for 5 seconds. Everything goes back to the defaults, the same as
 *Reset all settings* on the web page: crossing off and quiet, style #1, default volume. The voice says
 "Reset!" when it is done. The Wi-Fi settings do not change.
@@ -269,6 +274,8 @@ Below that, the page is for a young child:
   "Here it goes!", "Wave at the caboose!" or "Bye-bye, freight train!"
 - **ON / OFF:** OFF stops everything at once: the crossing, any train, horns, whistles, bells
   and the voice.
+- **My sounds!:** appears once you have added recordings of your own (see
+  [Train Conductor Settings](#train-conductor-settings)). One button per sound.
 - **Pick a train!:** six picture buttons. Each plays a whole scene:
   1. The crossing comes on.
   2. The train approaches with its horn or bell getting higher and louder.
@@ -298,14 +305,39 @@ Tap **Train Conductor Settings** to open:
 | Lights | Pattern (alternating, alternating with gap, unison, double-flash, wig-wag sweep, UK amber-then-red, German amber-then-red), colour, speed, brightness, LED or incandescent fade, white "safe" lamp, amber time |
 | Bell | Bell on/off, volume, strike rate, tune, strike in time with the lamps, silence after N seconds |
 | Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (asks first; Wi-Fi settings don't change) |
+| My sounds | Add up to 10 of your own sounds, 5 seconds each. See [My sounds](#my-sounds) |
 | Firmware update | Send a new firmware `.bin` over Wi-Fi, with the update password |
 | Wi-Fi | Join your home Wi-Fi (find networks, name, password), or forget it. See [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi) |
 
 - **Saving:** settings save automatically.
 - **Custom:** changing a light or bell setting by hand switches the style to *Custom*.
 
-## Troubleshooting
+## My sounds
 
+The crossing can keep **10 sounds of your own**, up to **5 seconds** each: a grandparent's voice,
+a real train you recorded, anything. They get their own **My sounds!** buttons on the page, and
+they take turns with the other sounds.
+
+1. Open **Train Conductor Settings**, then **My sounds**, and type a short name in a free row.
+2. **Record:** tap **🎙**. The phone offers its recorder; record, and the sound comes back to the
+   page. Or **upload:** tap **📁** and pick a sound file already on the device (m4a, mp3, wav; a
+   video with sound works too).
+3. The page keeps the first 5 seconds, makes it as loud as it can be without distortion, converts
+   it, and sends it. The crossing plays it once so you can check.
+4. **▶** plays a sound, **✕** deletes it, and 🎙 or 📁 on a used row replaces it.
+
+What **🎙** does depends on the phone. The page can only ask the phone to record (a file input
+with the `capture` hint): Android opens a recorder app, and some iPhones offer a recorder or the
+camera's video recorder (a video's sound works), while others show only the file picker. If yours
+does, record with the phone's own recorder first (Voice Memos on iPhone, then **Share**, then
+**Save to Files**) and use **📁**.
+
+Why not record inside the page? Browsers only let a page listen to the microphone on a secure
+(https) page, and the crossing's page is plain http on your own network.
+Technical: sounds are stored as mono 16 kHz 8-bit mu-law (ITU-T G.711), 80 KB for 5 seconds, in
+the board's 1.4 MB file area, so all ten fit. A settings reset keeps them.
+
+## Troubleshooting
 | Symptom | Check |
 |---|---|
 | Red shows as green | The LEDs may be RGB rather than GRB: change `NEO_GRB` to `NEO_RGB` in `src/main.cpp` |
@@ -334,6 +366,9 @@ Tap **Train Conductor Settings** to open:
 - `POST /api/fx?type=0-6`: choo-choo, air brakes, grinding brakes, clickety-clack, coupling cars,
   diesel engine, station chime.
 - `POST /api/reset`: back to the defaults.
+- `GET /api/clips`: the ten My sounds slots (name, length) and free space.
+  `POST /api/clip/play?slot=N` plays one, `POST /api/clip/delete?slot=N` deletes one, and
+  `POST /api/clip?slot=N&name=...` saves an uploaded file of raw 16 kHz mu-law (5 s at most).
 - `GET /wifi`: the Wi-Fi setup page.
 - `GET /api/wifi`: Wi-Fi status (home Wi-Fi name, connected, address, whether RR_Crossing is on).
   The password is never sent back.
