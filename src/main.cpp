@@ -64,6 +64,10 @@ struct Settings {
   uint8_t  nightLayers = NL_ALL;   // night soundscape: which layers play (NightLayer bits)
   uint8_t  nightLight = 1;         // and a dim amber night-light while it plays
   uint8_t  idleEyes   = 1;         // after a minute idle, the two rings become eyes that look around
+  // Ring calibration, set on the web page (Eye calibration): for each lamp [left, right], how far
+  // the ring is turned, in half LEDs (0-23), and whether its LEDs run anticlockwise.
+  uint8_t  ringRot[2]  = {0, 22};
+  uint8_t  ringFlip[2] = {0, 1};
 };
 
 static const uint32_t AMBER = 0xFF6A00;
@@ -143,6 +147,8 @@ static void loadSettings() {
   cfg.nightLayers = prefs.getUChar("nlay", cfg.nightLayers) & NL_ALL;
   cfg.nightLight = prefs.getUChar("nlite", cfg.nightLight) ? 1 : 0;
   cfg.idleEyes = prefs.getUChar("eyes", cfg.idleEyes) ? 1 : 0;
+  cfg.ringRot[0] = prefs.getUChar("rrot0", cfg.ringRot[0]) % 24; cfg.ringRot[1] = prefs.getUChar("rrot1", cfg.ringRot[1]) % 24;
+  cfg.ringFlip[0] = prefs.getUChar("rflp0", cfg.ringFlip[0]) ? 1 : 0; cfg.ringFlip[1] = prefs.getUChar("rflp1", cfg.ringFlip[1]) ? 1 : 0;
   prefs.end();
   if (cfg.preset >= NUM_PRESETS) cfg.preset = 0;
   if (cfg.idleWhite > 2) cfg.idleWhite = 0;
@@ -185,6 +191,8 @@ static void saveSettings() {
   prefs.putUChar("nlay", cfg.nightLayers);
   prefs.putUChar("nlite", cfg.nightLight);
   prefs.putUChar("eyes", cfg.idleEyes);
+  prefs.putUChar("rrot0", cfg.ringRot[0]); prefs.putUChar("rrot1", cfg.ringRot[1]);
+  prefs.putUChar("rflp0", cfg.ringFlip[0]); prefs.putUChar("rflp1", cfg.ringFlip[1]);
   prefs.end();
 }
 
@@ -280,6 +288,25 @@ static inline float ringGap(float a, float b) {          // shortest way round a
   return d;
 }
 
+// A direction (0 down, 3 left, 6 up, 9 right, as seen from the front; fractions allowed) -> the
+// place on that lamp's ring, in LEDs, using the calibration from the web page.
+static inline float ringIndex(int eye, float dir) {
+  const float rot = cfg.ringRot[eye] * 0.5f;
+  return fmodf((cfg.ringFlip[eye] ? rot - dir : rot + dir) + 24.0f, 12.0f);
+}
+
+// Eye calibration: while it is open on the web page, both lamps show one small steady pupil at
+// calDir, so the rings can be turned and flipped until the two agree.
+static uint32_t eyeCalUntilMs = 0;
+static uint8_t  eyeCalDir = 6;
+static void eyeCalFrame(float *target, uint32_t &col) {
+  col = 0x30FF60;
+  for (int e = 0; e < 2; e++) {
+    const float at = ringIndex(e, eyeCalDir);
+    for (int k = 0; k < LEFT_COUNT; k++) { const float d = ringGap((float)k, at); target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = 0.9f * expf(-d * d / 0.45f); }
+  }
+}
+
 // What the eyes do, picked at random: look around (mostly), look up, look down, a wink with either
 // eye, a blink, a slow sleepy blink, a double blink, cross-eyed, wall-eyed, a roll right round, a
 // dizzy spin (each eye its own way) and a wide-eyed surprise.
@@ -328,10 +355,7 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
   const float *c = rgb[(int)h % 6];
   col = ((uint32_t)(c[0] * 255) << 16) | ((uint32_t)(c[1] * 255) << 8) | (uint32_t)(c[2] * 255);
   for (int e = 0; e < 2; e++) {
-    // pos[] is a direction (0 down, 3 left, 6 up, 9 right). On the built signal the right ring runs
-    // the other way round from the left one (seen on the lamps, 2026-12-23: the same LED number
-    // made one eye look in and the other out), so its LED for a direction is the mirror image.
-    const float at = (e && RIGHT_RING_MIRRORED) ? fmodf(12.0f - pos[e], 12.0f) : pos[e];
+    const float at = ringIndex(e, pos[e]);          // pos[] is a direction; the calibration finds the LED
     const bool closed = (int32_t)(now - lidEndMs[e]) < 0;
     for (int k = 0; k < LEFT_COUNT; k++) {
       const float d = ringGap((float)k, at);
@@ -421,21 +445,25 @@ static void renderLights(float dt) {
     col = 0xFF0000 | ((uint32_t)(0x3A + c * (0x86 - 0x3A)) << 8) | (uint32_t)(c * 0x10);
     const float breathe = 0.80f + 0.20f * sinf(t * (6.2831853f / 9.0f));
     const float pos = fmodf(t / 48.0f, 1.0f) * LEFT_COUNT;
-    for (int k = 0; k < LEFT_COUNT; k++) {
-      float d = fabsf(k - pos); if (d > LEFT_COUNT / 2.0f) d = LEFT_COUNT - d;   // distance round the ring
-      // The base is just bright enough that the LEDs can still show amber, not plain red.
-      const float lvl = (0.24f + 0.18f * expf(-d * d / 3.2f)) * breathe;
-      target[LEFT_FIRST + k] = lvl;
-      target[RIGHT_FIRST + (RIGHT_RING_MIRRORED ? k : (RIGHT_COUNT - k) % RIGHT_COUNT)] = lvl;   // a mirrored pair
+    for (int e = 0; e < 2; e++) {                  // the right lamp is the mirror image of the left
+      const float at = ringIndex(e, e ? 12.0f - pos : pos);
+      for (int k = 0; k < LEFT_COUNT; k++) {
+        const float d = ringGap((float)k, at);
+        // The base is just bright enough that the LEDs can still show amber, not plain red.
+        target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = (0.24f + 0.18f * expf(-d * d / 3.2f)) * breathe;
+      }
     }
   }
-
   // Idle for a minute: the rings become eyes (they win over the white "safe" lamp)
   bool eyes = false;
   if (cfg.idleEyes && mode == MODE_OFF && !nightOn && !sceneActive && now - lastActivityMs >= IDLE_EYES_MS) {
     eyes = true; whiteAspect = false;
     eyesFrame(target, col, now, dt);
   }
+  if (eyeCalUntilMs && (int32_t)(now - eyeCalUntilMs) < 0 && mode == MODE_OFF) {     // calibration wins over everything idle
+    eyes = true; whiteAspect = false;
+    eyeCalFrame(target, col);
+  } else eyeCalUntilMs = 0;
 
   // LED style is instant (except the sweep, which needs a short tail); incandescent
   // models a filament: faster warm-up than cool-down.
@@ -614,7 +642,9 @@ static void updateControl();
 // Wi-Fi name/password come from the build (config.h / local_config.h) and are unchanged.
 static void resetAllSettings() {
   stopCrossing();
+  const Settings old = cfg;
   cfg = Settings();
+  for (int e = 0; e < 2; e++) { cfg.ringRot[e] = old.ringRot[e]; cfg.ringFlip[e] = old.ringFlip[e]; }   // how it was built stays
   applyPreset(1);
   saveSettings();
   setMode(MODE_OFF, SRC_NONE);
@@ -832,7 +862,7 @@ static void sendState() {
     "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
     "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u,"
     "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" __DATE__ "\","
-    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u}",
+    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u]}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
     cfg.fpm, cfg.brightness, cfg.style, cfg.pattern, (unsigned long)(cfg.color & 0xFFFFFF),
@@ -844,7 +874,8 @@ static void sendState() {
     (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024),
     homeSsid.c_str(), wifimgr::connected() ? (int)WiFi.RSSI() : 0, (unsigned long)(now / 1000),
     nightOn ? 1u : 0u, (unsigned long)(nightOn && nightEndMs ? (nightEndMs - now) / 1000 : 0), (unsigned)nightMinutes,
-    (unsigned)cfg.nightLayers, (unsigned)cfg.nightLight, (unsigned)cfg.idleEyes);
+    (unsigned)cfg.nightLayers, (unsigned)cfg.nightLight, (unsigned)cfg.idleEyes,
+    (unsigned)cfg.ringRot[0], (unsigned)cfg.ringFlip[0], (unsigned)cfg.ringRot[1], (unsigned)cfg.ringFlip[1]);
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
@@ -973,6 +1004,19 @@ static void setupWeb() {
     sendState();
   });
   server.on("/api/locobell", HTTP_POST, [] { locoBellReq = true; sendState(); });
+  // Eye calibration: eye=0|1 with turn=-1|1 (half an LED) or flip=1; dir=0..11 picks where the test
+  // pupil points (6 = up); done=1 ends it. Each call keeps the test pupil showing for 2 minutes.
+  server.on("/api/eyecal", HTTP_POST, [] {
+    const int e = (int)argClamp("eye", 0, 1, 0);
+    bool changed = false;
+    if (server.hasArg("turn")) { cfg.ringRot[e] = (uint8_t)((cfg.ringRot[e] + 24 + argClamp("turn", -1, 1, 0)) % 24); changed = true; }
+    if (server.hasArg("flip")) { cfg.ringFlip[e] ^= 1; changed = true; }
+    if (server.hasArg("dir")) eyeCalDir = (uint8_t)argClamp("dir", 0, 11, 6);
+    if (changed) saveSettings();
+    if (server.hasArg("done")) eyeCalUntilMs = 0;
+    else { if (mode != MODE_OFF) stopCrossing(); eyeCalUntilMs = (millis() + 120000UL) | 1; }
+    sendState();
+  });
   // Night soundscape: min=0 stops, min=15/30/60/120 starts the sleep timer, min=9999 has no limit.
   // layers=<NightLayer bits> and light=0|1 are saved and apply at once.
   server.on("/api/night", HTTP_POST, [] {

@@ -14,12 +14,10 @@
 
 // WS2812B strip: 24 LEDs. 1-12 = left lamp, 13-24 = right lamp.
 #define LED_PIN          13
-// Each lamp is a ring of 12 LEDs with LED 1 at 6 o'clock. Seen from the front, the left ring's
-// numbers run clockwise. On the built signal the right ring turned out to run the other way round
-// (the idle eyes showed it, 2026-12-23): set RIGHT_RING_MIRRORED to 0 if both of yours run the same way.
-#ifndef RIGHT_RING_MIRRORED
-#define RIGHT_RING_MIRRORED 1
-#endif
+// Each lamp is a ring of 12 LEDs. How each ring is turned, and which way round its LEDs run, is
+// set on the web page (Train Conductor Settings, Eye calibration) and saved on the board, because
+// it depends on how the rings were mounted. The defaults suit the first build: left ring LED 1 at
+// 6 o'clock running clockwise, right ring running the other way and one LED round.
 #define LED_COUNT        24
 #define LEFT_FIRST       0     // index of LED 01
 #define LEFT_COUNT       12

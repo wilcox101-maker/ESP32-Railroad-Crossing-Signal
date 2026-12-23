@@ -308,6 +308,7 @@ Tap **Train Conductor Settings** to open:
 | Lights | Pattern (alternating, alternating with gap, unison, double-flash, wig-wag sweep, UK amber-then-red, German amber-then-red), colour, speed, brightness, LED or incandescent fade, white "safe" lamp, amber time |
 | Bell | Bell on/off, volume, strike rate, tune, strike in time with the lamps, silence after N seconds |
 | Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (asks first; Wi-Fi settings don't change) |
+| Eye calibration | Line the two lamp rings up so the eyes and night-light agree. See [Eye calibration](#eye-calibration) |
 | My sounds | Add up to 10 of your own sounds, 5 seconds each. See [My sounds](#my-sounds) |
 | Firmware update | Send a new firmware `.bin` over Wi-Fi, with the update password |
 | Wi-Fi | Join your home Wi-Fi (find networks, name, password), or forget it. See [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi) |
@@ -334,6 +335,21 @@ They don't appear while night sounds play (the night-light is on then).
 
 To switch them off: **Train Conductor Settings**, **Lights**, untick **Idle eyes**.
 
+### Eye calibration
+
+Each lamp is a ring of 12 LEDs, and how a ring was mounted (turned a little, or facing the other
+way) decides which LED is "up". If the two eyes don't look the same way, line them up once in
+**Train Conductor Settings**, **Eye calibration**:
+
+1. Tap **Start (up)**. Each lamp shows one green spot. It should point straight up.
+2. If a lamp's spot is off, tap its **Turn** buttons until it points up. Each tap is half an LED.
+3. Tap **Left**, then **Right**. Both spots should move to the same side as the button says.
+4. If one lamp's spot goes the wrong way, tap **Flip** for that lamp, then repeat steps 1 and 2 for it.
+5. Tap **Done**.
+
+It is saved on the board as you go, and a settings reset keeps it. The eyes and the night-light
+both use it. The defaults suit the first build (left ring LED 1 at 6 o'clock running clockwise,
+right ring running the other way and one LED round).
 ## Night sounds
 A calm soundscape for bedtime, different every time, with a sleep timer.
 

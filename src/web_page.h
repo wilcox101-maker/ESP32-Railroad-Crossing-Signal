@@ -239,6 +239,19 @@ details.grown>summary::-webkit-details-marker{display:none}
 </div>
 
 <div class="card">
+ <b>Eye calibration</b>
+ <div class="hint">Lines the two lamp rings up, so the eyes and the night-light point the same way on both. Tap <b>Start</b>: each lamp shows one green spot, which should point straight <b>up</b>. Turn a lamp's spot until it does. Then tap Left and Right: both spots should go to the same side. If one goes the wrong way, tap <b>Flip</b> for that lamp and line it up again.</div>
+ <div class="btns" style="margin-top:10px"><button class="small" onclick="ecal('dir=6')">Start (up)</button><button class="small" onclick="ecal('dir=3')">&#9664; Left</button><button class="small" onclick="ecal('dir=9')">Right &#9654;</button><button class="small" onclick="ecal('dir=0')">Down</button></div>
+ <label>Left lamp</label>
+ <div class="btns"><button class="small" onclick="ecal('eye=0&turn=-1')">&#8634; Turn</button><button class="small" onclick="ecal('eye=0&turn=1')">Turn &#8635;</button><button class="small" onclick="ecal('eye=0&flip=1')">Flip</button></div>
+ <label>Right lamp</label>
+ <div class="btns"><button class="small" onclick="ecal('eye=1&turn=-1')">&#8634; Turn</button><button class="small" onclick="ecal('eye=1&turn=1')">Turn &#8635;</button><button class="small" onclick="ecal('eye=1&flip=1')">Flip</button></div>
+ <div class="btns" style="margin-top:10px"><button class="small" onclick="ecal('done=1')">Done</button></div>
+ <p class="status" id="calstat"></p>
+ <div class="hint">Each Turn moves the spot half an LED. It is saved as you go, and a settings reset keeps it.</div>
+</div>
+
+<div class="card">
  <div class="row"><b>Bell</b><label style="margin:0"><input type="checkbox" id="bell"> enabled</label></div>
  <div class="hint">Choose the bell under "Pick a bell!" above.</div>
  <label>Volume <span class="val" id="vol_v"></span>%</label>
@@ -373,6 +386,7 @@ function apply(s){
  $('pill').textContent=m;$('pill').className='pill'+(s.mode?' live':'');
  $('status').textContent=(s.mode?(`Active ${Math.floor(s.elapsed_ms/1000)}s · source: ${s.src}`+(s.ringing?' · bell ringing':'')+` · LEDs ~${s.led_ma} mA`+(s.plim?' (power-capped)':'')):'Crossing clear')+` · memory ${s.heap} KB free (lowest ${s.minheap})`;
  nightShow(s);
+ if(s.cal)$('calstat').textContent=`Left lamp: turned ${s.cal[0]/2} LEDs${s.cal[1]?', flipped':''} · Right lamp: turned ${s.cal[2]/2} LEDs${s.cal[3]?', flipped':''}`;
  // Task bar: which Wi-Fi, address, volume, memory, time since power-up, firmware build
  const up=s.up,ut=up<60?`${up}s`:up<3600?`${Math.floor(up/60)}m`:up<86400?`${Math.floor(up/3600)}h ${Math.floor(up%3600/60)}m`:`${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h`;
  $('b_net').textContent=s.staip?`📶 ${s.ssid} ${bars(s.rssi)}`:`📡 ${s.ap||'no Wi-Fi'}`;
@@ -427,6 +441,8 @@ function wsave(){const s=$('wssid').value.trim(),p=$('wpass').value;if(!s)return
 function wforget(){if(!confirm('Forget the home Wi-Fi? The crossing goes back to its own RR_Crossing Wi-Fi.'))return;
  $('wssid').value='';$('wpass').value='';fetch('/api/wifi/forget',WPOST).then(r=>r.json()).then(wshow).catch(()=>{});}
 wpoll();setInterval(()=>{if(document.querySelector('details.grown').open)wpoll();},4000);
+// Eye calibration: every tap is one small change, saved on the board
+function ecal(q){post('/api/eyecal',q);}
 // Night sounds (night_fx.h): layer bits as in NightLayer
 const NLAY=[[1,'🦗','Insects'],[2,'🐸','Frogs'],[4,'🌬️','Wind'],[8,'🌧️','Rain'],[16,'⛈️','Thunder'],[32,'🦉','Animals'],[64,'🚂','Far trains']];
 const NTILE=NLAY.map(([bit,e,n])=>tile('nlay',e,n,'',()=>post('/api/night','layers='+((S?S.nlay:127)^bit))));
