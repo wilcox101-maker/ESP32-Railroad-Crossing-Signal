@@ -243,17 +243,29 @@ France · Germany · UK yodel · Russia · Poland · 🎵 Soft chime · 📢 Sir
 | ⛽ **Diesel engine** | a diesel engine rumbling |
 | 🔗 **Coupling cars** | CLANK! cars hooking together |
 | 👋 **All aboard!** | the conductor calls, then a whistle |
-| 🎵 **Signal box tune** | a tune on wooden bars: soft, then big and bold, then soft again |
 | 🚉 **Station chime** | the station's ding-dong |
+| 🎵 **Signal box tune** | a whole song on wooden bars: soft, then dark and climbing, then big and bold, then soft again |
 
 ### 👀 The eyes
 
-If nobody touches the crossing for one minute, look at the two lamps: they turn into **eyes**! They
-look around, look up and down, blink, **wink** at you, go cross-eyed, roll right round, get dizzy,
-and open wide in surprise, and they slowly change colour like a rainbow. Press any button and they turn back into crossing lamps.
+If nobody touches the crossing for one minute, look at the two lamps: they turn into **eyes**!
+They slowly change colour like a rainbow, and they do all of this:
 
-Can't wait a whole minute? On the phone page, tap **👀 Wake up the eyes**. The page shows the two
-lamps too, so you can watch the eyes there.
+| The eyes... | What you see |
+|---|---|
+| 👀 **look around** | the bright spot moves left, right, up and down |
+| 😌 **blink** | an eyelid comes down from the top of the lamp to the bottom, then opens again |
+| 😉 **wink** | just one eye closes, slowly |
+| 😴 **sleepy blink** | both eyes close very slowly |
+| 😵 **go cross-eyed** | both eyes look at their nose |
+| 🙄 **roll right round** | and sometimes get dizzy |
+| 😲 **open wide** | a big surprise! |
+
+Press any button and they turn back into crossing lamps.
+
+Can't wait a whole minute? On the phone page, tap **👀 Wake up the eyes**. The eyes stay for two
+minutes. The top of the phone page shows the two lamps as rings of lights, so you can watch the
+eyes there too.
 
 ### 🌙 Night sounds
 
@@ -263,6 +275,10 @@ by the tracks. Tap the pictures to choose what you hear:
 🦗 crickets · 🐸 frogs · 🌬️ wind · 🌧️ rain · ⛈️ far-away thunder · 🦉 owls, wolves, coyotes and
 crows · 🚂 a train far, far away · 💡 a little night-light
 
+The 💡 night-light is a soft orange glow that drifts round the lamps. It listens to the night: when
+thunder rumbles it glows brighter, and in the quiet it sinks low. Turn the volume down and the
+glow gets dimmer too.
+
 It is different every night. When the time is up, it gets quieter and quieter and stops by
 itself. Sweet dreams, engineer!
 
@@ -270,6 +286,10 @@ itself. Sweet dreams, engineer!
 
 A grown-up can add up to 10 sounds of your very own: maybe Grandpa saying hello, or a real train
 you heard! Each one gets a 🎤 button under **My sounds!** Tap it to hear it.
+
+*For the grown-up:* a sound can be up to 5 seconds. On an iPhone or iPad the record button shows
+🎥 and opens the camera: record a short video and tap **Use Video**. Only the sound is kept. On
+other phones 🎙 opens the sound recorder. 📁 picks a sound you already have.
 
 ### Train Conductor Settings
 
@@ -288,6 +308,9 @@ something gets mixed up, a grown-up can tap **Reset all settings**, or you can h
   The sound even changes pitch as it passes, just like a real train.
 - 🗣️ Play conductor: press **X** for "All aboard!", then **▶** for a train to come by.
 - 🤫 Find all six **secret sounds** with **SELECT**.
+- 🎵 Play the **Signal box tune** and listen for the big moment in the middle. Can you march to it?
+- 😉 Wake up the **eyes** and count the winks. Watch the eyelid come down from the top!
+- ⛈️ Start **Night sounds** in a dark room and watch the lamps glow when the thunder comes.
 - 📣 Learn train talk: press **A** for a horn, then try **━ ━ ● ━** on the phone page. That's what
   trains blow at every crossing!
 
