@@ -323,8 +323,9 @@ bright spot on each ring is the pupil, on a faint eyeball, and the colour drifts
 rainbow every 45 seconds. What they do, at random:
 
 - look around, look up, look down;
-- blink, blink twice, or a slow sleepy blink;
-- **wink** with one eye or the other;
+- blink, blink twice, or a slow sleepy blink: the lid comes down from the top of the ring to the
+  bottom and goes back up;
+- **wink** with one eye or the other, the same way;
 - go cross-eyed, or wall-eyed;
 - roll right round, or go dizzy with each eye spinning its own way;
 - open wide in surprise.

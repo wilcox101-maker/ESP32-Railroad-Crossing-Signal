@@ -297,6 +297,12 @@ static inline float ringIndex(int eye, float dir) {
   return fmodf((cfg.ringFlip[eye] ? rot - dir : rot + dir) + 24.0f, 12.0f);
 }
 
+// The other way: which direction (0 down ... 6 up) LED k of that lamp sits at.
+static inline float ringDir(int eye, int k) {
+  const float rot = cfg.ringRot[eye] * 0.5f;
+  return fmodf((cfg.ringFlip[eye] ? rot - k : k - rot) + 24.0f, 12.0f);
+}
+
 // Eye calibration: while it is open on the web page, both lamps show one small steady pupil at
 // calDir, so the rings can be turned and flipped until the two agree.
 static uint32_t eyeCalUntilMs = 0;
@@ -314,8 +320,9 @@ static void eyeCalFrame(float *target, uint32_t &col) {
 // dizzy spin (each eye its own way) and a wide-eyed surprise.
 static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
   static float pos[2] = {6, 6}, to[2] = {6, 6}, roll = 0, rollDir[2] = {1, 1};
-  static uint32_t nextActMs = 0, nextBlinkMs = 0, lidEndMs[2] = {0, 0}, blinkAgainMs = 0, wideEndMs = 0;
-  auto shut = [&](int e, uint32_t ms) { lidEndMs[e] = now + ms; };
+  // An eyelid: it comes down from the top of the ring to the bottom, rests, and goes back up.
+  static uint32_t nextActMs = 0, nextBlinkMs = 0, lidStartMs[2] = {0, 0}, lidDurMs[2] = {0, 0}, blinkAgainMs = 0, wideEndMs = 0;
+  auto shut = [&](int e, uint32_t ms) { lidStartMs[e] = now; lidDurMs[e] = ms; };
   if ((int32_t)(now - nextActMs) >= 0) {
     const uint32_t r = esp_random();
     nextActMs = now + 900 + (r >> 20) % 2400;
@@ -324,10 +331,10 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
       case 1: roll = 24.0f; rollDir[0] = 1; rollDir[1] = -1; nextActMs = now + 3200; break;     // dizzy
       case 2: to[0] = 9; to[1] = 3; nextActMs = now + 1500; break;                              // cross-eyed
       case 3: to[0] = 3; to[1] = 9; nextActMs = now + 1300; break;                              // wall-eyed
-      case 4: shut(0, 420); nextBlinkMs = now + 1500; break;                                    // wink, left eye
-      case 5: shut(1, 420); nextBlinkMs = now + 1500; break;                                    // wink, right eye
-      case 6: shut(0, 380); shut(1, 380); nextBlinkMs = now + 2500; break;                      // slow, sleepy blink
-      case 7: shut(0, 110); shut(1, 110); blinkAgainMs = now + 260; break;                      // double blink
+      case 4: shut(0, 750); nextBlinkMs = now + 2000; break;                                    // wink, left eye
+      case 5: shut(1, 750); nextBlinkMs = now + 2000; break;                                    // wink, right eye
+      case 6: shut(0, 1100); shut(1, 1100); nextBlinkMs = now + 3000; break;                    // slow, sleepy blink
+      case 7: shut(0, 300); shut(1, 300); blinkAgainMs = now + 420; break;                      // double blink
       case 8: wideEndMs = now + 900; to[0] = to[1] = 6; nextActMs = now + 1400; break;          // surprise!
       case 9: case 10: to[0] = to[1] = 6; nextActMs = now + 1200 + (r >> 20) % 1500; break;     // look up
       case 11: case 12: to[0] = to[1] = 0; nextActMs = now + 1000 + (r >> 20) % 1200; break;    // look down
@@ -348,8 +355,8 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
     pos[e] += ringGap(to[e], pos[e]) * fminf(1.0f, dt * 9.0f);                // quick, eased glance
     if (pos[e] < 0) pos[e] += 12.0f; else if (pos[e] >= 12.0f) pos[e] -= 12.0f;
   }
-  if (blinkAgainMs && (int32_t)(now - blinkAgainMs) >= 0) { blinkAgainMs = 0; shut(0, 110); shut(1, 110); }
-  if ((int32_t)(now - nextBlinkMs) >= 0) { shut(0, 130); shut(1, 130); nextBlinkMs = now + 2500 + esp_random() % 4500; }   // ordinary blink
+  if (blinkAgainMs && (int32_t)(now - blinkAgainMs) >= 0) { blinkAgainMs = 0; shut(0, 300); shut(1, 300); }
+  if ((int32_t)(now - nextBlinkMs) >= 0) { shut(0, 340); shut(1, 340); nextBlinkMs = now + 2500 + esp_random() % 4500; }   // ordinary blink
   const bool wide = (int32_t)(now - wideEndMs) < 0;
   // colour: once round the rainbow every 45 s
   const float h = fmodf(now * (6.0f / 45000.0f), 6.0f), x = 1.0f - fabsf(fmodf(h, 2.0f) - 1.0f);
@@ -358,12 +365,23 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
   col = ((uint32_t)(c[0] * 255) << 16) | ((uint32_t)(c[1] * 255) << 8) | (uint32_t)(c[2] * 255);
   for (int e = 0; e < 2; e++) {
     const float at = ringIndex(e, pos[e]);          // pos[] is a direction; the calibration finds the LED
-    const bool closed = (int32_t)(now - lidEndMs[e]) < 0;
+    // how far the lid is down: 0 open, 1 shut. Down in the first 40 % of the time, up in the last 40 %.
+    float lid = 0.0f;
+    if (lidDurMs[e] && now - lidStartMs[e] < lidDurMs[e]) {
+      const float p = (float)(now - lidStartMs[e]) / lidDurMs[e];
+      lid = p < 0.4f ? p / 0.4f : p < 0.6f ? 1.0f : (1.0f - p) / 0.4f;
+    }
+    const float edge = 1.1f - 1.3f * lid;           // the lid's lower edge, as a height (1 top, 0 bottom)
     for (int k = 0; k < LEFT_COUNT; k++) {
       const float d = ringGap((float)k, at);
       // a big bright pupil (about 4 LEDs wide) on a faint eyeball; surprised eyes open wide
-      target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = closed ? 0.0f : wide ? 0.45f + 0.55f * expf(-d * d / 6.0f)
-                                                                        : 0.12f + 0.88f * expf(-d * d / 2.2f);
+      float lvl = wide ? 0.45f + 0.55f * expf(-d * d / 6.0f) : 0.12f + 0.88f * expf(-d * d / 2.2f);
+      if (lid > 0.0f) {                              // LEDs above the lid's edge go dark, top first
+        const float h = 0.5f - 0.5f * cosf(ringDir(e, k) * (3.14159265f / 6.0f));
+        float open = (edge - h) * 5.0f + 0.5f;
+        lvl *= open < 0.0f ? 0.0f : open > 1.0f ? 1.0f : open;
+      }
+      target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = lvl;
     }
   }
 }
@@ -469,8 +487,8 @@ static void renderLights(float dt) {
 
   // LED style is instant (except the sweep, which needs a short tail); incandescent
   // models a filament: faster warm-up than cool-down.
-  const float tauRise = eyes ? 0.030f : cfg.style ? 0.045f : (perLed ? 0.010f : 0.0f);
-  const float tauFall = eyes ? 0.050f : cfg.style ? 0.110f : (perLed ? 0.060f : 0.0f);
+  const float tauRise = eyes ? 0.018f : cfg.style ? 0.045f : (perLed ? 0.010f : 0.0f);
+  const float tauFall = eyes ? 0.025f : cfg.style ? 0.110f : (perLed ? 0.060f : 0.0f);
   const float kR = tauRise > 0 ? 1.0f - expf(-dt / tauRise) : 1.0f;
   const float kF = tauFall > 0 ? 1.0f - expf(-dt / tauFall) : 1.0f;
 
