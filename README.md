@@ -75,8 +75,9 @@ An original SNES or NES controller runs the crossing too. Print the map and keep
    page header.
 3. Flash it with PlatformIO (`pio run -t upload`), or run `flash.ps1` on Windows.
 4. Power it from a 5 V 2 A USB supply. Join the Wi-Fi **RR_Crossing** (password **RR123456**) and
-   open http://192.168.4.1, or use the game controller. To put it on your home Wi-Fi instead, like a
-   WLED light: Train Conductor Settings, then Wi-Fi. Step by step for phones and computers:
+   open http://192.168.4.1, or use the game controller. A phone that joins is offered your home
+   Wi-Fi networks, like a WLED light; once it has joined one, the page is at http://crossing.local/
+   (see [where to find the crossing's page](docs/instructions.md#where-to-find-the-crossings-page)). Step by step for phones and computers:
    [Connecting a phone or computer](docs/instructions.md#connecting-a-phone-or-computer).
 
 Toolchain: PlatformIO, `espressif32@6.9.0` (Arduino-ESP32 2.0.17 / ESP-IDF 4.4), Adafruit

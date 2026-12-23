@@ -115,6 +115,10 @@ crossing is off, it's crossing number 1, and the volume is normal. Then the cros
 
 **Ask a grown-up to help you the first time.**
 
+There are two ways the crossing can be on Wi-Fi. Ask a grown-up which one yours uses.
+
+**1. The crossing's own Wi-Fi**
+
 | | |
 |---|---|
 | 📶 **Wi-Fi name** | **RR_Crossing** |
@@ -128,12 +132,23 @@ crossing is off, it's crossing number 1, and the volume is normal. Then the cros
 2. Type the password **RR123456**.
 3. If the phone says there's no internet, that's OK! Stay connected. The crossing has its own
    Wi-Fi just for trains.
-4. Open the web browser (Safari or Chrome) and type **192.168.4.1**
+4. A page pops up by itself. It asks which home Wi-Fi the crossing should use. A grown-up can pick
+   one, or tap the yellow **Skip** button to just play.
+5. If no page pops up, open the web browser (Safari or Chrome) and type **192.168.4.1**
 
-**On your home Wi-Fi:** when a phone joins RR_Crossing, a page pops up that asks which Wi-Fi to
-use. A grown-up can pick your home Wi-Fi there, or tap **Skip** to just play. Then RR_Crossing goes away, and you open **crossing.local** instead, on any phone or
-tablet at home. If the home Wi-Fi isn't there, RR_Crossing comes back by itself.
+**2. Your home Wi-Fi**
 
+| | |
+|---|---|
+| 📶 **Wi-Fi name** | your home Wi-Fi, the one your phone always uses |
+| 🌐 **Go to** | **crossing.local** |
+
+Once a grown-up has put the crossing on your home Wi-Fi, RR_Crossing goes away. Just open the web
+browser on any phone, tablet or computer at home and type **crossing.local**. If that doesn't
+open, a grown-up can find the crossing's number address, which looks like 192.168.1.23, in
+[the instructions](instructions.md#where-to-find-the-crossings-page).
+
+If the home Wi-Fi isn't there (say, the crossing goes on a trip), RR_Crossing comes back by itself.
 A computer works too. Grown-ups: step-by-step help for iPhone, Android, Windows and Mac is in
 [Connecting a phone or computer](instructions.md#connecting-a-phone-or-computer).
 

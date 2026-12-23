@@ -7,6 +7,7 @@
 4. [Software and flashing](#software-and-flashing)
 5. [First use](#first-use)
    - [Connecting a phone or computer](#connecting-a-phone-or-computer)
+   - [Where to find the crossing's page](#where-to-find-the-crossings-page)
    - [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi)
 6. [The two buttons](#the-two-buttons)
    - [Game controller (optional)](#game-controller)
@@ -145,8 +146,23 @@ ESP32 will not start its Wi-Fi with a shorter one. The build stops with a messag
 - Type the address exactly: **192.168.4.1**, with dots, not commas.
 - Power the crossing off and on, and wait 5 seconds for the Wi-Fi to appear.
 
-## Putting it on your home Wi-Fi
+## Where to find the crossing's page
 
+| The crossing is on | Wi-Fi to use on your phone or computer | Address |
+|---|---|---|
+| Its own Wi-Fi | **RR_Crossing** (password `RR123456`) | **http://192.168.4.1** always |
+| Your home Wi-Fi | your home Wi-Fi | **http://crossing.local/**, or the address your router gave it |
+
+On your home Wi-Fi the router picks the address (something like `192.168.1.23`), and it can change.
+Find it in any of these places:
+- the Wi-Fi setup page and the **Wi-Fi** card show it right after joining;
+- the last line of Train Conductor Settings shows it ("Home Wi-Fi 192.168.x.x");
+- your router's list of devices, under the name `crossing`;
+- the serial log at power-up: `[wifi] on <name>  http://<address>/`.
+
+Tip: in your router, reserve that address for the crossing so it never changes.
+
+## Putting it on your home Wi-Fi
 The crossing can join your home Wi-Fi, like a WLED light: then any phone or computer at home can
 open it, with no network switching.
 
@@ -233,7 +249,7 @@ Y clickety-clack, L station chime, R air brakes.
 
 **Reset:** hold **Select + Start** for 5 seconds. Everything goes back to the defaults, the same as
 *Reset all settings* on the web page: crossing off and quiet, style #1, default volume. The voice says
-"Reset!" when it is done. The Wi-Fi name and password do not change.
+"Reset!" when it is done. The Wi-Fi settings do not change.
 ## The web page
 
 The top of the page is for a young child:
