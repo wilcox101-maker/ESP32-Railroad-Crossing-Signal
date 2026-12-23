@@ -88,7 +88,8 @@
    PlatformIO: build the `.bin` (`.pio/build/esp32dev/firmware.bin`) and use **Firmware update** in
    Train Conductor Settings. Both ask for the update password, which is the Wi-Fi password
    **RR123456** unless you set `OTA_PASSWORD` in `local_config.h` (then pass `-Password`). The
-   board keeps two firmware slots, so a cut-off update leaves the old one running.
+   board keeps two firmware slots, so a cut-off update leaves the old one running. The crossing goes
+   quiet and dark while it updates, then restarts.
 5. **Serial log:** run `.\monitor.ps1` (or `pio device monitor`) at 115200 baud.
 
 ## First use
@@ -149,10 +150,14 @@ ESP32 will not start its Wi-Fi with a shorter one. The build stops with a messag
 The crossing can join your home Wi-Fi, like a WLED light: then any phone or computer at home can
 open it, with no network switching.
 
-1. Join **RR_Crossing** and open the page, as above.
-2. Open **Train Conductor Settings** at the bottom, and find the **Wi-Fi** card.
-3. Tap **Find Wi-Fi networks**, then tap your home Wi-Fi. Or type its name.
-4. Type the home Wi-Fi password and tap **Join this Wi-Fi**.
+1. Join **RR_Crossing** with a phone. While the crossing isn't on a home Wi-Fi, the phone pops up
+   the crossing's **Wi-Fi setup page** by itself, listing the Wi-Fi networks near the crossing. If no
+   network is in range, it goes straight to the play page. (It is
+   also at http://192.168.4.1/wifi, and the same controls are on the **Wi-Fi** card in Train
+   Conductor Settings.)
+2. Tap your home Wi-Fi in the list, or type its name. The crossing needs 2.4 GHz Wi-Fi.
+3. Type the home Wi-Fi password and tap **Join this Wi-Fi**.
+4. Or tap **Skip: just play with the crossing** to use it on RR_Crossing as before.
 5. The crossing joins, and its own **RR_Crossing** Wi-Fi turns off. If a phone was on RR_Crossing,
    it stays on for 30 more seconds so the card can show the crossing's new address.
 6. Put the phone back on your home Wi-Fi and open **http://crossing.local/**. If that doesn't open
@@ -302,6 +307,7 @@ Tap **Train Conductor Settings** to open:
 - `POST /api/fx?type=0-6`: choo-choo, air brakes, grinding brakes, clickety-clack, coupling cars,
   diesel engine, station chime.
 - `POST /api/reset`: back to the defaults.
+- `GET /wifi`: the Wi-Fi setup page.
 - `GET /api/wifi`: Wi-Fi status (home Wi-Fi name, connected, address, whether RR_Crossing is on).
   The password is never sent back.
 - `GET /api/wifi/scan`: nearby Wi-Fi networks. The first call starts a scan and answers

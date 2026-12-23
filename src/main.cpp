@@ -23,6 +23,7 @@
 #include "game_pad.h"
 #include "wifi_manager.h"
 #include "web_page.h"
+#include "wifi_page.h"
 
 // ---------------------------------------------------------------------------
 // Settings (persisted in NVS) and runtime state
@@ -219,6 +220,7 @@ static inline void ampEnable(bool on) {
 }
 
 static AudioEngine engine;
+static volatile bool quietForUpdate = false;   // firmware is being written: no sound, no lights
 
 static void audioTask(void *) {
   const int FRAMES = 256;
@@ -229,7 +231,7 @@ static void audioTask(void *) {
     engine.block();
     int peak = 0;
     for (int i = 0; i < FRAMES; i++) {
-      const int16_t v = engine.step();
+      const int16_t v = quietForUpdate ? 0 : engine.step();
       if (abs(v) > peak) peak = abs(v);
       buf[2 * i] = v;
       buf[2 * i + 1] = v;
@@ -491,6 +493,16 @@ static void resetAllSettings() {
 
 static void playHorn(uint8_t kind, uint8_t call) { hornCallReq = call; hornKindReq = kind; }
 
+// A firmware update is starting. Writing flash pauses everything else in short bursts, which
+// would break up a playing sound and freeze the lamps part-lit, so go quiet and dark first.
+static void quietDownForUpdate() {
+  stopCrossing();
+  quietForUpdate = true;
+  delay(60);                      // let the audio task send silence
+  strip.clear();
+  strip.show();
+}
+
 static void updatePad(uint32_t now) {
   static GamePad  pad;
   static uint32_t lastReadMs = 0, saveAtMs = 0;
@@ -611,7 +623,7 @@ static void sendState() {
     "\"bell\":%u,\"btype\":%u,\"vol\":%u,\"brate\":%u,\"tune\":%u,"
     "\"bstop\":%u,\"auto\":%u,\"tclr\":%u,\"amber\":%u,\"led_ma\":%u,\"plim\":%s,"
     "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
-    "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\"}",
+    "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
     cfg.fpm, cfg.brightness, cfg.style, cfg.pattern, (unsigned long)(cfg.color & 0xFFFFFF),
@@ -619,13 +631,14 @@ static void sendState() {
     cfg.bellStopS, cfg.autoOffS, cfg.trigClearS, cfg.amberS,
     (unsigned)ledEstMa, ledPowerLimited ? "true" : "false",
     cfg.idleWhite, cfg.bellSync ? 1 : 0, cfg.preset, cfg.demoMin, sceneActive ? "true" : "false", (int)sceneType, (unsigned)scenePhase,
-    wifimgr::apOn ? AP_SSID : "", wifimgr::AP_IP.toString().c_str(), staIp.c_str());
+    wifimgr::apOn ? AP_SSID : "", "192.168.4.1", staIp.c_str(),
+    (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024));
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
 
 static void sendBellList() {
-  String j = "[";
+  String j; j.reserve(640); j = "[";
   for (int i = 0; i < NUM_BELL_VOICES; i++) {
     if (i) j += ",";
     j += "{\"name\":\"";
@@ -639,7 +652,7 @@ static void sendBellList() {
 }
 
 static void sendPresetList() {
-  String j = "[";
+  String j; j.reserve(640); j = "[";
   for (int i = 0; i < NUM_PRESETS; i++) {
     if (i) j += ",";
     j += "\"";
@@ -761,12 +774,12 @@ static void setupWeb() {
   server.on("/api/fx", HTTP_POST, [] { fxReq = (int8_t)argClamp("type", 0, NUM_FX - 1, 0); sendState(); });
   server.on("/api/allaboard", HTTP_POST, [] { allAboardReq = true; sendState(); });
   server.on("/api/trains", HTTP_GET, [] {
-    String j = "[";
+    String j; j.reserve(640); j = "[";
     for (int i = 0; i < NUM_TRAINS; i++) { if (i) j += ","; j += "\""; j += TRAINS[i].name; j += "\""; }
     server.send(200, "application/json", j + "]");
   });
   server.on("/api/horncalls", HTTP_GET, [] {
-    String j = "[";
+    String j; j.reserve(640); j = "[";
     for (int i = 0; i < NUM_HORN_CALLS; i++) { if (i) j += ","; j += "\""; j += HORN_CALLS[i].name; j += "\""; }
     server.send(200, "application/json", j + "]");
   });
@@ -777,7 +790,9 @@ static void setupWeb() {
     sendState();
   });
   // Wi-Fi manager (wifi_manager.h): status, scan, join, forget. The password is never sent back.
-  server.on("/api/wifi", HTTP_GET, [] { server.send(200, "application/json", wifimgr::statusJson()); });
+  static auto sendWifi = [] { char j[320]; wifimgr::statusJson(j, sizeof j); server.send(200, "application/json", j); };
+  server.on("/api/wifi", HTTP_GET, [] { sendWifi(); });
+  server.on("/wifi", HTTP_GET, [] { server.send_P(200, "text/html", WIFI_HTML); });   // setup page
   server.on("/api/wifi/scan", HTTP_GET, [] {
     server.sendHeader("Cache-Control", "no-store");
     server.send(200, "application/json", wifimgr::scanJson());
@@ -786,9 +801,9 @@ static void setupWeb() {
     const String s = server.arg("ssid"), p = server.arg("pass");
     if (!wifimgr::valid(s, p)) { server.send(400, "application/json", "{\"error\":\"name 1-32 characters, password empty or 8-63\"}"); return; }
     wifimgr::join(s, p);
-    server.send(200, "application/json", wifimgr::statusJson());
+    sendWifi();
   });
-  server.on("/api/wifi/forget", HTTP_POST, [] { wifimgr::forget(); server.send(200, "application/json", wifimgr::statusJson()); });
+  server.on("/api/wifi/forget", HTTP_POST, [] { wifimgr::forget(); sendWifi(); });
   // Firmware update from the web page: POST /update?pw=<OTA_PASSWORD> with the .bin file. The new
   // firmware goes into the spare app slot and only runs if it arrived whole.
   static bool otaOk = false;
@@ -801,24 +816,27 @@ static void setupWeb() {
     if (up.status == UPLOAD_FILE_START) {
       otaOk = server.arg("pw") == OTA_PASSWORD;
       if (!otaOk) { Serial.println("[ota] web update refused: wrong password"); return; }
-      stopCrossing();
+      quietDownForUpdate();
       Serial.printf("[ota] web update: %s\n", up.filename.c_str());
       otaOk = Update.begin(UPDATE_SIZE_UNKNOWN);
     } else if (up.status == UPLOAD_FILE_WRITE) {
       if (otaOk && Update.write(up.buf, up.currentSize) != up.currentSize) otaOk = false;
     } else if (up.status == UPLOAD_FILE_END) {
       if (otaOk) otaOk = Update.end(true);
+      if (!otaOk) quietForUpdate = false;
       Serial.printf("[ota] web update %s (%u bytes)\n", otaOk ? "done" : "FAILED", (unsigned)up.totalSize);
     } else if (up.status == UPLOAD_FILE_ABORTED) {
       if (otaOk) Update.abort();
-      otaOk = false;
+      otaOk = false; quietForUpdate = false;
     }
   });
   // Captive portal: while the crossing's own Wi-Fi is on, any other address (a phone checking for
   // internet, or a typed web address) is sent to the crossing's page.
   server.onNotFound([] {
     if (wifimgr::apOn && server.hostHeader() != wifimgr::AP_IP.toString()) {
-      server.sendHeader("Location", "http://" + wifimgr::AP_IP.toString() + "/");
+      // Not on a home Wi-Fi: greet the phone with the Wi-Fi setup page, as WLED does. The page
+      // itself goes on to the play page if no Wi-Fi network is in range.
+      server.sendHeader("Location", wifimgr::connected() ? "http://192.168.4.1/" : "http://192.168.4.1/wifi");
       server.send(302, "text/plain", "");
       return;
     }
@@ -908,9 +926,9 @@ void setup() {
   ArduinoOTA.setHostname(MDNS_NAME);
   ArduinoOTA.setPassword(OTA_PASSWORD);
   ArduinoOTA.setMdnsEnabled(false);
-  ArduinoOTA.onStart([] { stopCrossing(); Serial.println("[ota] update starting"); });
+  ArduinoOTA.onStart([] { quietDownForUpdate(); Serial.println("[ota] update starting"); });
   ArduinoOTA.onEnd([] { Serial.println("[ota] update done, restarting"); });
-  ArduinoOTA.onError([](ota_error_t e) { Serial.printf("[ota] update failed (%u)\n", (unsigned)e); });
+  ArduinoOTA.onError([](ota_error_t e) { quietForUpdate = false; Serial.printf("[ota] update failed (%u)\n", (unsigned)e); });
   ArduinoOTA.begin();  setupWeb();
 }
 
@@ -922,7 +940,7 @@ void loop() {
   updateControl();
 
   uint32_t nowUs = micros();
-  if (nowUs - lastFrameUs >= 10000) {  // 100 Hz render
+  if (nowUs - lastFrameUs >= 10000 && !quietForUpdate) {  // 100 Hz render
     float dt = (nowUs - lastFrameUs) / 1e6f;
     lastFrameUs = nowUs;
     renderLights(dt);

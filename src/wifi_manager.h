@@ -93,6 +93,9 @@ static void setup() {
 // Called from loop().
 static void loop(uint32_t now) {
   if (apOn) dns.processNextRequest();
+  static uint32_t lastCheck = 0;                // the rest only needs a look four times a second
+  if (now - lastCheck < 250) return;
+  lastCheck = now;
   const bool up = WiFi.status() == WL_CONNECTED;
   if (up) {
     if (!linkUp) {                              // newly connected
@@ -130,22 +133,22 @@ static String jsonEsc(const String &s) {
   return o;
 }
 
-static String statusJson() {
-  String j = "{\"ssid\":\"" + jsonEsc(ssid) + "\",\"connected\":" + (linkUp ? "true" : "false");
-  j += ",\"ip\":\"" + (linkUp ? WiFi.localIP().toString() : String()) + "\"";
-  j += ",\"rssi\":" + String(linkUp ? WiFi.RSSI() : 0);
-  j += ",\"host\":\"" MDNS_NAME ".local\"";
-  j += ",\"ap\":" + String(apOn ? "true" : "false") + ",\"apssid\":\"" + jsonEsc(AP_SSID) + "\"";
-  j += ",\"apip\":\"" + AP_IP.toString() + "\"}";
-  return j;
+// One buffer on the stack, no heap: the page asks for this every few seconds.
+static void statusJson(char *out, size_t n) {
+  const String s = jsonEsc(ssid);
+  snprintf(out, n, "{\"ssid\":\"%s\",\"connected\":%s,\"ip\":\"%s\",\"rssi\":%d,\"host\":\"" MDNS_NAME ".local\","
+           "\"ap\":%s,\"apssid\":\"" AP_SSID "\",\"apip\":\"192.168.4.1\"}",
+           s.c_str(), linkUp ? "true" : "false", linkUp ? WiFi.localIP().toString().c_str() : "",
+           linkUp ? (int)WiFi.RSSI() : 0, apOn ? "true" : "false");
 }
-
 // Starts a scan the first time, then returns {"scanning":true} until it is done.
 static String scanJson() {
   const int n = WiFi.scanComplete();
   if (n == WIFI_SCAN_FAILED) { WiFi.scanNetworks(true); return "{\"scanning\":true}"; }
   if (n == WIFI_SCAN_RUNNING) return "{\"scanning\":true}";
-  String j = "{\"nets\":[";
+  String j;
+  j.reserve(1200);                              // one allocation for the whole list
+  j = "{\"nets\":[";
   int shown = 0;
   for (int i = 0; i < n && shown < 20; i++) {
     const String s = WiFi.SSID(i);

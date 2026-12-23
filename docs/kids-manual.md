@@ -130,8 +130,8 @@ crossing is off, it's crossing number 1, and the volume is normal. Then the cros
    Wi-Fi just for trains.
 4. Open the web browser (Safari or Chrome) and type **192.168.4.1**
 
-**On your home Wi-Fi:** a grown-up can put the crossing on your home's Wi-Fi in Train Conductor
-Settings. Then RR_Crossing goes away, and you open **crossing.local** instead, on any phone or
+**On your home Wi-Fi:** when a phone joins RR_Crossing, a page pops up that asks which Wi-Fi to
+use. A grown-up can pick your home Wi-Fi there, or tap **Skip** to just play. Then RR_Crossing goes away, and you open **crossing.local** instead, on any phone or
 tablet at home. If the home Wi-Fi isn't there, RR_Crossing comes back by itself.
 
 A computer works too. Grown-ups: step-by-step help for iPhone, Android, Windows and Mac is in

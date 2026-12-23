@@ -340,7 +340,7 @@ function apply(s){
  $('bell').checked=!!s.bell;
  const m=['idle','ACTIVE','lamp test'][s.mode];
  $('pill').textContent=m;$('pill').className='pill'+(s.mode?' live':'');
- $('status').textContent=s.mode?(`Active ${Math.floor(s.elapsed_ms/1000)}s · source: ${s.src}`+(s.ringing?' · bell ringing':'')+` · LEDs ~${s.led_ma} mA`+(s.plim?' (power-capped)':'')):'Crossing clear';
+ $('status').textContent=(s.mode?(`Active ${Math.floor(s.elapsed_ms/1000)}s · source: ${s.src}`+(s.ringing?' · bell ringing':'')+` · LEDs ~${s.led_ma} mA`+(s.plim?' (power-capped)':'')):'Crossing clear')+` · memory ${s.heap} KB free (lowest ${s.minheap})`;
  $('net').textContent=(s.ap?`Own Wi-Fi ${s.ap} (${s.apip})`:'')+(s.ap&&s.staip?' · ':'')+(s.staip?`Home Wi-Fi ${s.staip} · crossing.local`:'');
 }
 // Preview mirrors the firmware patterns (approximate; the strip is the reference).
@@ -386,7 +386,7 @@ function wsave(){const s=$('wssid').value.trim(),p=$('wpass').value;if(!s)return
  fetch('/api/wifi/save',{...WPOST,body:'ssid='+encodeURIComponent(s)+'&pass='+encodeURIComponent(p)}).then(r=>r.json()).then(wshow).catch(()=>{});}
 function wforget(){if(!confirm('Forget the home Wi-Fi? The crossing goes back to its own RR_Crossing Wi-Fi.'))return;
  $('wssid').value='';$('wpass').value='';fetch('/api/wifi/forget',WPOST).then(r=>r.json()).then(wshow).catch(()=>{});}
-wpoll();setInterval(wpoll,4000);
+wpoll();setInterval(()=>{if(document.querySelector('details.grown').open)wpoll();},4000);
 function fwup(){const f=$('fwfile').files[0],st=$('fwstat');if(!f){st.textContent='Choose the .bin file first.';return;}
  if(!confirm(`Update the crossing with ${f.name}? It restarts when done.`))return;
  const x=new XMLHttpRequest(),d=new FormData();d.append('firmware',f,f.name);
