@@ -317,9 +317,16 @@ Tap **Train Conductor Settings** to open:
 
 ## Idle eyes
 
-Leave the crossing alone for a minute and the two lamps come alive as a pair of **eyes**. A bright
-spot on each ring is the pupil: the eyes glance up, left and right, sometimes roll right round or
-go cross-eyed, and blink, while the colour drifts through the whole rainbow every 45 seconds.
+Leave the crossing alone for a minute and the two lamps come alive as a pair of **eyes**. A big
+bright spot on each ring is the pupil, on a faint eyeball, and the colour drifts through the whole
+rainbow every 45 seconds. What they do, at random:
+
+- look around, look up, look down;
+- blink, blink twice, or a slow sleepy blink;
+- **wink** with one eye or the other;
+- go cross-eyed, or wall-eyed;
+- roll right round, or go dizzy with each eye spinning its own way;
+- open wide in surprise.
 
 Anything puts the lamps straight back to normal: a tap on the page, any controller button, either
 push button, a train, or the crossing turning on. The eyes come back after another quiet minute.

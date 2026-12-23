@@ -248,8 +248,8 @@ France · Germany · UK yodel · Russia · Poland · 🎵 Soft chime · 📢 Sir
 ### 👀 The eyes
 
 If nobody touches the crossing for one minute, look at the two lamps: they turn into **eyes**! They
-look up, look left, look right, blink, and even go cross-eyed, and they slowly change colour
-like a rainbow. Press any button and they turn back into crossing lamps.
+look around, look up and down, blink, **wink** at you, go cross-eyed, roll right round, get dizzy,
+and open wide in surprise, and they slowly change colour like a rainbow. Press any button and they turn back into crossing lamps.
 
 ### 🌙 Night sounds
 

@@ -280,33 +280,48 @@ static inline float ringGap(float a, float b) {          // shortest way round a
   return d;
 }
 
+// What the eyes do, picked at random: look around (mostly), look up, look down, a wink with either
+// eye, a blink, a slow sleepy blink, a double blink, cross-eyed, wall-eyed, a roll right round, a
+// dizzy spin (each eye its own way) and a wide-eyed surprise.
 static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
-  static float pos[2] = {6, 6}, to[2] = {6, 6}, roll = 0;
-  static uint32_t nextLookMs = 0, nextBlinkMs = 0, blinkEndMs = 0;
-  if ((int32_t)(now - nextLookMs) >= 0) {
+  static float pos[2] = {6, 6}, to[2] = {6, 6}, roll = 0, rollDir[2] = {1, 1};
+  static uint32_t nextActMs = 0, nextBlinkMs = 0, lidEndMs[2] = {0, 0}, blinkAgainMs = 0, wideEndMs = 0;
+  auto shut = [&](int e, uint32_t ms) { lidEndMs[e] = now + ms; };
+  if ((int32_t)(now - nextActMs) >= 0) {
     const uint32_t r = esp_random();
-    const uint8_t pick = r % 16;
-    if (pick == 0) { roll = 12.0f; nextLookMs = now + 2200; }                 // roll the eyes right round
-    else if (pick == 1) { to[0] = 9; to[1] = 3; nextLookMs = now + 1400; }    // cross-eyed
-    else {
-      static const float LOOK[8] = {6, 6, 3, 9, 4.5f, 7.5f, 0, 6};            // mostly up, left and right
-      float g = LOOK[(r >> 8) % 8] + ((int)((r >> 16) % 100) - 50) * 0.012f;
-      if (g < 0) g += 12.0f;
-      to[0] = to[1] = g;
-      nextLookMs = now + 700 + (r >> 20) % 2600;
+    nextActMs = now + 900 + (r >> 20) % 2400;
+    switch (r % 22) {
+      case 0: roll = 12.0f; rollDir[0] = rollDir[1] = 1; nextActMs = now + 2200; break;         // roll right round
+      case 1: roll = 24.0f; rollDir[0] = 1; rollDir[1] = -1; nextActMs = now + 3200; break;     // dizzy
+      case 2: to[0] = 9; to[1] = 3; nextActMs = now + 1500; break;                              // cross-eyed
+      case 3: to[0] = 3; to[1] = 9; nextActMs = now + 1300; break;                              // wall-eyed
+      case 4: shut(0, 420); nextBlinkMs = now + 1500; break;                                    // wink, left eye
+      case 5: shut(1, 420); nextBlinkMs = now + 1500; break;                                    // wink, right eye
+      case 6: shut(0, 380); shut(1, 380); nextBlinkMs = now + 2500; break;                      // slow, sleepy blink
+      case 7: shut(0, 110); shut(1, 110); blinkAgainMs = now + 260; break;                      // double blink
+      case 8: wideEndMs = now + 900; to[0] = to[1] = 6; nextActMs = now + 1400; break;          // surprise!
+      case 9: case 10: to[0] = to[1] = 6; nextActMs = now + 1200 + (r >> 20) % 1500; break;     // look up
+      case 11: case 12: to[0] = to[1] = 0; nextActMs = now + 1000 + (r >> 20) % 1200; break;    // look down
+      default: {                                                                                // look around
+        static const float LOOK[8] = {3, 9, 3, 9, 4.5f, 7.5f, 1.5f, 10.5f};
+        float g = LOOK[(r >> 8) % 8] + ((int)((r >> 12) % 100) - 50) * 0.012f;
+        if (g < 0) g += 12.0f;
+        to[0] = to[1] = g;
+      }
     }
   }
-  if (roll > 0.0f) {                                    // one full turn, both eyes together
+  if (roll > 0.0f) {                                    // turning: one lap in 1.6 s
     const float step = fminf(roll, dt * 12.0f / 1.6f);
     roll -= step;
-    for (int e = 0; e < 2; e++) { to[e] += step; if (to[e] >= 12.0f) to[e] -= 12.0f; }
+    for (int e = 0; e < 2; e++) to[e] = fmodf(to[e] + rollDir[e] * step + 12.0f, 12.0f);
   }
   for (int e = 0; e < 2; e++) {
     pos[e] += ringGap(to[e], pos[e]) * fminf(1.0f, dt * 9.0f);                // quick, eased glance
     if (pos[e] < 0) pos[e] += 12.0f; else if (pos[e] >= 12.0f) pos[e] -= 12.0f;
   }
-  if ((int32_t)(now - nextBlinkMs) >= 0) { blinkEndMs = now + 130; nextBlinkMs = now + 2500 + esp_random() % 4500; }
-  const bool blink = (int32_t)(now - blinkEndMs) < 0;
+  if (blinkAgainMs && (int32_t)(now - blinkAgainMs) >= 0) { blinkAgainMs = 0; shut(0, 110); shut(1, 110); }
+  if ((int32_t)(now - nextBlinkMs) >= 0) { shut(0, 130); shut(1, 130); nextBlinkMs = now + 2500 + esp_random() % 4500; }   // ordinary blink
+  const bool wide = (int32_t)(now - wideEndMs) < 0;
   // colour: once round the rainbow every 45 s
   const float h = fmodf(now * (6.0f / 45000.0f), 6.0f), x = 1.0f - fabsf(fmodf(h, 2.0f) - 1.0f);
   const float rgb[6][3] = {{1, x, 0}, {x, 1, 0}, {0, 1, x}, {0, x, 1}, {x, 0, 1}, {1, 0, x}};
@@ -317,14 +332,15 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
     // the other way round from the left one (seen on the lamps, 2026-12-23: the same LED number
     // made one eye look in and the other out), so its LED for a direction is the mirror image.
     const float at = (e && RIGHT_RING_MIRRORED) ? fmodf(12.0f - pos[e], 12.0f) : pos[e];
+    const bool closed = (int32_t)(now - lidEndMs[e]) < 0;
     for (int k = 0; k < LEFT_COUNT; k++) {
       const float d = ringGap((float)k, at);
-      // a big bright pupil (about 4 LEDs wide) on a faint eyeball
-      target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = blink ? 0.0f : 0.12f + 0.88f * expf(-d * d / 2.2f);
+      // a big bright pupil (about 4 LEDs wide) on a faint eyeball; surprised eyes open wide
+      target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = closed ? 0.0f : wide ? 0.45f + 0.55f * expf(-d * d / 6.0f)
+                                                                        : 0.12f + 0.88f * expf(-d * d / 2.2f);
     }
   }
 }
-
 static float ledLevel[LED_COUNT];      // smoothed 0..1 per LED
 static volatile bool ledPowerLimited = false;
 static volatile float ledEstMa = 0.0f;
