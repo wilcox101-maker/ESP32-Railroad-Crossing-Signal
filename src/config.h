@@ -80,8 +80,8 @@
 
 // ---------------------------------------------------------------------------
 // Wi-Fi
-// The board always starts its own access point. If STA_SSID is not empty it
-// also joins that network (AP+STA), so the UI is reachable both ways.
+// Wi-Fi manager (wifi_manager.h), like WLED: the crossing joins the home Wi-Fi saved on the web
+// page, and starts its own access point whenever it isn't on that network.
 // ---------------------------------------------------------------------------
 // The crossing's own Wi-Fi. Name and password are printed in the docs and the kids' manual so
 // anyone can join; change them in local_config.h if you want a private one. WPA2 needs a
@@ -93,6 +93,13 @@
 #define AP_PASSWORD      "RR123456"
 #endif
 static_assert(sizeof(AP_PASSWORD) - 1 >= 8 && sizeof(AP_PASSWORD) - 1 <= 63, "AP_PASSWORD must be 8-63 characters (WPA2)");
+// Updates over Wi-Fi (OTA): PlatformIO's espota upload and the web page's firmware card both ask
+// for this password. Set your own in local_config.h for a private one.
+#ifndef OTA_PASSWORD
+#define OTA_PASSWORD     AP_PASSWORD
+#endif
+// Optional home Wi-Fi to try on the very first start (normally set on the web page instead,
+// see wifi_manager.h).
 #ifndef STA_SSID
 #define STA_SSID         ""
 #endif

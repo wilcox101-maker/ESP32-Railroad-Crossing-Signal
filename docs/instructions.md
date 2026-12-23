@@ -6,6 +6,8 @@
 3. [Building the mast](#building-the-mast)
 4. [Software and flashing](#software-and-flashing)
 5. [First use](#first-use)
+   - [Connecting a phone or computer](#connecting-a-phone-or-computer)
+   - [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi)
 6. [The two buttons](#the-two-buttons)
    - [Game controller (optional)](#game-controller)
 7. [The web page](#the-web-page)
@@ -71,7 +73,8 @@
    - `SITE_NAME`: the header on the web page, for example the name of your railroad.
    - Optional: `AP_SSID` / `AP_PASSWORD` for a private Wi-Fi name and password (8-63 characters).
      Without them the crossing uses **RR_Crossing** / **RR123456**.
-   - Optional: `STA_SSID` / `STA_PASSWORD` to also join your home Wi-Fi.
+   - Optional: `STA_SSID` / `STA_PASSWORD`: a home Wi-Fi to try on the very first start. It's easier
+     to set it on the web page, see [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi).
 
    `local_config.h` is never committed, so your names and passwords stay on your computer.
 4. **Flash:**
@@ -79,6 +82,13 @@
    - On Windows: run `.\flash.ps1`, or `.\flash.ps1 -Port COM9` for another port.
 
    `flash.ps1` builds, uploads and then shows the boot log.
+
+   **Over Wi-Fi**, once the crossing runs this firmware: `.\flash.ps1 -Ota` (PC and crossing on the
+   same Wi-Fi; it finds `crossing.local`, or add `-Target` and the crossing's address). Or, with no
+   PlatformIO: build the `.bin` (`.pio/build/esp32dev/firmware.bin`) and use **Firmware update** in
+   Train Conductor Settings. Both ask for the update password, which is the Wi-Fi password
+   **RR123456** unless you set `OTA_PASSWORD` in `local_config.h` (then pass `-Password`). The
+   board keeps two firmware slots, so a cut-off update leaves the old one running.
 5. **Serial log:** run `.\monitor.ps1` (or `pio device monitor`) at 115200 baud.
 
 ## First use
@@ -90,7 +100,8 @@
 
 ## Connecting a phone or computer
 
-The crossing makes its own Wi-Fi network. It has no internet; it is just for the crossing.
+Until it's on your home Wi-Fi, the crossing makes its own Wi-Fi network. It has no internet; it is
+just for the crossing. Phones usually open the crossing's page by themselves when they join it.
 
 | | |
 |---|---|
@@ -133,8 +144,31 @@ ESP32 will not start its Wi-Fi with a shorter one. The build stops with a messag
 - Type the address exactly: **192.168.4.1**, with dots, not commas.
 - Power the crossing off and on, and wait 5 seconds for the Wi-Fi to appear.
 
-If you set `STA_SSID` so the crossing also joins your home Wi-Fi, you can open
-http://crossing.local/ from any device on your home network.
+## Putting it on your home Wi-Fi
+
+The crossing can join your home Wi-Fi, like a WLED light: then any phone or computer at home can
+open it, with no network switching.
+
+1. Join **RR_Crossing** and open the page, as above.
+2. Open **Train Conductor Settings** at the bottom, and find the **Wi-Fi** card.
+3. Tap **Find Wi-Fi networks**, then tap your home Wi-Fi. Or type its name.
+4. Type the home Wi-Fi password and tap **Join this Wi-Fi**.
+5. The crossing joins, and its own **RR_Crossing** Wi-Fi turns off. If a phone was on RR_Crossing,
+   it stays on for 30 more seconds so the card can show the crossing's new address.
+6. Put the phone back on your home Wi-Fi and open **http://crossing.local/**. If that doesn't open
+   (some Android phones), use the address the card showed, or look for `crossing` in your router's
+   list of devices.
+
+**How it decides, the way WLED does:**
+- No home Wi-Fi saved: **RR_Crossing** is on.
+- Home Wi-Fi saved: it joins at power-up. If it isn't connected after 12 seconds, **RR_Crossing**
+  comes on, and it keeps trying the home Wi-Fi every 18 seconds (every 5 minutes while a phone is on
+  RR_Crossing, so that phone isn't knocked off).
+- On the home Wi-Fi: **RR_Crossing** is off. If the home Wi-Fi goes away for 12 seconds, it comes back.
+
+To go back to RR_Crossing only, tap **Forget it** on the Wi-Fi card. The home Wi-Fi name and
+password are kept on the board only. A settings reset (on the page, or SELECT + START on the
+controller) keeps them.
 
 ## The two buttons
 
@@ -231,7 +265,9 @@ Tap **Train Conductor Settings** to open:
 | Country preset | The 11 crossing styles, the same as the flag buttons |
 | Lights | Pattern (alternating, alternating with gap, unison, double-flash, wig-wag sweep, UK amber-then-red, German amber-then-red), colour, speed, brightness, LED or incandescent fade, white "safe" lamp, amber time |
 | Bell | Bell on/off, volume, strike rate, tune, strike in time with the lamps, silence after N seconds |
-| Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (asks first; Wi-Fi name and password don't change) |
+| Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (asks first; Wi-Fi settings don't change) |
+| Firmware update | Send a new firmware `.bin` over Wi-Fi, with the update password |
+| Wi-Fi | Join your home Wi-Fi (find networks, name, password), or forget it. See [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi) |
 
 - **Saving:** settings save automatically.
 - **Custom:** changing a light or bell setting by hand switches the style to *Custom*.
@@ -244,7 +280,8 @@ Tap **Train Conductor Settings** to open:
 | No sound | Volume above 0 and the bell enabled, then the amplifier wiring (BCLK 26, LRCLK 25, DIN 22) and its 5 V supply |
 | Sound distorts or the board resets at loud volume | Use a 2 A or better supply, add the 1000 µF capacitor, and keep LED brightness moderate |
 | No `RR_Crossing` Wi-Fi | Wait 5 seconds after power-up, then check the serial log for `[wifi] AP ...` |
-| Page loads but buttons do nothing | Reload the page. The phone must stay on the crossing's Wi-Fi |
+| Page loads but buttons do nothing | Reload the page. The phone must stay on the same Wi-Fi as the crossing |
+| Can't find the page after joining home Wi-Fi | Try http://crossing.local/, the address the Wi-Fi card showed, or the router's device list. Or switch the crossing off and on: if it can't reach the home Wi-Fi within 12 seconds, RR_Crossing comes back |
 | A train arrives on its own | The auto demo is on: set it to Off in Train Conductor Settings |
 | Lamps too dim | Raise brightness. If "power-capped" shows in the status, the 850 mA LED limit is in force |
 
@@ -265,3 +302,12 @@ Tap **Train Conductor Settings** to open:
 - `POST /api/fx?type=0-6`: choo-choo, air brakes, grinding brakes, clickety-clack, coupling cars,
   diesel engine, station chime.
 - `POST /api/reset`: back to the defaults.
+- `GET /api/wifi`: Wi-Fi status (home Wi-Fi name, connected, address, whether RR_Crossing is on).
+  The password is never sent back.
+- `GET /api/wifi/scan`: nearby Wi-Fi networks. The first call starts a scan and answers
+  `{"scanning":true}`; ask again until the list comes.
+- `POST /api/wifi/save?ssid=...&pass=...`: join that home Wi-Fi (password empty or 8-63 characters).
+- `POST /api/wifi/forget`: forget the home Wi-Fi and go back to RR_Crossing.
+- `POST /update?pw=<update password>`: a firmware `.bin` as a file upload (multipart). The crossing
+  restarts on success. PlatformIO's `espota` upload (port 3232) is there too, but the PC's firewall
+  must let the crossing connect back.

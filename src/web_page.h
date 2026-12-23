@@ -45,8 +45,9 @@ button.danger{background:transparent;border:2px solid #b3160a;color:#ff8a80;marg
 label{display:block;margin:12px 0 4px;font-size:.88rem;color:var(--mut)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 input[type=range]{width:100%}
+.wlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wlist button{flex:1 1 45%;text-align:left}
 input{accent-color:var(--sign)}
-select,input[type=number]{width:100%;padding:8px;border-radius:6px;border:1px solid #444;background:#111;color:var(--fg)}
+select,input[type=number],input[type=text],input[type=password],input[type=file]{box-sizing:border-box;width:100%;padding:8px;border-radius:6px;border:1px solid #444;background:#111;color:var(--fg)}
 input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw span{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid #444}
 .val{color:var(--fg);font-variant-numeric:tabular-nums}
@@ -230,13 +231,37 @@ details.grown>summary::-webkit-details-marker{display:none}
 </div>
 
 <div class="card">
+ <b>Wi-Fi</b>
+ <p class="status" id="wstat">&mdash;</p>
+ <div class="btns" style="margin-top:8px"><button class="small" onclick="wscan()">Find Wi-Fi networks</button></div>
+ <div class="wlist" id="wlist"></div>
+ <label>Home Wi-Fi name</label>
+ <input type="text" id="wssid" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false">
+ <label>Password</label>
+ <input type="password" id="wpass" maxlength="63" autocomplete="new-password">
+ <div class="btns" style="margin-top:10px"><button class="small" onclick="wsave()">Join this Wi-Fi</button><button class="small" onclick="wforget()">Forget it</button></div>
+ <div class="hint">The crossing joins your home Wi-Fi and turns its own RR_Crossing Wi-Fi off. Then open http://crossing.local/ (or the address shown above) on a phone or computer on the same Wi-Fi. If it can't join, or the home Wi-Fi goes away, RR_Crossing comes back within about 12 seconds. A settings reset keeps the home Wi-Fi.</div>
+</div>
+
+<div class="card">
+ <b>Firmware update</b>
+ <label>New firmware file (.bin)</label>
+ <input type="file" id="fwfile" accept=".bin">
+ <label>Update password</label>
+ <input type="password" id="fwpw" autocomplete="off">
+ <div class="btns" style="margin-top:10px"><button class="small" onclick="fwup()">Update</button></div>
+ <p class="status" id="fwstat"></p>
+ <div class="hint">For grown-ups. The password is the crossing's Wi-Fi password unless it was changed when the firmware was built. If an update is cut off, the crossing keeps running its old firmware.</div>
+</div>
+
+<div class="card">
  <b>Timing &amp; settings</b>
  <label>Auto-clear after (s, 0 = never)</label>
  <input type="number" id="auto" min="0" max="3600">
  <label>Trigger input clear delay (s)</label>
  <input type="number" id="tclr" min="0" max="600">
  <button class="danger" onclick="if(confirm('Reset all settings to the defaults (preset 1, USA / Canada classic gong)?'))post('/api/reset')">Reset all settings</button>
- <div class="hint">Puts every setting back to the defaults and clears the crossing. The Wi-Fi name and password don't change.</div>
+ <div class="hint">Puts every setting back to the defaults and clears the crossing. The Wi-Fi settings don't change.</div>
 </div>
 <p class="status" id="net"></p>
 </details>
@@ -316,7 +341,7 @@ function apply(s){
  const m=['idle','ACTIVE','lamp test'][s.mode];
  $('pill').textContent=m;$('pill').className='pill'+(s.mode?' live':'');
  $('status').textContent=s.mode?(`Active ${Math.floor(s.elapsed_ms/1000)}s · source: ${s.src}`+(s.ringing?' · bell ringing':'')+` · LEDs ~${s.led_ma} mA`+(s.plim?' (power-capped)':'')):'Crossing clear';
- $('net').textContent=`AP ${s.ap} (${s.apip})`+(s.staip?` · LAN ${s.staip}`:'');
+ $('net').textContent=(s.ap?`Own Wi-Fi ${s.ap} (${s.apip})`:'')+(s.ap&&s.staip?' · ':'')+(s.staip?`Home Wi-Fi ${s.staip} · crossing.local`:'');
 }
 // Preview mirrors the firmware patterns (approximate; the strip is the reference).
 const win=(p,a,b)=>p>=a&&p<b;
@@ -340,6 +365,34 @@ function anim(){const[lv,col]=levels();
  for(let i=0;i<N;i++){const v=lv[i];px[i].style.background=v>0.02?col:'#200';px[i].style.opacity=v>0.02?(0.35+0.65*v):1;
   px[i].style.boxShadow=v>0.5?`0 0 10px 2px ${col}`:'none';}
  requestAnimationFrame(anim);}
-function poll(){fetch('/api/state').then(r=>r.json()).then(s=>{t0=performance.now();apply(s);}).catch(()=>{}).finally(()=>setTimeout(poll,1000));}
+// Wi-Fi manager (wifi_manager.h). Network names go in with textContent, never as HTML.
+const WPOST={method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'}};
+function wshow(w){if(!w||w.error){if(w)alert(w.error);return;}
+ $('wstat').textContent=(w.connected?`On ${w.ssid}: ${w.ip} · ${w.host}`:(w.ssid?`Trying to join ${w.ssid}…`:'Not on a home Wi-Fi.'))
+  +(w.ap?` The crossing's own Wi-Fi ${w.apssid} is on (${w.apip}).`:'');
+ if(!$('wssid').value&&w.ssid)$('wssid').value=w.ssid;}
+function wpoll(){fetch('/api/wifi').then(r=>r.json()).then(wshow).catch(()=>{});}
+function bars(r){return r>-55?'▂▄▆█':r>-67?'▂▄▆':r>-78?'▂▄':'▂';}
+function wscan(){const L=$('wlist');L.textContent='Looking…';
+ (function go(){fetch('/api/wifi/scan').then(r=>r.json()).then(j=>{if(j.scanning){setTimeout(go,700);return;}
+  L.textContent='';if(!j.nets.length){L.textContent='No Wi-Fi found.';return;}
+  j.nets.forEach(n=>{const b=document.createElement('button');b.className='small';
+   b.textContent=`${n.lock?'🔒':'🔓'} ${n.ssid}  ${bars(n.rssi)}`;
+   b.onclick=()=>{$('wssid').value=n.ssid;$('wpass').value='';$('wpass').focus();};L.appendChild(b);});
+ }).catch(()=>{L.textContent='Could not look for Wi-Fi.';});})();}
+function wsave(){const s=$('wssid').value.trim(),p=$('wpass').value;if(!s)return;
+ if(p.length&&p.length<8){alert('Wi-Fi passwords are at least 8 characters.');return;}
+ if(!confirm(`Join "${s}"? This page then moves to that Wi-Fi: open http://crossing.local/ there.`))return;
+ fetch('/api/wifi/save',{...WPOST,body:'ssid='+encodeURIComponent(s)+'&pass='+encodeURIComponent(p)}).then(r=>r.json()).then(wshow).catch(()=>{});}
+function wforget(){if(!confirm('Forget the home Wi-Fi? The crossing goes back to its own RR_Crossing Wi-Fi.'))return;
+ $('wssid').value='';$('wpass').value='';fetch('/api/wifi/forget',WPOST).then(r=>r.json()).then(wshow).catch(()=>{});}
+wpoll();setInterval(wpoll,4000);
+function fwup(){const f=$('fwfile').files[0],st=$('fwstat');if(!f){st.textContent='Choose the .bin file first.';return;}
+ if(!confirm(`Update the crossing with ${f.name}? It restarts when done.`))return;
+ const x=new XMLHttpRequest(),d=new FormData();d.append('firmware',f,f.name);
+ x.upload.onprogress=e=>{if(e.lengthComputable)st.textContent=`Sending… ${Math.round(100*e.loaded/e.total)}%`;};
+ x.onload=()=>{st.textContent=x.status===200?'Done. The crossing is restarting: reload this page in about 10 seconds.':'Update failed: wrong password, or not a firmware file. The old firmware is still running.';};
+ x.onerror=()=>{st.textContent='The connection dropped. If the crossing restarted, reload this page.';};
+ x.open('POST','/update?pw='+encodeURIComponent($('fwpw').value));x.send(d);}function poll(){fetch('/api/state').then(r=>r.json()).then(s=>{t0=performance.now();apply(s);}).catch(()=>{}).finally(()=>setTimeout(poll,1000));}
 poll();anim();
 </script></body></html>)HTML";

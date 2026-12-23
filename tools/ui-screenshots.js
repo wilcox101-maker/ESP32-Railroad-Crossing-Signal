@@ -30,7 +30,7 @@ for (const [name, h, over] of scenes) {
   const openJs = over.open ? "addEventListener('DOMContentLoaded',()=>document.querySelector('details').open=true);" : '';
   const mock = `<style>html,body{width:420px;overflow:hidden}</style><script>
 performance.now=()=>0;
-const __R={'/api/state':${JSON.stringify(st)},'/api/bells':${JSON.stringify(bells)},'/api/presets':${JSON.stringify(presets)},'/api/horncalls':${JSON.stringify(calls)}};
+const __R={'/api/state':${JSON.stringify(st)},'/api/bells':${JSON.stringify(bells)},'/api/presets':${JSON.stringify(presets)},'/api/horncalls':${JSON.stringify(calls)},'/api/wifi':{ssid:'',connected:false,ip:'',rssi:0,host:'crossing.local',ap:true,apssid:'RR_Crossing',apip:'192.168.4.1'}};
 window.fetch=(u)=>Promise.resolve({json:()=>Promise.resolve(__R[u]||__R['/api/state'])});
 ${openJs}
 </script>`;

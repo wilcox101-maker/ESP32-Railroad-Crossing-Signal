@@ -12,6 +12,8 @@
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
+#include <ArduinoOTA.h>
+#include <Update.h>
 #include <Adafruit_NeoPixel.h>
 #include <driver/i2s.h>
 #include <math.h>
@@ -19,6 +21,7 @@
 #include "config.h"
 #include "audio_engine.h"
 #include "game_pad.h"
+#include "wifi_manager.h"
 #include "web_page.h"
 
 // ---------------------------------------------------------------------------
@@ -108,7 +111,6 @@ static Source        source = SRC_NONE;
 static uint32_t      activeSinceMs = 0;
 static uint32_t      triggerLastLowMs = 0;
 
-static String apSsid;
 
 // ---------------------------------------------------------------------------
 // Persistence
@@ -601,7 +603,7 @@ static const char *srcName(Source s) {
 
 static void sendState() {
   uint32_t now = millis();
-  String staIp = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : "";
+  String staIp = wifimgr::connected() ? WiFi.localIP().toString() : "";
   char json[1024];
   snprintf(json, sizeof(json),
     "{\"mode\":%u,\"src\":\"%s\",\"elapsed_ms\":%lu,\"ringing\":%s,"
@@ -617,7 +619,7 @@ static void sendState() {
     cfg.bellStopS, cfg.autoOffS, cfg.trigClearS, cfg.amberS,
     (unsigned)ledEstMa, ledPowerLimited ? "true" : "false",
     cfg.idleWhite, cfg.bellSync ? 1 : 0, cfg.preset, cfg.demoMin, sceneActive ? "true" : "false", (int)sceneType, (unsigned)scenePhase,
-    apSsid.c_str(), WiFi.softAPIP().toString().c_str(), staIp.c_str());
+    wifimgr::apOn ? AP_SSID : "", wifimgr::AP_IP.toString().c_str(), staIp.c_str());
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
@@ -774,28 +776,55 @@ static void setupWeb() {
     hornKindReq = (uint8_t)(argClamp("type", 0, 3, 0) + 1);   // 0 diesel, 1 steam, 2 P3, 3 EU
     sendState();
   });
-  server.onNotFound([] { server.send(404, "text/plain", "not found"); });
+  // Wi-Fi manager (wifi_manager.h): status, scan, join, forget. The password is never sent back.
+  server.on("/api/wifi", HTTP_GET, [] { server.send(200, "application/json", wifimgr::statusJson()); });
+  server.on("/api/wifi/scan", HTTP_GET, [] {
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", wifimgr::scanJson());
+  });
+  server.on("/api/wifi/save", HTTP_POST, [] {
+    const String s = server.arg("ssid"), p = server.arg("pass");
+    if (!wifimgr::valid(s, p)) { server.send(400, "application/json", "{\"error\":\"name 1-32 characters, password empty or 8-63\"}"); return; }
+    wifimgr::join(s, p);
+    server.send(200, "application/json", wifimgr::statusJson());
+  });
+  server.on("/api/wifi/forget", HTTP_POST, [] { wifimgr::forget(); server.send(200, "application/json", wifimgr::statusJson()); });
+  // Firmware update from the web page: POST /update?pw=<OTA_PASSWORD> with the .bin file. The new
+  // firmware goes into the spare app slot and only runs if it arrived whole.
+  static bool otaOk = false;
+  server.on("/update", HTTP_POST, [] {
+    server.sendHeader("Connection", "close");
+    server.send(otaOk ? 200 : 400, "application/json", otaOk ? "{\"ok\":true}" : "{\"error\":\"update failed or wrong password\"}");
+    if (otaOk) { delay(300); ESP.restart(); }
+  }, [] {
+    HTTPUpload &up = server.upload();
+    if (up.status == UPLOAD_FILE_START) {
+      otaOk = server.arg("pw") == OTA_PASSWORD;
+      if (!otaOk) { Serial.println("[ota] web update refused: wrong password"); return; }
+      stopCrossing();
+      Serial.printf("[ota] web update: %s\n", up.filename.c_str());
+      otaOk = Update.begin(UPDATE_SIZE_UNKNOWN);
+    } else if (up.status == UPLOAD_FILE_WRITE) {
+      if (otaOk && Update.write(up.buf, up.currentSize) != up.currentSize) otaOk = false;
+    } else if (up.status == UPLOAD_FILE_END) {
+      if (otaOk) otaOk = Update.end(true);
+      Serial.printf("[ota] web update %s (%u bytes)\n", otaOk ? "done" : "FAILED", (unsigned)up.totalSize);
+    } else if (up.status == UPLOAD_FILE_ABORTED) {
+      if (otaOk) Update.abort();
+      otaOk = false;
+    }
+  });
+  // Captive portal: while the crossing's own Wi-Fi is on, any other address (a phone checking for
+  // internet, or a typed web address) is sent to the crossing's page.
+  server.onNotFound([] {
+    if (wifimgr::apOn && server.hostHeader() != wifimgr::AP_IP.toString()) {
+      server.sendHeader("Location", "http://" + wifimgr::AP_IP.toString() + "/");
+      server.send(302, "text/plain", "");
+      return;
+    }
+    server.send(404, "text/plain", "not found");
+  });
   server.begin();
-}
-
-static void setupWifi() {
-  apSsid = AP_SSID;
-
-  bool useSta = strlen(STA_SSID) > 0;
-  WiFi.mode(useSta ? WIFI_AP_STA : WIFI_AP);
-  if (!WiFi.softAP(apSsid.c_str(), AP_PASSWORD)) Serial.println("[wifi] ERROR: access point did not start");
-  Serial.printf("[wifi] AP %s  http://%s/\n", apSsid.c_str(), WiFi.softAPIP().toString().c_str());
-
-  if (useSta) {
-    WiFi.begin(STA_SSID, STA_PASSWORD);
-    uint32_t t = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - t < 10000) delay(200);
-    if (WiFi.status() == WL_CONNECTED)
-      Serial.printf("[wifi] STA %s  http://%s/\n", STA_SSID, WiFi.localIP().toString().c_str());
-    else
-      Serial.println("[wifi] STA connect timed out; AP still available");
-  }
-  if (MDNS.begin(MDNS_NAME)) MDNS.addService("http", "tcp", 80);
 }
 
 // ---------------------------------------------------------------------------
@@ -872,13 +901,24 @@ void setup() {
   }
   xTaskCreatePinnedToCore(audioTask, "bell", 8192, nullptr, 5, nullptr, 0);
 
-  setupWifi();
-  setupWeb();
+  wifimgr::setup();
+  // Updates over Wi-Fi (arduino-esp32 ArduinoOTA, PlatformIO upload_protocol = espota). The
+  // default partition table has two app slots, so a failed or cut-off update leaves the old
+  // firmware running. mDNS is left to the Wi-Fi manager.
+  ArduinoOTA.setHostname(MDNS_NAME);
+  ArduinoOTA.setPassword(OTA_PASSWORD);
+  ArduinoOTA.setMdnsEnabled(false);
+  ArduinoOTA.onStart([] { stopCrossing(); Serial.println("[ota] update starting"); });
+  ArduinoOTA.onEnd([] { Serial.println("[ota] update done, restarting"); });
+  ArduinoOTA.onError([](ota_error_t e) { Serial.printf("[ota] update failed (%u)\n", (unsigned)e); });
+  ArduinoOTA.begin();  setupWeb();
 }
 
 void loop() {
   static uint32_t lastFrameUs = micros();
   server.handleClient();
+  wifimgr::loop(millis());
+  ArduinoOTA.handle();
   updateControl();
 
   uint32_t nowUs = micros();
