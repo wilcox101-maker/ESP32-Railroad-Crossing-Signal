@@ -156,6 +156,11 @@ You'll see this page:
 
 ![The phone page](photos/ui-1_idle_full.png)
 
+### The bar at the top
+
+The top of the page always stays in view. It shows the crossing's name, and a little bar that tells
+grown-ups about the board: its Wi-Fi, its address, the volume and more.
+
 ### ON and OFF
 
 The big green **ON** button turns the crossing on. The big red **OFF** button turns it off and

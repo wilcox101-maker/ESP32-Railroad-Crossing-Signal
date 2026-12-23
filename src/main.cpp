@@ -616,14 +616,16 @@ static const char *srcName(Source s) {
 static void sendState() {
   uint32_t now = millis();
   String staIp = wifimgr::connected() ? WiFi.localIP().toString() : "";
-  char json[1024];
+  char json[1280];
+  const String homeSsid = wifimgr::connected() ? wifimgr::jsonEsc(wifimgr::ssid) : String();
   snprintf(json, sizeof(json),
     "{\"mode\":%u,\"src\":\"%s\",\"elapsed_ms\":%lu,\"ringing\":%s,"
     "\"fpm\":%u,\"bri\":%u,\"style\":%u,\"pat\":%u,\"col\":\"#%06lX\","
     "\"bell\":%u,\"btype\":%u,\"vol\":%u,\"brate\":%u,\"tune\":%u,"
     "\"bstop\":%u,\"auto\":%u,\"tclr\":%u,\"amber\":%u,\"led_ma\":%u,\"plim\":%s,"
     "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
-    "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u}",
+    "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u,"
+    "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" __DATE__ "\"}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
     cfg.fpm, cfg.brightness, cfg.style, cfg.pattern, (unsigned long)(cfg.color & 0xFFFFFF),
@@ -632,7 +634,8 @@ static void sendState() {
     (unsigned)ledEstMa, ledPowerLimited ? "true" : "false",
     cfg.idleWhite, cfg.bellSync ? 1 : 0, cfg.preset, cfg.demoMin, sceneActive ? "true" : "false", (int)sceneType, (unsigned)scenePhase,
     wifimgr::apOn ? AP_SSID : "", "192.168.4.1", staIp.c_str(),
-    (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024));
+    (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024),
+    homeSsid.c_str(), wifimgr::connected() ? (int)WiFi.RSSI() : 0, (unsigned long)(now / 1000));
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }

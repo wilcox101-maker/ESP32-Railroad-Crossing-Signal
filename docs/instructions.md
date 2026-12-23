@@ -156,7 +156,7 @@ ESP32 will not start its Wi-Fi with a shorter one. The build stops with a messag
 On your home Wi-Fi the router picks the address (something like `192.168.1.23`), and it can change.
 Find it in any of these places:
 - the Wi-Fi setup page and the **Wi-Fi** card show it right after joining;
-- the last line of Train Conductor Settings shows it ("Home Wi-Fi 192.168.x.x");
+- the task bar at the top of the page shows it;
 - your router's list of devices, under the name `crossing`;
 - the serial log at power-up: `[wifi] on <name>  http://<address>/`.
 
@@ -252,8 +252,19 @@ Y clickety-clack, L station chime, R air brakes.
 "Reset!" when it is done. The Wi-Fi settings do not change.
 ## The web page
 
-The top of the page is for a young child:
+A header stays at the top while you scroll. It shows the name, whether the crossing is active,
+and a **task bar** about the board (swipe it sideways for the rest):
 
+| On the task bar | Meaning |
+|---|---|
+| 📶 name and bars, or 📡 RR_Crossing | The home Wi-Fi it's on and its signal, or its own Wi-Fi |
+| `192.168.x.x` | The crossing's address right now |
+| 🔊 60% | Volume |
+| 💾 126 KB free | Free memory |
+| ⏱ 2h 14m | Time since it was powered up |
+| Firmware Dec 23 2026 | The date its firmware was built |
+
+Below that, the page is for a young child:
 - **Status banner:** says what is happening, for example "The steam train is coming!",
   "Here it goes!", "Wave at the caboose!" or "Bye-bye, freight train!"
 - **ON / OFF:** OFF stops everything at once: the crossing, any train, horns, whistles, bells

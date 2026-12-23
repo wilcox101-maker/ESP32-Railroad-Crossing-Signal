@@ -14,7 +14,13 @@ static const char INDEX_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
 body{margin:0;font-family:system-ui,sans-serif;color:var(--fg);background-color:var(--bg);
  background-image:radial-gradient(#2a241e 1px,transparent 1.5px),radial-gradient(#1d1915 1px,transparent 1.5px);
  background-size:9px 9px,13px 13px;background-position:0 0,4px 6px}
-header{padding:12px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0e0c0a}
+/* Stays at the top while the page scrolls: name, state, and a task bar about the board */
+.top{position:sticky;top:0;z-index:9;box-shadow:0 3px 8px #000a}
+.bar{display:flex;gap:6px;overflow-x:auto;padding:0 10px 7px;background:#0e0c0a;font-size:.74rem;color:var(--mut);white-space:nowrap;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.bar span{background:#1d1915;border:1px solid #352e27;border-radius:6px;padding:2px 7px}
+.bar b{color:var(--fg);font-weight:600}
+header{padding:12px 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0e0c0a}
 .brand{display:flex;align-items:center;gap:10px}
 h1{font-size:1.15rem;margin:0;letter-spacing:.06em;text-transform:uppercase;font-family:"Arial Narrow",Arial,sans-serif;font-stretch:condensed;font-weight:800}
 /* Track under the header: two steel rails over wooden ties */
@@ -89,13 +95,14 @@ details.grown>summary{cursor:pointer;padding:12px 14px;margin-bottom:14px;border
  border:1px solid #352e27;color:var(--mut);font-weight:700;list-style:none}
 details.grown>summary::-webkit-details-marker{display:none}
 </style></head><body>
-<header><div class="brand">
+<div class="top"><header><div class="brand">
 <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(20 20)">
 <rect x="-19" y="-4" width="38" height="8" rx="1" fill="#f4f1e8" stroke="#111" stroke-width="1.5" transform="rotate(35)"/>
 <rect x="-19" y="-4" width="38" height="8" rx="1" fill="#f4f1e8" stroke="#111" stroke-width="1.5" transform="rotate(-35)"/>
 <circle r="2" fill="#111"/></g></svg>
 <h1>)HTML" SITE_NAME R"HTML(</h1></div><span id="pill" class="pill">idle</span></header>
-<div class="track"></div>
+<div class="bar" id="bar" aria-label="Board status"><span id="b_net">&mdash;</span><span id="b_ip"></span><span id="b_vol"></span><span id="b_mem"></span><span id="b_up"></span><span id="b_fw"></span></div>
+<div class="track"></div></div>
 <main>
 <div class="card mast">
  <div class="strip" id="strip"></div>
@@ -341,6 +348,14 @@ function apply(s){
  const m=['idle','ACTIVE','lamp test'][s.mode];
  $('pill').textContent=m;$('pill').className='pill'+(s.mode?' live':'');
  $('status').textContent=(s.mode?(`Active ${Math.floor(s.elapsed_ms/1000)}s · source: ${s.src}`+(s.ringing?' · bell ringing':'')+` · LEDs ~${s.led_ma} mA`+(s.plim?' (power-capped)':'')):'Crossing clear')+` · memory ${s.heap} KB free (lowest ${s.minheap})`;
+ // Task bar: which Wi-Fi, address, volume, memory, time since power-up, firmware build
+ const up=s.up,ut=up<60?`${up}s`:up<3600?`${Math.floor(up/60)}m`:up<86400?`${Math.floor(up/3600)}h ${Math.floor(up%3600/60)}m`:`${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h`;
+ $('b_net').textContent=s.staip?`📶 ${s.ssid} ${bars(s.rssi)}`:`📡 ${s.ap||'no Wi-Fi'}`;
+ $('b_ip').textContent=s.staip||s.apip;
+ $('b_vol').textContent=`🔊 ${s.vol}%`;
+ $('b_mem').textContent=`💾 ${s.heap} KB free`;
+ $('b_up').textContent=`⏱ ${ut}`;
+ $('b_fw').textContent=`Firmware ${s.fw}`;
  $('net').textContent=(s.ap?`Own Wi-Fi ${s.ap} (${s.apip})`:'')+(s.ap&&s.staip?' · ':'')+(s.staip?`Home Wi-Fi ${s.staip} · crossing.local`:'');
 }
 // Preview mirrors the firmware patterns (approximate; the strip is the reference).
