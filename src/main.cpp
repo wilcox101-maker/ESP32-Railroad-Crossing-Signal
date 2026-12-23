@@ -312,11 +312,16 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
   const float rgb[6][3] = {{1, x, 0}, {x, 1, 0}, {0, 1, x}, {0, x, 1}, {x, 0, 1}, {1, 0, x}};
   const float *c = rgb[(int)h % 6];
   col = ((uint32_t)(c[0] * 255) << 16) | ((uint32_t)(c[1] * 255) << 8) | (uint32_t)(c[2] * 255);
-  for (int e = 0; e < 2; e++)
+  for (int e = 0; e < 2; e++) {
+    // pos[] is a direction (0 down, 3 left, 6 up, 9 right). On the built signal the right ring runs
+    // the other way round from the left one (seen on the lamps, 2026-12-23: the same LED number
+    // made one eye look in and the other out), so its LED for a direction is the mirror image.
+    const float at = (e && RIGHT_RING_MIRRORED) ? fmodf(12.0f - pos[e], 12.0f) : pos[e];
     for (int k = 0; k < LEFT_COUNT; k++) {
-      const float d = ringGap((float)k, pos[e]);
+      const float d = ringGap((float)k, at);
       target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = blink ? 0.0f : 0.20f + 0.62f * expf(-d * d / 1.3f);
     }
+  }
 }
 
 static float ledLevel[LED_COUNT];      // smoothed 0..1 per LED
@@ -404,7 +409,7 @@ static void renderLights(float dt) {
       // The base is just bright enough that the LEDs can still show amber, not plain red.
       const float lvl = (0.24f + 0.18f * expf(-d * d / 3.2f)) * breathe;
       target[LEFT_FIRST + k] = lvl;
-      target[RIGHT_FIRST + (RIGHT_COUNT - k) % RIGHT_COUNT] = lvl;
+      target[RIGHT_FIRST + (RIGHT_RING_MIRRORED ? k : (RIGHT_COUNT - k) % RIGHT_COUNT)] = lvl;   // a mirrored pair
     }
   }
 
