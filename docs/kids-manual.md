@@ -243,6 +243,7 @@ France · Germany · UK yodel · Russia · Poland · 🎵 Soft chime · 📢 Sir
 | ⛽ **Diesel engine** | a diesel engine rumbling |
 | 🔗 **Coupling cars** | CLANK! cars hooking together |
 | 👋 **All aboard!** | the conductor calls, then a whistle |
+| 🎵 **Signal box tune** | a happy little tune on wooden bars |
 | 🚉 **Station chime** | the station's ding-dong |
 
 ### 👀 The eyes

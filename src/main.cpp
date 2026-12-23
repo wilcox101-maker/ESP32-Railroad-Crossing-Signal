@@ -1096,6 +1096,7 @@ static void setupWeb() {
   // One-shot sounds: type = index into FX_NAMES (extra_fx.h)
   server.on("/api/fx", HTTP_POST, [] { fxReq = (int8_t)argClamp("type", 0, NUM_FX - 1, 0); sendState(); });
   server.on("/api/allaboard", HTTP_POST, [] { allAboardReq = true; sendState(); });
+  server.on("/api/tune", HTTP_POST, [] { tuneReq = true; sendState(); });
   server.on("/api/trains", HTTP_GET, [] {
     String j; j.reserve(640); j = "[";
     for (int i = 0; i < NUM_TRAINS; i++) { if (i) j += ","; j += "\""; j += TRAINS[i].name; j += "\""; }

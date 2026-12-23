@@ -19,6 +19,10 @@ int main() {
   check("then the horn has stopped", e.horn.kind == 0);
   check("and the new sound plays", e.fx.kind == FX_CHOO);
 
+  fresh(); tuneReq = true; run(0.5f);
+  check("the tune plays", e.tune.on);
+  hornKindReq = 1; run(0.3f);
+  check("a horn takes over from the tune", !e.tune.on && e.horn.kind == 1);
   fresh(); allAboardReq = true; run(0.5f);
   check("All aboard! speaks", e.voice.on && e.whistleIn > 0);
   locoBellReq = true; run(0.2f);

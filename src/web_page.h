@@ -170,6 +170,7 @@ details.grown>summary::-webkit-details-marker{display:none}
   <button class="snd" onclick="fx(4)"><span>&#128279;</span>Coupling cars</button>
   <button class="snd wide" onclick="post('/api/allaboard')"><span>&#128075;</span>All aboard!</button>
   <button class="snd wide chime" onclick="fx(6)"><span>&#128649;</span>Station chime</button>
+  <button class="snd wide" onclick="post('/api/tune')"><span>&#127925;</span>Signal box tune</button>
  </div>
 </div>
 

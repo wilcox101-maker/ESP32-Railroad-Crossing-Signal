@@ -299,8 +299,9 @@ Below that, the page is for a young child:
 - **Pick a bell!:** all 13 bells. A tap rings the bell for 3 seconds and makes it the
   crossing's bell. Picking a crossing brings back that country's own bell.
 - **Make a sound!:** horn, steam whistle, engine bell, crossing bell, choo-choo, clickety-clack,
-  air brakes, grinding brakes, diesel engine, coupling cars, station chime, and "All aboard!" (a
-  spoken "All aboard!" and then the conductor's whistle).
+  air brakes, grinding brakes, diesel engine, coupling cars, station chime, "All aboard!" (a
+  spoken "All aboard!" and then the conductor's whistle), and the **Signal box tune**, a short
+  original melody on a soft wooden marimba sound, like a ringtone (`POST /api/tune`).
 
 ## Train Conductor Settings
 

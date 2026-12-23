@@ -90,6 +90,7 @@ int main(int argc, char **argv) {
     render("night_all", 120, [&] { nightLayers = NL_ALL; nightOn = true; });
     nightOn = false;
   }
+  if (want("tune")) render("tune", 1, [&] { tuneReq = true; });
   if (want("voice")) render("all_aboard", 1, [&] { allAboardReq = true; });
   if (want("voice")) render("six_seven_reset", 1, [&] { resetSayReq = true; });
   if (want("voice")) render("reset_after_stop", 1, [&] { silenceAll = true; resetSayReq = true; });   // as on the board
