@@ -271,11 +271,17 @@ and a **task bar** about the board (swipe it sideways for the rest):
 | ⏱ 2h 14m | Time since it was powered up |
 | Firmware Dec 23 2026 | The date its firmware was built |
 
+Under the header, the **two lamps** are drawn as rings of 12 LEDs, placed where the LEDs really
+sit (from the eye calibration). They follow the crossing's flashing, and when the eyes, the
+night-light or the calibration spot are on, they show the real LEDs live.
+
 Below that, the page is for a young child:
 - **Status banner:** says what is happening, for example "The steam train is coming!",
   "Here it goes!", "Wave at the caboose!" or "Bye-bye, freight train!"
 - **ON / OFF:** OFF stops everything at once: the crossing, any train, horns, whistles, bells
   and the voice.
+- **The eyes:** **Wake up the eyes** shows the [idle eyes](#idle-eyes) straight away, for two
+  minutes or until anything is pressed.
 - **Night sounds:** a sleepy night by the tracks, with a sleep timer. See [Night sounds](#night-sounds).
 - **My sounds!:** appears once you have added recordings of your own (see
   [Train Conductor Settings](#train-conductor-settings)). One button per sound.
@@ -379,7 +385,8 @@ a real train you recorded, anything. They get their own **My sounds!** buttons o
 they take turns with the other sounds.
 
 1. Open **Train Conductor Settings**, then **My sounds**, and type a short name in a free row.
-2. **Record:** tap **🎙**. The phone offers its recorder; record, and the sound comes back to the
+2. **Record:** tap **🎙** (it shows as **🎥** on an iPhone or iPad, where it opens the camera:
+   record a short video and tap **Use Video**; only the sound is kept). The sound comes back to the
    page. Or **upload:** tap **📁** and pick a sound file already on the device (m4a, mp3, wav; a
    video with sound works too).
 3. The page keeps the first 5 seconds, makes it as loud as it can be without distortion, converts
@@ -426,6 +433,9 @@ the board's 1.4 MB file area, so all ten fit. A settings reset keeps them.
 - `POST /api/fx?type=0-6`: choo-choo, air brakes, grinding brakes, clickety-clack, coupling cars,
   diesel engine, station chime.
 - `POST /api/reset`: back to the defaults.
+- `POST /api/eyes`: wake the idle eyes now. `GET /api/leds`: what the 24 LEDs show right now, as
+  `RRGGBB` hex. `POST /api/eyecal`: eye calibration (`eye=0|1` with `turn=-1|1` or `flip=1`,
+  `dir=0..11` for the test spot, `done=1`).
 - `POST /api/night?min=N`: night sounds for N minutes (0 stops, 9999 has no limit).
   `layers=<bits>` picks the layers (1 insects, 2 frogs, 4 wind, 8 rain, 16 thunder, 32 animals,
   64 far trains) and `light=0|1` the night-light.

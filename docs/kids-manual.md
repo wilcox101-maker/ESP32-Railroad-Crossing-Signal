@@ -251,6 +251,9 @@ If nobody touches the crossing for one minute, look at the two lamps: they turn 
 look around, look up and down, blink, **wink** at you, go cross-eyed, roll right round, get dizzy,
 and open wide in surprise, and they slowly change colour like a rainbow. Press any button and they turn back into crossing lamps.
 
+Can't wait a whole minute? On the phone page, tap **👀 Wake up the eyes**. The page shows the two
+lamps too, so you can watch the eyes there.
+
 ### 🌙 Night sounds
 
 Time for bed? Tap **15m**, **30m**, **1h**, **2h** or **∞** (all night) and listen to a sleepy night

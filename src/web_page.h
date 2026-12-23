@@ -35,9 +35,10 @@ main{max-width:540px;margin:auto;padding:14px}
  box-shadow:0 0 0 2px var(--sign);font-family:"Arial Narrow",Arial,sans-serif;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.85rem}
 /* Lamp panel: the crossing mast's black backplate */
 .mast{background:#0b0b0b;border:2px solid #333;border-radius:12px;padding:10px 6px 8px}
-.strip{display:flex;gap:3px;justify-content:center;margin:6px 0 4px}
-.px{width:15px;height:28px;border-radius:3px;background:#200}
-.strip .gap{width:14px}
+/* The two lamps, each a ring of 12 LEDs, drawn where the LEDs really sit (from the eye calibration) */
+.strip{display:flex;gap:26px;justify-content:center;margin:8px 0 4px}
+.ring{position:relative;width:112px;height:112px;border-radius:50%;background:#050505;border:3px solid #2a2a2a}
+.px{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#200}
 .xbuck{text-align:center;color:var(--mut);font-size:.75rem;letter-spacing:.3em;margin-top:6px}
 .btns{display:flex;gap:10px}
 button{flex:1;padding:14px;border:0;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;background:#3a332c;color:var(--fg);
@@ -107,7 +108,7 @@ details.grown>summary::-webkit-details-marker{display:none}
 <main>
 <div class="card mast">
  <div class="strip" id="strip"></div>
- <div class="xbuck">LED 1-12 &nbsp;·&nbsp; LED 13-24</div>
+ <div class="xbuck">LEFT LAMP &nbsp;·&nbsp; RIGHT LAMP</div>
 </div>
 
 <div class="banner" id="banner">Crossing is quiet</div>
@@ -170,6 +171,12 @@ details.grown>summary::-webkit-details-marker{display:none}
   <button class="snd wide" onclick="post('/api/allaboard')"><span>&#128075;</span>All aboard!</button>
   <button class="snd wide chime" onclick="fx(6)"><span>&#128649;</span>Station chime</button>
  </div>
+</div>
+
+<div class="card">
+ <b>The eyes</b>
+ <div class="hint">Leave the crossing alone for a minute and its lamps turn into eyes. Or wake them up now!</div>
+ <div class="sounds" style="margin-top:10px"><button class="snd wide" onclick="post('/api/eyes')"><span>&#128064;</span>Wake up the eyes</button></div>
 </div>
 
 <div class="card">
@@ -281,6 +288,7 @@ details.grown>summary::-webkit-details-marker{display:none}
 <div class="card">
  <b>My sounds</b>
  <div class="hint">Add up to 10 of your own sounds, 5 seconds each: a voice, a real train, anything. Type a name, then tap 🎙 to record with this phone, or 📁 to upload a sound file from it. The page shortens and converts it. If 🎙 only offers files or video on your phone, record with its own recorder first (Voice Memos on iPhone, then Share and Save to Files) and use 📁.</div>
+ <div class="hint" id="cliphint" style="margin-top:6px"></div>
  <div id="cliprows"></div>
  <p class="status" id="clipstat"></p>
 </div>
@@ -314,8 +322,14 @@ let S=null,t0=performance.now(),base=0;
 const N=24,px=[];
 const TRAIN_NAMES=['freight train','steam train','passenger train','bullet train','European train','trolley'];
 const TRAIN_EMOJI=['\u{1F683}','\u{1F682}','\u{1F686}','\u{1F684}','\u{1F688}','\u{1F68B}'];
-(function(){const st=$('strip');for(let i=0;i<N;i++){if(i===12){const g=document.createElement('div');g.className='gap';st.appendChild(g);}
- const d=document.createElement('div');d.className='px';st.appendChild(d);px.push(d);}})();
+(function(){const st=$('strip');for(let e=0;e<2;e++){const r=document.createElement('div');r.className='ring';st.appendChild(r);
+ for(let k=0;k<12;k++){const d=document.createElement('div');d.className='px';r.appendChild(d);px.push(d);}}})();
+// Put each LED where it sits on its ring: direction 0 is the bottom, 3 the left, 6 the top, 9 the right.
+let CALKEY='';
+function placeLeds(cal){const key=cal.join();if(key===CALKEY)return;CALKEY=key;
+ for(let i=0;i<N;i++){const e=i<12?0:1,k=i%12,rot=cal[2*e]/2,dir=cal[2*e+1]?rot-k:k-rot,a=dir*Math.PI/6;
+  px[i].style.left=(50-38*Math.sin(a))+'%';px[i].style.top=(50+38*Math.cos(a))+'%';}}
+placeLeds([22,1,0,0]);
 ['#ff0a00','#ff2000','#ff6a00','#ffb000','#ffffff','#00ff40','#0060ff'].forEach(c=>{const s=document.createElement('span');
  s.style.background=c;s.onclick=()=>setv({col:c});$('sw').appendChild(s);});
 function post(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b||''}).then(r=>r.json()).then(s=>{t0=performance.now();apply(s);}).catch(()=>{});}
@@ -366,7 +380,9 @@ function banner(s){
   return [`${e} The ${n} is coming!`,`${e} Here it goes! ${e}`,'\u{1F44B} Wave at the caboose!',`Bye-bye, ${n}! \u{1F44B}`][s.tphase]||'';}
  if(s.mode===1)return '\u{1F6A8} Crossing is ON';
  if(s.mode===2)return 'Lamp test';
+ if(s.lamps===3)return 'Lining up the eyes';
  if(s.night)return '\u{1F319} Night sounds';
+ if(s.lamps===1)return '\u{1F440} The eyes are looking around';
  return 'Crossing is quiet';}
 function apply(s){
  const first=!S;S=s;base=s.elapsed_ms;const ed=document.activeElement;
@@ -386,6 +402,7 @@ function apply(s){
  $('pill').textContent=m;$('pill').className='pill'+(s.mode?' live':'');
  $('status').textContent=(s.mode?(`Active ${Math.floor(s.elapsed_ms/1000)}s · source: ${s.src}`+(s.ringing?' · bell ringing':'')+` · LEDs ~${s.led_ma} mA`+(s.plim?' (power-capped)':'')):'Crossing clear')+` · memory ${s.heap} KB free (lowest ${s.minheap})`;
  nightShow(s);
+ if(s.cal)placeLeds(s.cal);
  if(s.cal)$('calstat').textContent=`Left lamp: turned ${s.cal[0]/2} LEDs${s.cal[1]?', flipped':''} · Right lamp: turned ${s.cal[2]/2} LEDs${s.cal[3]?', flipped':''}`;
  // Task bar: which Wi-Fi, address, volume, memory, time since power-up, firmware build
  const up=s.up,ut=up<60?`${up}s`:up<3600?`${Math.floor(up/60)}m`:up<86400?`${Math.floor(up/3600)}h ${Math.floor(up%3600/60)}m`:`${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h`;
@@ -415,7 +432,18 @@ function levels(){
   case 5:if(e<S.amber*1000){l=r=1;col='#ff6a00';}else{const p2=((e-S.amber*1000)%T)/T;l=p2<.5;r=!l;}break;
   default:l=p<.5;r=!l;}
  for(let i=0;i<12;i++){out[i]=+l;out[i+12]=+r;}return[out,col];}
-function anim(){const[lv,col]=levels();
+// While the eyes, the night-light or the calibration spot are on, the rings show the real LEDs
+// (/api/leds, four times a second); otherwise they follow the crossing pattern above.
+let LIVE=null,liveBusy=false;
+setInterval(()=>{if(!S||!S.lamps){LIVE=null;return;}if(liveBusy)return;liveBusy=true;
+ fetch('/api/leds').then(r=>r.text()).then(t=>{if(t.length>=N*6)LIVE=t;}).catch(()=>{}).finally(()=>{liveBusy=false;});},250);
+function anim(){
+ if(LIVE&&S&&S.lamps){for(let i=0;i<N;i++){const r=parseInt(LIVE.substr(6*i,2),16),g=parseInt(LIVE.substr(6*i+2,2),16),b=parseInt(LIVE.substr(6*i+4,2),16),m=Math.max(r,g,b);
+   if(m<1){px[i].style.background='#111';px[i].style.opacity=1;px[i].style.boxShadow='none';continue;}
+   const c=`rgb(${Math.round(255*r/m)},${Math.round(255*g/m)},${Math.round(255*b/m)})`,v=Math.min(1,Math.sqrt(m/120));   // LEDs look far brighter than their number
+   px[i].style.background=c;px[i].style.opacity=0.2+0.8*v;px[i].style.boxShadow=v>0.6?`0 0 10px 2px ${c}`:'none';}
+  requestAnimationFrame(anim);return;}
+ const[lv,col]=levels();
  for(let i=0;i<N;i++){const v=lv[i];px[i].style.background=v>0.02?col:'#200';px[i].style.opacity=v>0.02?(0.35+0.65*v):1;
   px[i].style.boxShadow=v>0.5?`0 0 10px 2px ${col}`:'none';}
  requestAnimationFrame(anim);}
@@ -455,6 +483,7 @@ function nightShow(s){NTILE.forEach((b,i)=>b.classList.toggle('sel',!!(s.nlay&NL
 // My sounds (clip_player.h): the page turns any recording into 5 s of mono 16 kHz mu-law and
 // sends it to slot N. Names go in with textContent / value, never as HTML.
 const NCLIP=10;let CL=null;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function ulaw(x){let s=Math.max(-32635,Math.min(32635,Math.round(x*32767))),sg=s<0?0x80:0;if(s<0)s=-s;s+=0x84;
  let e=7;for(let m=0x4000;(s&m)===0&&e>0;m>>=1)e--;return (~(sg|(e<<4)|((s>>(e+3))&15)))&255;}
 async function clipConvert(file){
@@ -479,7 +508,7 @@ function clipShow(j){if(!j||j.error){if(j)$('clipstat').textContent=j.error;retu
  const R=$('cliprows');if(!R.children.length)for(let i=0;i<NCLIP;i++){const d=document.createElement('div');d.className='cliprow';
   // Two ways in: 🎙 asks the phone to record now (the "capture" hint; a phone that ignores it shows
   // its file picker instead), 📁 picks a file already on the device.
-  d.innerHTML=`<b>${i+1}</b><input type="text" maxlength="20" placeholder="Name"><input type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg"><input type="file" accept="audio/*" capture><button title="Record now">🎙</button><button title="Upload a file">📁</button><button title="Play">▶</button><button title="Delete">✕</button>`;
+  d.innerHTML=`<b>${i+1}</b><input type="text" maxlength="20" placeholder="Name"><input type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg"><input type="file" accept="audio/*" capture><button title="Record now">${IOS?"🎥":"🎙"}</button><button title="Upload a file">📁</button><button title="Play">▶</button><button title="Delete">✕</button>`;
   const [,nm,fi,rec,recb,add,pl,del]=d.children;add.onclick=()=>fi.click();fi.onchange=()=>clipSend(i,fi,nm);
   recb.onclick=()=>rec.click();rec.onchange=()=>clipSend(i,rec,nm);
   pl.onclick=()=>post('/api/clip/play','slot='+i);
@@ -495,6 +524,7 @@ async function clipSend(i,fi,nm){const f=fi.files[0],st=$('clipstat');if(!f)retu
   const r=await fetch(`/api/clip?slot=${i}&name=${encodeURIComponent(name)}`,{method:'POST',body:d});
   clipShow(await r.json());post('/api/clip/play','slot='+i);
  }catch(e){st.textContent='This phone could not read that file as sound. Try another recording or file type.';}}
+$('cliphint').textContent=IOS?'On this iPhone or iPad, 🎥 opens the camera: record a short video and tap Use Video. Only the sound is kept, the first 5 seconds.':'🎙 opens this device\u2019s sound recorder. Only the first 5 seconds are kept.';
 clipLoad();
 function fwup(){const f=$('fwfile').files[0],st=$('fwstat');if(!f){st.textContent='Choose the .bin file first.';return;}
  if(!confirm(`Update the crossing with ${f.name}? It restarts when done.`))return;

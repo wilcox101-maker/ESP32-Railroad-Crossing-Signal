@@ -281,7 +281,11 @@ static void audioTask(void *) {
 // ---------------------------------------------------------------------------
 #define IDLE_EYES_MS 60000UL
 static uint32_t lastActivityMs = 0;
-static inline void touchActivity() { lastActivityMs = millis(); }
+static uint32_t eyesForceUntilMs = 0;     // "wake the eyes" on the page: show them now, for 2 minutes
+static inline void touchActivity() { lastActivityMs = millis(); eyesForceUntilMs = 0; }
+// What the lamps are showing, for the page: 0 the crossing (or dark), 1 eyes, 2 night-light, 3 calibration.
+static volatile uint8_t lampShow = 0;
+static uint8_t lastRgb[LED_COUNT][3];     // the colours last sent to the LEDs (the page draws them)
 
 static inline float ringGap(float a, float b) {          // shortest way round a 12-LED ring, signed
   float d = a - b;
@@ -459,8 +463,9 @@ static void renderLights(float dt) {
   // LEDs, LED 1 at 6 o'clock and numbered clockwise (config.h). A soft glow travels once round
   // the ring every 48 s over a faint base, the whole lamp "breathes" every 9 s, and the colour
   // drifts between deep amber and warm gold about once a minute. The right lamp mirrors the left.
+  uint8_t show = 0;
   if (mode == MODE_OFF && nightOn && cfg.nightLight) {
-    whiteAspect = false;
+    whiteAspect = false; show = 2;
     const float t = now * 0.001f, c = 0.5f + 0.5f * sinf(t * (6.2831853f / 63.0f));
     col = 0xFF0000 | ((uint32_t)(0x3A + c * (0x86 - 0x3A)) << 8) | (uint32_t)(c * 0x10);
     const float breathe = 0.80f + 0.20f * sinf(t * (6.2831853f / 9.0f));
@@ -476,14 +481,17 @@ static void renderLights(float dt) {
   }
   // Idle for a minute: the rings become eyes (they win over the white "safe" lamp)
   bool eyes = false;
-  if (cfg.idleEyes && mode == MODE_OFF && !nightOn && !sceneActive && now - lastActivityMs >= IDLE_EYES_MS) {
-    eyes = true; whiteAspect = false;
+  if (eyesForceUntilMs && (int32_t)(now - eyesForceUntilMs) >= 0) eyesForceUntilMs = 0;
+  const bool idleEyes = cfg.idleEyes && !nightOn && now - lastActivityMs >= IDLE_EYES_MS;
+  if (mode == MODE_OFF && !sceneActive && (idleEyes || eyesForceUntilMs)) {
+    eyes = true; whiteAspect = false; show = 1;
     eyesFrame(target, col, now, dt);
   }
   if (eyeCalUntilMs && (int32_t)(now - eyeCalUntilMs) < 0 && mode == MODE_OFF) {     // calibration wins over everything idle
-    eyes = true; whiteAspect = false;
+    eyes = true; whiteAspect = false; show = 3;
     eyeCalFrame(target, col);
   } else eyeCalUntilMs = 0;
+  lampShow = show;
 
   // LED style is instant (except the sweep, which needs a short tail); incandescent
   // models a filament: faster warm-up than cool-down.
@@ -518,9 +526,10 @@ static void renderLights(float dt) {
   ledPowerLimited = scale < 0.999f;
   ledEstMa = LED_COUNT * LED_IDLE_MA + dutySum * LED_MA_PER_CHANNEL * scale;
 
-  for (int i = 0; i < LED_COUNT; i++)
-    strip.setPixelColor(i, (uint8_t)lroundf(pr[i] * scale), (uint8_t)lroundf(pg[i] * scale),
-                        (uint8_t)lroundf(pb[i] * scale));
+  for (int i = 0; i < LED_COUNT; i++) {
+    lastRgb[i][0] = (uint8_t)lroundf(pr[i] * scale); lastRgb[i][1] = (uint8_t)lroundf(pg[i] * scale); lastRgb[i][2] = (uint8_t)lroundf(pb[i] * scale);
+    strip.setPixelColor(i, lastRgb[i][0], lastRgb[i][1], lastRgb[i][2]);
+  }
   strip.show();
 }
 
@@ -856,7 +865,7 @@ static void updateControl() {
   bellTune = cfg.tune / 100.0f;
   bellVoice = cfg.bellType;
   nightLayers = cfg.nightLayers;
-  if (mode != MODE_OFF || sceneActive || nightOn || bellSampleUntil) touchActivity();   // busy is not idle
+  if (mode != MODE_OFF || sceneActive || nightOn || bellSampleUntil) lastActivityMs = now;   // busy is not idle
   if (nightOn && nightEndMs && (int32_t)(now - nightEndMs) >= 0) stopNight();   // sleep timer: fade out
 }
 
@@ -882,7 +891,7 @@ static void sendState() {
     "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
     "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u,"
     "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" __DATE__ "\","
-    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u]}",
+    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u],\"lamps\":%u}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
     cfg.fpm, cfg.brightness, cfg.style, cfg.pattern, (unsigned long)(cfg.color & 0xFFFFFF),
@@ -895,7 +904,8 @@ static void sendState() {
     homeSsid.c_str(), wifimgr::connected() ? (int)WiFi.RSSI() : 0, (unsigned long)(now / 1000),
     nightOn ? 1u : 0u, (unsigned long)(nightOn && nightEndMs ? (nightEndMs - now) / 1000 : 0), (unsigned)nightMinutes,
     (unsigned)cfg.nightLayers, (unsigned)cfg.nightLight, (unsigned)cfg.idleEyes,
-    (unsigned)cfg.ringRot[0], (unsigned)cfg.ringFlip[0], (unsigned)cfg.ringRot[1], (unsigned)cfg.ringFlip[1]);
+    (unsigned)cfg.ringRot[0], (unsigned)cfg.ringFlip[0], (unsigned)cfg.ringRot[1], (unsigned)cfg.ringFlip[1],
+    (unsigned)lampShow);
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
@@ -1024,6 +1034,20 @@ static void setupWeb() {
     sendState();
   });
   server.on("/api/locobell", HTTP_POST, [] { locoBellReq = true; sendState(); });
+  // What the lamps show right now: 24 LEDs x RRGGBB, as hex. The page draws its rings from this
+  // while the eyes, the night-light or the calibration spot are on.
+  server.on("/api/leds", HTTP_GET, [] {
+    char hex[LED_COUNT * 6 + 1];
+    for (int i = 0; i < LED_COUNT; i++) snprintf(hex + 6 * i, 7, "%02X%02X%02X", lastRgb[i][0], lastRgb[i][1], lastRgb[i][2]);
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "text/plain", hex);
+  });
+  // Wake the eyes now (they normally wait for a quiet minute); they stay 2 minutes, or until anything is pressed.
+  server.on("/api/eyes", HTTP_POST, [] {
+    if (mode != MODE_OFF) stopCrossing();
+    sendState();
+    eyesForceUntilMs = (millis() + 120000UL) | 1;      // after sendState, which counts as activity
+  });
   // Eye calibration: eye=0|1 with turn=-1|1 (half an LED) or flip=1; dir=0..11 picks where the test
   // pupil points (6 = up); done=1 ends it. Each call keeps the test pupil showing for 2 minutes.
   server.on("/api/eyecal", HTTP_POST, [] {
