@@ -322,6 +322,8 @@ static void eyeCalFrame(float *target, uint32_t &col) {
 // What the eyes do, picked at random: look around (mostly), look up, look down, a wink with either
 // eye, a blink, a slow sleepy blink, a double blink, cross-eyed, wall-eyed, a roll right round, a
 // dizzy spin (each eye its own way) and a wide-eyed surprise.
+// How white each LED is while the eyes show (0 the eye's colour, 1 white): the middle of the pupil.
+static float eyeWhite[LED_COUNT];
 static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
   static float pos[2] = {6, 6}, to[2] = {6, 6}, roll = 0, rollDir[2] = {1, 1};
   // An eyelid: it comes down from the top of the ring to the bottom, rests, and goes back up.
@@ -386,6 +388,8 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
         lvl *= open < 0.0f ? 0.0f : open > 1.0f ? 1.0f : open;
       }
       target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = lvl;
+      // the LED at the middle of the pupil is white; between two LEDs it is shared, so it glides
+      eyeWhite[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = fabsf(d) < 1.0f ? 1.0f - fabsf(d) : 0.0f;
     }
   }
 }
@@ -520,6 +524,9 @@ static void renderLights(float dt) {
     if (whiteAspect && isWhiteLed(i)) {
       const float wr = (MOON_WHITE >> 16) & 0xFF, wg = (MOON_WHITE >> 8) & 0xFF, wb = MOON_WHITE & 0xFF;
       pr[i] = wr * lv; pg[i] = wg * lv; pb[i] = wb * lv;
+    } else if (show == 1 && eyeWhite[i] > 0.0f) {        // idle eyes: the white middle of the pupil
+      const float wmix = eyeWhite[i], wv = 200.0f;      // a little under full white, so it does not glare
+      pr[i] = (cr + (wv - cr) * wmix) * lv; pg[i] = (cg + (wv - cg) * wmix) * lv; pb[i] = (cb + (wv - cb) * wmix) * lv;
     } else {
       pr[i] = cr * lv; pg[i] = cg * lv * warm; pb[i] = cb * lv * warm;
     }

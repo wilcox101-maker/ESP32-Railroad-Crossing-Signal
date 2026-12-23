@@ -249,7 +249,8 @@ France · Germany · UK yodel · Russia · Poland · 🎵 Soft chime · 📢 Sir
 ### 👀 The eyes
 
 If nobody touches the crossing for one minute, look at the two lamps: they turn into **eyes**!
-They slowly change colour like a rainbow, and they do all of this:
+They slowly change colour like a rainbow, with a bright white dot in the middle of each eye, and
+they do all of this:
 
 | The eyes... | What you see |
 |---|---|

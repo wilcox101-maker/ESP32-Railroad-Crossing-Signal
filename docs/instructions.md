@@ -331,6 +331,8 @@ bright spot on each ring is the pupil, on a faint eyeball, and the colour drifts
 rainbow every 45 seconds. What they do, at random:
 
 - look around, look up, look down;
+- the LED at the middle of each pupil is always white; the rest of the eye takes the rainbow
+  colour;
 - blink, blink twice, or a slow sleepy blink: the lid comes down from the top of the ring to the
   bottom and goes back up;
 - **wink** with one eye or the other, the same way;
