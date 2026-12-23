@@ -319,7 +319,8 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
     const float at = (e && RIGHT_RING_MIRRORED) ? fmodf(12.0f - pos[e], 12.0f) : pos[e];
     for (int k = 0; k < LEFT_COUNT; k++) {
       const float d = ringGap((float)k, at);
-      target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = blink ? 0.0f : 0.20f + 0.62f * expf(-d * d / 1.3f);
+      // a big bright pupil (about 4 LEDs wide) on a faint eyeball
+      target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = blink ? 0.0f : 0.12f + 0.88f * expf(-d * d / 2.2f);
     }
   }
 }
