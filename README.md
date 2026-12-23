@@ -2,9 +2,13 @@
 
 A working model railroad crossing, made as a holiday gift for a young train fan: two flashing
 red lamps on a crossbuck mast of reclaimed wood, a ringing crossing bell, and trains you can
-hear coming, passing and rolling away. It runs on an ESP32 and a strip of 24 LEDs, plays all
-its sounds through a small speaker, and is controlled by two big buttons on the base or from a
-phone.
+hear coming, passing and rolling away. It runs on an ESP32 and two rings of 12 LEDs, plays all
+its sounds through a small speaker, and is controlled by two big buttons on the base, an old
+SNES game controller, or a phone. Left alone, its lamps turn into a pair of eyes that look
+around and wink, and at bedtime it plays the sounds of a night by the tracks.
+
+**Status: finished and in use.** Everything below is built, on the board and documented. The
+firmware fills about 79 % of the ESP32's program space and a third of its memory.
 
 ![The crossbuck mast](docs/photos/06-crossbuck-mast-build.jpg)
 
@@ -12,7 +16,7 @@ phone.
 
 Some gifts are bought; this one was built. The mast and base are reclaimed wood, given a
 second life as a railroad crossing. Inside is an ESP32, a small and inexpensive computer
-with Wi-Fi, driving a strip of colour LEDs for the two lamps and a little amplifier for the
+with Wi-Fi, driving two rings of colour LEDs for the lamps and a little amplifier for the
 bell. Every sound is created by the code as it plays, from the clang of a 1950s gong to a
 steam engine's chuffs and the rush of a bullet train. None of them are recordings, and the
 real-world ones are checked against recordings and published sources.
@@ -21,8 +25,11 @@ The idea is a bit of holiday magic that keeps on giving:
 - **For the child:** press a button and the lamps flash and the bell rings. Pick a train
   and hear it come down the line, blow its horn for the crossing and rumble past, then
   wave at the caboose.
-- **No phone needed:** the two buttons on the base do everything that matters. The phone
-  page adds the picture buttons and the Train Conductor Settings.
+- **No phone needed:** the two buttons on the base do everything that matters, and a game
+  controller puts every train and sound under a thumb. The phone page adds the picture
+  buttons, night sounds, your own recorded sounds and the Train Conductor Settings.
+- **When nobody is playing:** the lamps become eyes after a quiet minute, and a night mode
+  plays crickets, rain, owls and far-away trains under a soft amber night-light.
 - **For the grown-up who built it:** real crossing rules from ten countries, measured bell
   sounds, rule-book horn signals and an auto demo for display, all documented here.
 
@@ -49,6 +56,9 @@ The idea is a bit of holiday magic that keeps on giving:
   and trains look and sound, the sources, and which sounds are estimates.
 - **[Bell measurements](docs/bell-measurements.md):** the recordings, method and numbers
   behind the synthesised sounds.
+- **[The Engineer's Handbook](docs/kids-manual.md)** ([printable PDF](docs/kids-manual.pdf)):
+  a kids' guide to every button and feature.
+- **[Crossing Controller map](docs/controller-map.md):** what every controller button does.
 
 ## Photos
 
@@ -86,6 +96,10 @@ An original SNES or NES controller runs the crossing too. Print the map and keep
 
 Toolchain: PlatformIO, `espressif32@6.9.0` (Arduino-ESP32 2.0.17 / ESP-IDF 4.4), Adafruit
 NeoPixel 1.12.x. It uses the legacy `driver/i2s.h` API.
+
+The sound engine is plain C++ headers, so it also builds on a PC: `tools/tests` holds the
+checks for sounds taking turns and for the controller, and `tools/bell-analysis/host_render.cpp`
+writes every sound to a WAV file for listening and level checks.
 
 ## Licence and credits
 
