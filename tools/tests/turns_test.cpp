@@ -59,6 +59,23 @@ int main() {
   fresh(); clipReq = 99; run(0.05f);
   check("a bad clip number is ignored", clipState == CLIP_IDLE);
   check("mu-law decodes silence and full scale", ulawDecode(0xFF) == 0 && ulawDecode(0x00) == -32124 && ulawDecode(0x80) == 32124);
+  // Night soundscape
+  fresh(); nightLayers = NL_ALL; nightOn = true; run(4.0f);
+  check("night sounds fade in", e.nightGain > 0.99f);
+  e.night.trainEvent = 1; run(0.3f);
+  check("a far-away train horn plays, dulled", e.horn.kind == 1 && e.farSolo);
+  hornKindReq = 2; run(0.3f);
+  check("a pressed horn replaces it at full strength", e.horn.kind == 2 && !e.farSolo);
+  fresh(); nightOn = true; run(4.0f); hornKindReq = 1; run(0.2f); e.night.trainEvent = 2; run(0.3f);
+  check("a far train never interrupts a sound", e.horn.kind == 1 && !e.farSolo);
+  nightOn = false; run(10.0f);
+  check("the sleep timer fades out slowly", e.nightGain > 0.3f && e.nightGain < 0.7f);
+  run(11.0f);
+  check("and then it is silent", e.nightGain == 0.0f);
+  fresh(); nightOn = true; run(4.0f); nightOn = false; silenceAll = true; run(0.2f);
+  check("OFF stops night sounds at once", e.nightGain == 0.0f);
+  { float pk = 0; fresh(); nightLayers = NL_ALL; nightOn = true; for (int i = 0; i < 90 * AUDIO_SAMPLE_RATE; i++) { if (i % 256 == 0) e.block(); const float m = fabsf(e.mix()); if (m > pk) pk = m; }
+    nightOn = false; check("90 s of every layer stays under the limiter (peak < 1.0)", pk > 0.1f && pk < 1.0f); }
   if (fails) printf("%d FAILED\n", fails); else printf("all passed\n");
   return fails != 0;
 }

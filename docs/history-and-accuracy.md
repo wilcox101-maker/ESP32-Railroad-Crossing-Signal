@@ -126,3 +126,26 @@ short 0.5-0.9 s in the model.
 - **Gate arms:** there are no gates, so no gate lights or gate motors.
 - **Bells after the gates are down:** real crossings in some countries stop the bell once the
   gates are down. The model can do this with "Silence bell after N seconds".
+
+## Night sounds
+
+All synthesised (`src/night_fx.h`). Nothing is recorded.
+
+To keep it from sounding like a chip tune, nothing holds a steady pure tone. Every voice wobbles a
+little in pitch and loudness. The animals are a buzzy source shaped by two throat resonances, with
+some breath mixed in. Each cricket pulse slides down in pitch and differs in strength, and a faint
+band of "many more, further off" sits behind the near crickets and peepers. A short echo puts it all
+outdoors. Rain and wind are weather: showers and breezes build, ease and stop by themselves, and
+thunder comes more often in a downpour.
+
+| Sound | What it is based on | Status |
+|---|---|---|
+| Field crickets | A nearly pure tone near 5 kHz in chirps of a few pulses, under two chirps a second ([J. Exp. Biol. review](https://pmc.ncbi.nlm.nih.gov/articles/PMC3971149); a *Gryllus bimaculatus* song of 4.9 kHz and four pulses per chirp, [PLoS ONE](https://pmc.ncbi.nlm.nih.gov/articles/PMC3436750)). Three crickets at 4.65, 4.92 and 5.18 kHz | ✅ sourced; the pulse lengths are by ear |
+| Katydid | Three-pulse bursts of noise around 5.6 kHz ("ka-ty-did") | ⚠️ estimate by ear |
+| Spring peepers, bullfrog | Rising peeps near 3 kHz about once a second; a low call near 120 Hz | ⚠️ estimates by ear |
+| Great horned owl | Territorial hoot at 300-400 Hz ([Ardea 97(4)](https://bioone.org/journals/Ardea/volume-97/issue-4/078.097.0403/Great-Horned-Owl-Bubo-virginianus-Vocalizations-and-Associated-Behaviours/10.5253/078.097.0403.full)); here 330-366 Hz, with a higher second owl answering | ✅ pitch sourced; the five-hoot rhythm is by ear |
+| Wolves | Howls of about 1-13 s whose fundamental glides between 150 and 780 Hz, with harmonics ([Palacios et al. 2007](https://www.uv.es/fon/Palacios_etal2007.pdf), [Current Zoology 63(3)](https://academic.oup.com/cz/article/63/3/341/3002317)); here 5 s howls gliding 300-470-350 Hz, sometimes two wolves | ✅ range sourced; the contour is a choice |
+| Coyotes | Rising yips, then a short howl | ⚠️ estimate by ear |
+| Crows | Harsh caws, strongest near 1.5 kHz | ⚠️ estimate by ear. Crows are day birds; they are here because they were asked for |
+| Wind, rain, thunder | Shaped noise. Thunder is kept above about 150 Hz because the small speaker cannot play a real rumble | ⚠️ by ear |
+| Far trains | The crossing's own horn, whistle, bell and clickety-clack at one fifth the level through a low-pass filter | ⚠️ "a mile off" is an impression, not a model |

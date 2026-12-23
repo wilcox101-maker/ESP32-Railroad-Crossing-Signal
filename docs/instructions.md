@@ -13,6 +13,8 @@
    - [Game controller (optional)](#game-controller)
 7. [The web page](#the-web-page)
 8. [Train Conductor Settings](#train-conductor-settings)
+   - [Idle eyes](#idle-eyes)
+   - [Night sounds](#night-sounds)
    - [My sounds](#my-sounds)
 9. [Troubleshooting](#troubleshooting)
 10. [HTTP API](#http-api)
@@ -274,6 +276,7 @@ Below that, the page is for a young child:
   "Here it goes!", "Wave at the caboose!" or "Bye-bye, freight train!"
 - **ON / OFF:** OFF stops everything at once: the crossing, any train, horns, whistles, bells
   and the voice.
+- **Night sounds:** a sleepy night by the tracks, with a sleep timer. See [Night sounds](#night-sounds).
 - **My sounds!:** appears once you have added recordings of your own (see
   [Train Conductor Settings](#train-conductor-settings)). One button per sound.
 - **Pick a train!:** six picture buttons. Each plays a whole scene:
@@ -312,8 +315,41 @@ Tap **Train Conductor Settings** to open:
 - **Saving:** settings save automatically.
 - **Custom:** changing a light or bell setting by hand switches the style to *Custom*.
 
-## My sounds
+## Idle eyes
 
+Leave the crossing alone for a minute and the two lamps come alive as a pair of **eyes**. A bright
+spot on each ring is the pupil: the eyes glance up, left and right, sometimes roll right round or
+go cross-eyed, and blink, while the colour drifts through the whole rainbow every 45 seconds.
+
+Anything puts the lamps straight back to normal: a tap on the page, any controller button, either
+push button, a train, or the crossing turning on. The eyes come back after another quiet minute.
+They don't appear while night sounds play (the night-light is on then).
+
+To switch them off: **Train Conductor Settings**, **Lights**, untick **Idle eyes**.
+
+## Night sounds
+A calm soundscape for bedtime, different every time, with a sleep timer.
+
+- **How long:** tap **15m**, **30m**, **1h**, **2h** or **∞** (until you tap **Stop**). When the time is up it fades out slowly, over about 20 seconds.
+- **What you hear:** tap the pictures to switch each layer on or off. Your choice is remembered.
+
+| Layer | What it is |
+|---|---|
+| 🦗 Insects | Field crickets chirping, and a katydid |
+| 🐸 Frogs | Spring peepers, and now and then a bullfrog |
+| 🌬️ Wind | Weather that changes by itself: calm spells, breezes and gusts |
+| 🌧️ Rain | Showers that come and go: dry spells, light rain and downpours, a minute or two each |
+| ⛈️ Thunder | A far-off rumble every minute or two |
+| 🦉 Animals | One call at a time from far away: a great horned owl (sometimes a second owl answers), wolves howling, coyotes yipping, crows |
+| 🚂 Far trains | Every few minutes a train a mile off: a horn, a whistle, an engine bell or clickety-clack, soft and muffled |
+| 💡 Night-light | A dim amber glow while the night sounds play. It is never still: a soft glow drifts once round each lamp's ring every 48 seconds, the lamps breathe slowly, and the colour wanders between deep amber and warm gold |
+
+The crossing still works: buttons and sounds play over the night sounds, and **OFF** (or Start on
+the controller) stops everything, night sounds included. All of it is synthesised; which numbers
+come from published measurements and which are by ear is in
+[history and accuracy](history-and-accuracy.md#night-sounds).
+
+## My sounds
 The crossing can keep **10 sounds of your own**, up to **5 seconds** each: a grandparent's voice,
 a real train you recorded, anything. They get their own **My sounds!** buttons on the page, and
 they take turns with the other sounds.
@@ -366,6 +402,9 @@ the board's 1.4 MB file area, so all ten fit. A settings reset keeps them.
 - `POST /api/fx?type=0-6`: choo-choo, air brakes, grinding brakes, clickety-clack, coupling cars,
   diesel engine, station chime.
 - `POST /api/reset`: back to the defaults.
+- `POST /api/night?min=N`: night sounds for N minutes (0 stops, 9999 has no limit).
+  `layers=<bits>` picks the layers (1 insects, 2 frogs, 4 wind, 8 rain, 16 thunder, 32 animals,
+  64 far trains) and `light=0|1` the night-light.
 - `GET /api/clips`: the ten My sounds slots (name, length) and free space.
   `POST /api/clip/play?slot=N` plays one, `POST /api/clip/delete?slot=N` deletes one, and
   `POST /api/clip?slot=N&name=...` saves an uploaded file of raw 16 kHz mu-law (5 s at most).

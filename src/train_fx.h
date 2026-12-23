@@ -85,10 +85,16 @@ struct HornState {
 
 #define HORN_WAVE_BITS 10
 #define HORN_WAVE (1 << HORN_WAVE_BITS)
-static float hornWave[5][HORN_WAVE + 1];
+#include <stdlib.h>
+static float (*hornWave)[HORN_WAVE + 1] = nullptr;   // 5 tables, 20 KB, from the heap (see hornAlloc)
+static inline bool hornAlloc() {
+  if (!hornWave) hornWave = (float (*)[HORN_WAVE + 1])malloc(5 * sizeof *hornWave);
+  return hornWave != nullptr;
+}
 #define CTRL 16        // slow controls (pitch, distance) update every 16 samples, 0.5 ms
 
 static void hornStart(HornState &H, uint8_t kind, const uint16_t *pat, bool human = false) {
+  if (!hornAlloc()) { H.kind = 0; return; }      // no memory: stay silent
   H.kind = kind; H.pat = pat; H.step = 0;
   H.left = pat[0] * (AUDIO_SAMPLE_RATE / 1000); H.bend = 0.96f;
   H.human = human;

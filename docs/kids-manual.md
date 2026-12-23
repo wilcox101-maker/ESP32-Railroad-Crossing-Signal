@@ -245,6 +245,23 @@ France · Germany · UK yodel · Russia · Poland · 🎵 Soft chime · 📢 Sir
 | 👋 **All aboard!** | the conductor calls, then a whistle |
 | 🚉 **Station chime** | the station's ding-dong |
 
+### 👀 The eyes
+
+If nobody touches the crossing for one minute, look at the two lamps: they turn into **eyes**! They
+look up, look left, look right, blink, and even go cross-eyed, and they slowly change colour
+like a rainbow. Press any button and they turn back into crossing lamps.
+
+### 🌙 Night sounds
+
+Time for bed? Tap **15m**, **30m**, **1h**, **2h** or **∞** (all night) and listen to a sleepy night
+by the tracks. Tap the pictures to choose what you hear:
+
+🦗 crickets · 🐸 frogs · 🌬️ wind · 🌧️ rain · ⛈️ far-away thunder · 🦉 owls, wolves, coyotes and
+crows · 🚂 a train far, far away · 💡 a little night-light
+
+It is different every night. When the time is up, it gets quieter and quieter and stops by
+itself. Sweet dreams, engineer!
+
 ### My sounds!
 
 A grown-up can add up to 10 sounds of your very own: maybe Grandpa saying hello, or a real train

@@ -33,9 +33,9 @@ template <class F> static void render(const std::string &name, float seconds, F 
   sceneActive = false; e.init(); masterVolume = volume_; e.outStage.vol = volume_;
   start(); std::vector<int16_t> out; float pk = 0, best = 0, acc = 0, gr = 1; int quiet = 0;
   const size_t W = AUDIO_SAMPLE_RATE * 4 / 10; std::vector<float> raw;
-  for (size_t i = 0; i < 60u * AUDIO_SAMPLE_RATE; i++) {
+  for (size_t i = 0; i < (size_t)((seconds > 30 ? seconds + 30 : 60) * AUDIO_SAMPLE_RATE); i++) {
     if (i % 256 == 0) e.block();
-    if (i == (size_t)(seconds * AUDIO_SAMPLE_RATE)) bellRinging = false;
+    if (i == (size_t)(seconds * AUDIO_SAMPLE_RATE)) { bellRinging = false; nightOn = false; }
     const float m = e.mix(); raw.push_back(m);
     const int16_t v = e.outStage.out(m, masterVolume); out.push_back(v);
     ya.push_back(a.limit(m)); gg.push_back(a.gain); yb.push_back(100.0f * b.limit(0.01f * m));
@@ -80,6 +80,15 @@ int main(int argc, char **argv) {
   }
   if (want("bell")) for (int v = 0; v < NUM_BELL_VOICES; v++) {
     snprintf(n, sizeof n, "bell_%02d", v); render(n, 5, [&] { ring(v); });
+  }
+  if (want("night")) {       // one file per layer, then everything for two minutes
+    const char *names[] = {"insects", "frogs", "wind", "rain", "thunder", "animals"};
+    for (int i = 0; i < 6; i++) {
+      char n[40]; snprintf(n, sizeof n, "night_%s", names[i]);
+      render(n, i >= 4 ? 75 : 20, [&] { nightLayers = (uint8_t)(1 << i); nightOn = true; });
+    }
+    render("night_all", 120, [&] { nightLayers = NL_ALL; nightOn = true; });
+    nightOn = false;
   }
   if (want("voice")) render("all_aboard", 1, [&] { allAboardReq = true; });
   if (want("voice")) render("six_seven_reset", 1, [&] { resetSayReq = true; });

@@ -14,6 +14,8 @@
 
 // WS2812B strip: 24 LEDs. 1-12 = left lamp, 13-24 = right lamp.
 #define LED_PIN          13
+// Each lamp is a ring of 12 LEDs. On both rings, LED 1 is at 6 o'clock and the numbers run
+// clockwise, so LED 12 ends up next to LED 1 (the builder's layout, 2026-12-23).
 #define LED_COUNT        24
 #define LEFT_FIRST       0     // index of LED 01
 #define LEFT_COUNT       12

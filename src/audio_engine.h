@@ -6,6 +6,7 @@
 #include "train_fx.h"
 #include "extra_fx.h"
 #include "clip_player.h"
+#include "night_fx.h"
 
 // Controls, written by the control loop and web server, read by the audio task
 static volatile bool     bellRinging = false;
@@ -119,6 +120,10 @@ struct AudioEngine {
   Voice        voice;
   Fx           fx;
   ClipVoice    clip;
+  Night        night;
+  float        nightGain = 0.0f;  // fades the soundscape in (3 s) and out (20 s)
+  bool         farSolo = false;   // the sound playing is a far-away night train
+  float        farLp = 0.0f;
   OutStage     outStage;
   uint32_t     locoLeft = 0;      // samples left of a manual engine-bell ring
   uint32_t     whistleIn = 0;     // samples until the "All aboard!" whistle follows the voice
@@ -132,6 +137,7 @@ struct AudioEngine {
   // bell, so sound buttons are ignored until it has gone; a new train cuts any sound short.
   struct Pending {
     uint8_t hornKind = 0, hornCall = 0; int8_t fx = -1, clip = -1; bool loco = false, aboard = false, reset = false;
+    bool far = false;             // asked for by the night soundscape: play it as if a mile off
     bool any() const { return hornKind || fx >= 0 || clip >= 0 || loco || aboard || reset; }
   };
   Pending      pend;              // the newest request, waiting for its turn
@@ -150,6 +156,7 @@ struct AudioEngine {
     locoLeft = 0; voice = Voice(); voiceReq = false; whistleIn = 0; fx = Fx(); clipState = CLIP_IDLE;
   }
   void soloStart(const Pending &p) {
+    farSolo = p.far; farLp = 0.0f;
     if (p.hornKind) hornStart(horn, p.hornKind, HORN_CALLS[p.hornCall].ms, true);
     if (p.loco) locoLeft = 8 * AUDIO_SAMPLE_RATE;
     if (p.aboard) { voiceText = ALL_ABOARD_SPEECH; voiceReq = true; whistleIn = (uint32_t)(1.35f * AUDIO_SAMPLE_RATE); }
@@ -158,7 +165,7 @@ struct AudioEngine {
     if (p.clip >= 0) { clipSlot = p.clip; clipState = CLIP_WANTED; }   // loop() opens the file
   }
 
-  void init() { audioCoreInit(); noiseInit(); outStage.init(); bell.block(); }
+  void init() { audioCoreInit(); noiseInit(); hornAlloc(); outStage.init(); bell.block(); }
 
   void block() {                  // once per block: button and web requests
     bell.block();
@@ -180,8 +187,21 @@ struct AudioEngine {
       if (sceneReq >= 0 && soloBusy()) swapping = true;
       return;
     }
-    if (!pend.any()) return;
-    if (soloBusy()) { swapping = true; return; }         // starts once the old sound has faded
+    // Night soundscape: now and then a far-away train, when nothing else is asking to play.
+    if (night.trainEvent && !pend.any()) {
+      const uint8_t ev = night.trainEvent; night.trainEvent = 0;
+      if (nightOn && !soloBusy()) {
+        pend.far = true;
+        switch (ev) {
+          case 1: pend.hornKind = 1; pend.hornCall = 0; break;    // diesel horn, crossing call
+          case 2: pend.hornKind = 2; pend.hornCall = 0; break;    // steam whistle
+          case 3: pend.hornKind = 4; pend.hornCall = 1; break;    // European two-tone, two longs
+          case 4: pend.fx = FX_CLACK; break;
+          default: pend.loco = true; break;                       // engine bell
+        }
+      }
+    }
+    if (!pend.any()) return;    if (soloBusy()) { swapping = true; return; }         // starts once the old sound has faded
     soloStart(pend); pend = Pending();
   }
 
@@ -205,6 +225,13 @@ struct AudioEngine {
       solo *= soloGain; soloGain -= 1.0f / (SWAP_S * AUDIO_SAMPLE_RATE);
       if (soloGain <= 0.0f) { soloClear(); soloGain = 1.0f; swapping = false; }
     }
+    if (farSolo) { farLp += (0.2f * solo - farLp) * K_LP(0.11); solo = farLp; }   // a mile off: soft and dull
+    // Night soundscape, under everything else
+    if (nightOn || nightGain > 0.0f) {
+      if (nightOn) nightGain = fminf(1.0f, nightGain + 1.0f / (NIGHT_FADE_IN_S * AUDIO_SAMPLE_RATE));
+      else if ((nightGain -= 1.0f / (NIGHT_FADE_OUT_S * AUDIO_SAMPLE_RATE)) <= 0.0f) { nightGain = 0.0f; night = Night(); }
+      solo += NIGHT_GAIN * nightGain * nightGain * nightSample(night, rng);     // squared: an even fade to the ear
+    }
     s = DRIVE * (s + train + solo);
     if (fading) {
       s *= fade; fade -= 1.0f / (0.03f * AUDIO_SAMPLE_RATE);
@@ -212,7 +239,7 @@ struct AudioEngine {
         fade = 1.0f; fading = false; swapping = false; soloGain = 1.0f;
         horn = HornState(); hornEchoClear(); loco = LocoBell(); voice = Voice(); fx = Fx();
         scene.on = false; locoLeft = 0; whistleIn = 0; bell.silence(); strikeRequest = false;
-        clipState = CLIP_IDLE;
+        clipState = CLIP_IDLE; farSolo = false; if (!nightOn) { nightGain = 0.0f; night = Night(); }
       }
     }
     return s;

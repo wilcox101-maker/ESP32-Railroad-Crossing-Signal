@@ -61,6 +61,9 @@ struct Settings {
   bool     bellSync   = false;     // strike once per lamp flash (German "im Blinkrhythmus")
   uint8_t  preset     = 0;         // last applied preset (0 = custom)
   uint8_t  demoMin    = 0;         // auto demo: a train comes by every ~N minutes (0 = off)
+  uint8_t  nightLayers = NL_ALL;   // night soundscape: which layers play (NightLayer bits)
+  uint8_t  nightLight = 1;         // and a dim amber night-light while it plays
+  uint8_t  idleEyes   = 1;         // after a minute idle, the two rings become eyes that look around
 };
 
 static const uint32_t AMBER = 0xFF6A00;
@@ -137,6 +140,9 @@ static void loadSettings() {
   cfg.bellSync   = prefs.getBool("sync", cfg.bellSync);
   cfg.preset     = prefs.getUChar("preset", cfg.preset);
   cfg.demoMin    = prefs.getUChar("demo", cfg.demoMin);
+  cfg.nightLayers = prefs.getUChar("nlay", cfg.nightLayers) & NL_ALL;
+  cfg.nightLight = prefs.getUChar("nlite", cfg.nightLight) ? 1 : 0;
+  cfg.idleEyes = prefs.getUChar("eyes", cfg.idleEyes) ? 1 : 0;
   prefs.end();
   if (cfg.preset >= NUM_PRESETS) cfg.preset = 0;
   if (cfg.idleWhite > 2) cfg.idleWhite = 0;
@@ -176,6 +182,9 @@ static void saveSettings() {
   prefs.putBool("sync", cfg.bellSync);
   prefs.putUChar("preset", cfg.preset);
   prefs.putUChar("demo", cfg.demoMin);
+  prefs.putUChar("nlay", cfg.nightLayers);
+  prefs.putUChar("nlite", cfg.nightLight);
+  prefs.putUChar("eyes", cfg.idleEyes);
   prefs.end();
 }
 
@@ -252,6 +261,64 @@ static void audioTask(void *) {
 // ---------------------------------------------------------------------------
 // Lights
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Idle eyes. After IDLE_EYES_MS with nothing happening, the two lamp rings become a pair of eyes:
+// a bright "pupil" on each ring shows where they look. They glance about, sometimes roll right
+// round or go cross-eyed, blink, and drift through the colours of the rainbow. Anything the
+// child does (page, controller, buttons) puts the lamps straight back to normal.
+// Ring layout (config.h): LED 1 at 6 o'clock, clockwise, so seen from the front
+// LED 1 = down, 4 = left, 7 = up, 10 = right, on both rings.
+// ---------------------------------------------------------------------------
+#define IDLE_EYES_MS 60000UL
+static uint32_t lastActivityMs = 0;
+static inline void touchActivity() { lastActivityMs = millis(); }
+
+static inline float ringGap(float a, float b) {          // shortest way round a 12-LED ring, signed
+  float d = a - b;
+  while (d > 6.0f) d -= 12.0f;
+  while (d < -6.0f) d += 12.0f;
+  return d;
+}
+
+static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
+  static float pos[2] = {6, 6}, to[2] = {6, 6}, roll = 0;
+  static uint32_t nextLookMs = 0, nextBlinkMs = 0, blinkEndMs = 0;
+  if ((int32_t)(now - nextLookMs) >= 0) {
+    const uint32_t r = esp_random();
+    const uint8_t pick = r % 16;
+    if (pick == 0) { roll = 12.0f; nextLookMs = now + 2200; }                 // roll the eyes right round
+    else if (pick == 1) { to[0] = 9; to[1] = 3; nextLookMs = now + 1400; }    // cross-eyed
+    else {
+      static const float LOOK[8] = {6, 6, 3, 9, 4.5f, 7.5f, 0, 6};            // mostly up, left and right
+      float g = LOOK[(r >> 8) % 8] + ((int)((r >> 16) % 100) - 50) * 0.012f;
+      if (g < 0) g += 12.0f;
+      to[0] = to[1] = g;
+      nextLookMs = now + 700 + (r >> 20) % 2600;
+    }
+  }
+  if (roll > 0.0f) {                                    // one full turn, both eyes together
+    const float step = fminf(roll, dt * 12.0f / 1.6f);
+    roll -= step;
+    for (int e = 0; e < 2; e++) { to[e] += step; if (to[e] >= 12.0f) to[e] -= 12.0f; }
+  }
+  for (int e = 0; e < 2; e++) {
+    pos[e] += ringGap(to[e], pos[e]) * fminf(1.0f, dt * 9.0f);                // quick, eased glance
+    if (pos[e] < 0) pos[e] += 12.0f; else if (pos[e] >= 12.0f) pos[e] -= 12.0f;
+  }
+  if ((int32_t)(now - nextBlinkMs) >= 0) { blinkEndMs = now + 130; nextBlinkMs = now + 2500 + esp_random() % 4500; }
+  const bool blink = (int32_t)(now - blinkEndMs) < 0;
+  // colour: once round the rainbow every 45 s
+  const float h = fmodf(now * (6.0f / 45000.0f), 6.0f), x = 1.0f - fabsf(fmodf(h, 2.0f) - 1.0f);
+  const float rgb[6][3] = {{1, x, 0}, {x, 1, 0}, {0, 1, x}, {0, x, 1}, {x, 0, 1}, {1, 0, x}};
+  const float *c = rgb[(int)h % 6];
+  col = ((uint32_t)(c[0] * 255) << 16) | ((uint32_t)(c[1] * 255) << 8) | (uint32_t)(c[2] * 255);
+  for (int e = 0; e < 2; e++)
+    for (int k = 0; k < LEFT_COUNT; k++) {
+      const float d = ringGap((float)k, pos[e]);
+      target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = blink ? 0.0f : 0.20f + 0.62f * expf(-d * d / 1.3f);
+    }
+}
+
 static float ledLevel[LED_COUNT];      // smoothed 0..1 per LED
 static volatile bool ledPowerLimited = false;
 static volatile float ledEstMa = 0.0f;
@@ -322,10 +389,36 @@ static void renderLights(float dt) {
     for (int i = 0; i < LED_COUNT; i++) target[i] = (on && isWhiteLed(i)) ? 0.55f : 0.0f;
   }
 
+  // Night soundscape: a dim amber night-light that is never still. Each lamp is a ring of 12
+  // LEDs, LED 1 at 6 o'clock and numbered clockwise (config.h). A soft glow travels once round
+  // the ring every 48 s over a faint base, the whole lamp "breathes" every 9 s, and the colour
+  // drifts between deep amber and warm gold about once a minute. The right lamp mirrors the left.
+  if (mode == MODE_OFF && nightOn && cfg.nightLight) {
+    whiteAspect = false;
+    const float t = now * 0.001f, c = 0.5f + 0.5f * sinf(t * (6.2831853f / 63.0f));
+    col = 0xFF0000 | ((uint32_t)(0x3A + c * (0x86 - 0x3A)) << 8) | (uint32_t)(c * 0x10);
+    const float breathe = 0.80f + 0.20f * sinf(t * (6.2831853f / 9.0f));
+    const float pos = fmodf(t / 48.0f, 1.0f) * LEFT_COUNT;
+    for (int k = 0; k < LEFT_COUNT; k++) {
+      float d = fabsf(k - pos); if (d > LEFT_COUNT / 2.0f) d = LEFT_COUNT - d;   // distance round the ring
+      // The base is just bright enough that the LEDs can still show amber, not plain red.
+      const float lvl = (0.24f + 0.18f * expf(-d * d / 3.2f)) * breathe;
+      target[LEFT_FIRST + k] = lvl;
+      target[RIGHT_FIRST + (RIGHT_COUNT - k) % RIGHT_COUNT] = lvl;
+    }
+  }
+
+  // Idle for a minute: the rings become eyes (they win over the white "safe" lamp)
+  bool eyes = false;
+  if (cfg.idleEyes && mode == MODE_OFF && !nightOn && !sceneActive && now - lastActivityMs >= IDLE_EYES_MS) {
+    eyes = true; whiteAspect = false;
+    eyesFrame(target, col, now, dt);
+  }
+
   // LED style is instant (except the sweep, which needs a short tail); incandescent
   // models a filament: faster warm-up than cool-down.
-  const float tauRise = cfg.style ? 0.045f : (perLed ? 0.010f : 0.0f);
-  const float tauFall = cfg.style ? 0.110f : (perLed ? 0.060f : 0.0f);
+  const float tauRise = eyes ? 0.030f : cfg.style ? 0.045f : (perLed ? 0.010f : 0.0f);
+  const float tauFall = eyes ? 0.050f : cfg.style ? 0.110f : (perLed ? 0.060f : 0.0f);
   const float kR = tauRise > 0 ? 1.0f - expf(-dt / tauRise) : 1.0f;
   const float kF = tauFall > 0 ? 1.0f - expf(-dt / tauFall) : 1.0f;
 
@@ -338,7 +431,7 @@ static void renderLights(float dt) {
     // Perceptual curve so fades look right on WS2812 PWM; brightness scales the whole lamp.
     float lv = powf(ledLevel[i], 2.2f) * (cfg.brightness / 255.0f);
     // Filament tint: dimming incandescent lamps shift warmer (less green/blue relative to red).
-    float warm = cfg.style ? (0.55f + 0.45f * ledLevel[i]) : 1.0f;
+    float warm = (cfg.style && !eyes) ? (0.55f + 0.45f * ledLevel[i]) : 1.0f;
     if (whiteAspect && isWhiteLed(i)) {
       const float wr = (MOON_WHITE >> 16) & 0xFF, wg = (MOON_WHITE >> 8) & 0xFF, wb = MOON_WHITE & 0xFF;
       pr[i] = wr * lv; pg[i] = wg * lv; pb[i] = wb * lv;
@@ -418,6 +511,19 @@ static void startTrainScene(int type) {
   Serial.printf("[xing] train scene: %s\n", TRAINS[type].name);
 }
 
+// Night soundscape (night_fx.h): on until nightEndMs (0 = no limit); the engine fades it out.
+static uint32_t nightEndMs = 0;
+static uint16_t nightMinutes = 0;    // what was asked for (NIGHT_FOREVER = no limit)
+#define NIGHT_FOREVER 9999
+static void startNight(uint16_t minutes) {
+  nightMinutes = minutes;
+  nightEndMs = minutes >= NIGHT_FOREVER ? 0 : (millis() + minutes * 60000UL) | 1;
+  nightLayers = cfg.nightLayers;
+  nightOn = true;
+  Serial.printf("[night] on, %u min\n", (unsigned)minutes);
+}
+static void stopNight() { if (nightOn) Serial.println("[night] off"); nightOn = false; nightEndMs = 0; }
+
 static uint32_t bellSampleUntil = 0; // "Pick a bell!": ring the chosen bell until then (0 = no)
 static uint32_t nextDemoMs = 0;   // auto demo: when the next train comes (0 = re-arm)
 
@@ -426,13 +532,16 @@ static uint32_t nextDemoMs = 0;   // auto demo: when the next train comes (0 = r
 static void stopCrossing() {
   if (sceneActive) sceneCancel = true;
   silenceAll = true;
+  stopNight();
   bellSampleUntil = 0;
   setMode(MODE_OFF, SRC_NONE);
   nextDemoMs = 0;
 }
 
 static void updateButtons(uint32_t now) {
-  switch (buttonEvent(btnPower, now)) {
+  const BtnEvent ePower = buttonEvent(btnPower, now), ePattern = buttonEvent(btnPattern, now);
+  if (ePower || ePattern) touchActivity();
+  switch (ePower) {
     case BTN_SHORT:   // tap: crossing on / off (acts on release, so a hold never also toggles)
       if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_BUTTON);
       else stopCrossing();
@@ -446,7 +555,7 @@ static void updateButtons(uint32_t now) {
     default:
       break;
   }
-  switch (buttonEvent(btnPattern, now)) {
+  switch (ePattern) {
     case BTN_SHORT:
       // While clear, a press starts the crossing on the current signal so the change is
       // visible without the web UI; presses while active step to the next country preset
@@ -582,7 +691,7 @@ static void updatePad(uint32_t now) {
   lastReadMs = now;
   const uint16_t before = pad.stable;
   const PadAction a = pad.update(readPad(), now);
-  if (pad.stable != before) Serial.printf("[pad] buttons %03X\n", (unsigned)pad.stable);
+  if (pad.stable != before) { touchActivity(); Serial.printf("[pad] buttons %03X\n", (unsigned)pad.stable); }
   switch (a) {
     case PADA_HORN:        playHorn(1, 0); break;
     case PADA_WHISTLE:     playHorn(2, 0); break;
@@ -674,6 +783,9 @@ static void updateControl() {
   masterVolume = v;               // applied after the limiter, so quality never depends on it
   bellTune = cfg.tune / 100.0f;
   bellVoice = cfg.bellType;
+  nightLayers = cfg.nightLayers;
+  if (mode != MODE_OFF || sceneActive || nightOn || bellSampleUntil) touchActivity();   // busy is not idle
+  if (nightOn && nightEndMs && (int32_t)(now - nightEndMs) >= 0) stopNight();   // sleep timer: fade out
 }
 
 // ---------------------------------------------------------------------------
@@ -686,8 +798,9 @@ static const char *srcName(Source s) {
 
 static void sendState() {
   uint32_t now = millis();
+  if (server.method() == HTTP_POST) touchActivity();   // someone pressed something (the page's own polling is GET)
   String staIp = wifimgr::connected() ? WiFi.localIP().toString() : "";
-  char json[1280];
+  char json[1400];
   const String homeSsid = wifimgr::connected() ? wifimgr::jsonEsc(wifimgr::ssid) : String();
   snprintf(json, sizeof(json),
     "{\"mode\":%u,\"src\":\"%s\",\"elapsed_ms\":%lu,\"ringing\":%s,"
@@ -696,7 +809,8 @@ static void sendState() {
     "\"bstop\":%u,\"auto\":%u,\"tclr\":%u,\"amber\":%u,\"led_ma\":%u,\"plim\":%s,"
     "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
     "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u,"
-    "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" __DATE__ "\"}",
+    "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" __DATE__ "\","
+    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
     cfg.fpm, cfg.brightness, cfg.style, cfg.pattern, (unsigned long)(cfg.color & 0xFFFFFF),
@@ -706,7 +820,9 @@ static void sendState() {
     cfg.idleWhite, cfg.bellSync ? 1 : 0, cfg.preset, cfg.demoMin, sceneActive ? "true" : "false", (int)sceneType, (unsigned)scenePhase,
     wifimgr::apOn ? AP_SSID : "", "192.168.4.1", staIp.c_str(),
     (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024),
-    homeSsid.c_str(), wifimgr::connected() ? (int)WiFi.RSSI() : 0, (unsigned long)(now / 1000));
+    homeSsid.c_str(), wifimgr::connected() ? (int)WiFi.RSSI() : 0, (unsigned long)(now / 1000),
+    nightOn ? 1u : 0u, (unsigned long)(nightOn && nightEndMs ? (nightEndMs - now) / 1000 : 0), (unsigned)nightMinutes,
+    (unsigned)cfg.nightLayers, (unsigned)cfg.nightLight, (unsigned)cfg.idleEyes);
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
@@ -760,6 +876,8 @@ static void updField(T &field, const char *name, long lo, long hi, bool &changed
 }
 
 static void handleSet() {
+  touchActivity();
+  if (server.hasArg("eyes")) { cfg.idleEyes = server.arg("eyes").toInt() ? 1 : 0; saveSettings(); }   // not part of a preset
   bool changed = false;
   bool presetApplied = false;
   if (server.hasArg("preset")) {
@@ -833,6 +951,20 @@ static void setupWeb() {
     sendState();
   });
   server.on("/api/locobell", HTTP_POST, [] { locoBellReq = true; sendState(); });
+  // Night soundscape: min=0 stops, min=15/30/60/120 starts the sleep timer, min=9999 has no limit.
+  // layers=<NightLayer bits> and light=0|1 are saved and apply at once.
+  server.on("/api/night", HTTP_POST, [] {
+    bool changed = false;
+    if (server.hasArg("layers")) { cfg.nightLayers = (uint8_t)argClamp("layers", 0, NL_ALL, cfg.nightLayers); changed = true; }
+    if (server.hasArg("light")) { cfg.nightLight = argClamp("light", 0, 1, cfg.nightLight) ? 1 : 0; changed = true; }
+    if (changed) saveSettings();
+    if (server.hasArg("min")) {
+      const long m = argClamp("min", 0, NIGHT_FOREVER, 0);
+      if (m == 0) stopNight(); else startNight((uint16_t)(m > 240 ? NIGHT_FOREVER : m));
+    }
+    updateControl();
+    sendState();
+  });
   // Pick a bell: it becomes the crossing's bell and rings for 3 s so it can be heard
   server.on("/api/bell", HTTP_POST, [] {
     cfg.bellType = (uint8_t)argClamp("type", 0, NUM_BELL_VOICES - 1, cfg.bellType);

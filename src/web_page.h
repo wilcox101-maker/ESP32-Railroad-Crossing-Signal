@@ -172,6 +172,14 @@ details.grown>summary::-webkit-details-marker{display:none}
  </div>
 </div>
 
+<div class="card">
+ <b>Night sounds</b>
+ <div class="hint">A sleepy night by the tracks. Pick how long (15 or 30 minutes, 1 or 2 hours, or ∞ for all night), and what you want to hear.</div>
+ <div class="btns" style="margin-top:10px" id="nmins"></div>
+ <p class="status" id="nstat" style="margin:8px 0 0">Night sounds are off</p>
+ <div class="xtiles" id="nlay"></div>
+</div>
+
 <div class="card" id="mycard" style="display:none">
  <b>My sounds!</b>
  <div class="xtiles" id="mysounds"></div>
@@ -225,6 +233,7 @@ details.grown>summary::-webkit-details-marker{display:none}
  <select id="style"><option value="0">LED signal (instant)</option><option value="1">Incandescent (filament fade)</option></select>
  <label>White "safe" lamp when clear (LED 5-8 &amp; 17-20)</label>
  <select id="idle"><option value="0">Off</option><option value="1">Flashing</option><option value="2">Steady</option></select>
+ <label style="margin-top:10px"><input type="checkbox" id="eyes"> Idle eyes: after a minute with nothing happening, the two lamps look around like eyes and change colour</label>
  <label>Amber phase time (s)</label>
  <input type="number" id="amber" min="0" max="30">
 </div>
@@ -331,6 +340,7 @@ for(const id of ['fpm','bri','vol','brate','tune']){
  $(id).addEventListener('change',e=>setv({[id]:e.target.value}));}
 for(const id of ['style','pat','bstop','auto','tclr','amber','idle','preset','demo']) $(id).onchange=e=>setv({[id]:e.target.value});
 $('sync').onchange=e=>setv({sync:e.target.checked?1:0});
+$('eyes').onchange=e=>setv({eyes:e.target.checked?1:0});
 $('vol2').addEventListener('input',e=>{$('vol2_v').textContent=e.target.value;$('vol').value=e.target.value;$('vol_v').textContent=e.target.value;});
 $('vol2').addEventListener('change',e=>setv({vol:e.target.value}));
 $('vol').addEventListener('input',e=>{$('vol2').value=e.target.value;$('vol2_v').textContent=e.target.value;});
@@ -343,6 +353,7 @@ function banner(s){
   return [`${e} The ${n} is coming!`,`${e} Here it goes! ${e}`,'\u{1F44B} Wave at the caboose!',`Bye-bye, ${n}! \u{1F44B}`][s.tphase]||'';}
  if(s.mode===1)return '\u{1F6A8} Crossing is ON';
  if(s.mode===2)return 'Lamp test';
+ if(s.night)return '\u{1F319} Night sounds';
  return 'Crossing is quiet';}
 function apply(s){
  const first=!S;S=s;base=s.elapsed_ms;const ed=document.activeElement;
@@ -353,7 +364,7 @@ function apply(s){
  document.querySelectorAll('#xtiles .xtile').forEach(b=>b.classList.toggle('sel',+b.dataset.p===s.preset));
  document.querySelectorAll('#bells .xtile').forEach(b=>b.classList.toggle('sel',+b.dataset.v===s.btype));
  $('banner').textContent=banner(s);$('banner').className='banner'+(s.mode?' live':'');
- $('sync').checked=!!s.sync;
+ $('sync').checked=!!s.sync;$('eyes').checked=!!s.eyes;
  if($('vol2')!==ed)$('vol2').value=s.vol; $('vol2_v').textContent=s.vol;
  if($('col')!==ed)$('col').value=s.col;
  document.documentElement.style.setProperty('--lamp',s.col);
@@ -361,6 +372,7 @@ function apply(s){
  const m=['idle','ACTIVE','lamp test'][s.mode];
  $('pill').textContent=m;$('pill').className='pill'+(s.mode?' live':'');
  $('status').textContent=(s.mode?(`Active ${Math.floor(s.elapsed_ms/1000)}s · source: ${s.src}`+(s.ringing?' · bell ringing':'')+` · LEDs ~${s.led_ma} mA`+(s.plim?' (power-capped)':'')):'Crossing clear')+` · memory ${s.heap} KB free (lowest ${s.minheap})`;
+ nightShow(s);
  // Task bar: which Wi-Fi, address, volume, memory, time since power-up, firmware build
  const up=s.up,ut=up<60?`${up}s`:up<3600?`${Math.floor(up/60)}m`:up<86400?`${Math.floor(up/3600)}h ${Math.floor(up%3600/60)}m`:`${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h`;
  $('b_net').textContent=s.staip?`📶 ${s.ssid} ${bars(s.rssi)}`:`📡 ${s.ap||'no Wi-Fi'}`;
@@ -415,6 +427,15 @@ function wsave(){const s=$('wssid').value.trim(),p=$('wpass').value;if(!s)return
 function wforget(){if(!confirm('Forget the home Wi-Fi? The crossing goes back to its own RR_Crossing Wi-Fi.'))return;
  $('wssid').value='';$('wpass').value='';fetch('/api/wifi/forget',WPOST).then(r=>r.json()).then(wshow).catch(()=>{});}
 wpoll();setInterval(()=>{if(document.querySelector('details.grown').open)wpoll();},4000);
+// Night sounds (night_fx.h): layer bits as in NightLayer
+const NLAY=[[1,'🦗','Insects'],[2,'🐸','Frogs'],[4,'🌬️','Wind'],[8,'🌧️','Rain'],[16,'⛈️','Thunder'],[32,'🦉','Animals'],[64,'🚂','Far trains']];
+const NTILE=NLAY.map(([bit,e,n])=>tile('nlay',e,n,'',()=>post('/api/night','layers='+((S?S.nlay:127)^bit))));
+const NLITE=tile('nlay','💡','Night-light','',()=>post('/api/night','light='+(S&&S.nlite?0:1)));
+const NMIN=[[15,'15m'],[30,'30m'],[60,'1h'],[120,'2h'],[9999,'∞'],[0,'Stop']].map(([m,t])=>{const b=document.createElement('button');b.className='small';
+ b.textContent=t;b.onclick=()=>post('/api/night','min='+m);$('nmins').appendChild(b);return [m,b];});
+function nightShow(s){NTILE.forEach((b,i)=>b.classList.toggle('sel',!!(s.nlay&NLAY[i][0])));NLITE.classList.toggle('sel',!!s.nlite);
+ NMIN.forEach(([m,b])=>b.classList.toggle('on',!!s.night&&m===s.nmin));
+ $('nstat').textContent=s.night?(s.nmin>=9999?'Night sounds are on until you tap Stop':`Night sounds: ${Math.max(1,Math.ceil(s.nleft/60))} min left`):'Night sounds are off';}
 // My sounds (clip_player.h): the page turns any recording into 5 s of mono 16 kHz mu-law and
 // sends it to slot N. Names go in with textContent / value, never as HTML.
 const NCLIP=10;let CL=null;
