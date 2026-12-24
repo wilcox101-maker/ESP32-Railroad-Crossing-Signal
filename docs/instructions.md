@@ -393,10 +393,13 @@ a real train you recorded, anything. They get their own **My sounds!** buttons o
 they take turns with the other sounds.
 
 1. Open **Train Conductor Settings**, then **My sounds**, and type a short name in a free row.
-2. **Record:** tap **🎙** (it shows as **🎥** on an iPhone or iPad, where it opens the camera:
-   record a short video and tap **Use Video**; only the sound is kept). The sound comes back to the
-   page. Or **upload:** tap **📁** and pick a sound file already on the device (m4a, mp3, wav; a
-   video with sound works too).
+2. **On an iPhone or iPad, the best way is a voice memo** (tried on an iPhone, and it works):
+   record it in **Voice Memos**, trim it so the part you want comes first, tap **Share**, then
+   **Save to Files**. On the page tap **📁** and pick it from Files. Voice memos live inside the
+   Voice Memos app, so the page cannot see one until it is saved to Files.
+   **On other phones:** tap **🎙** to record, or **📁** to pick a sound file already on the device
+   (m4a, mp3, wav; a video with sound works too). On an iPhone or iPad the record button shows as
+   **🎥** and opens the camera: a short video works, and only its sound is kept.
 3. The page keeps the first 5 seconds, makes it as loud as it can be without distortion, converts
    it, and sends it. The crossing plays it once so you can check.
 4. **▶** plays a sound, **✕** deletes it, and 🎙 or 📁 on a used row replaces it.

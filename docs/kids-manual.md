@@ -296,9 +296,9 @@ itself. Sweet dreams, engineer!
 A grown-up can add up to 10 sounds of your very own: maybe Grandpa saying hello, or a real train
 you heard! Each one gets a 🎤 button under **My sounds!** Tap it to hear it.
 
-*For the grown-up:* a sound can be up to 5 seconds. On an iPhone or iPad the record button shows
-🎥 and opens the camera: record a short video and tap **Use Video**. Only the sound is kept. On
-other phones 🎙 opens the sound recorder. 📁 picks a sound you already have.
+*For the grown-up:* a sound can be up to 5 seconds. On an iPhone or iPad, record it in **Voice
+Memos**, tap **Share**, then **Save to Files**, and pick it with 📁 on the page. On other phones
+🎙 opens the sound recorder. 📁 picks any sound you already have.
 
 ### Train Conductor Settings
 

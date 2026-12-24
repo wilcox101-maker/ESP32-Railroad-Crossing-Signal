@@ -556,7 +556,7 @@ async function clipSend(i,fi,nm){const f=fi.files[0],st=$('clipstat');if(!f)retu
   const r=await fetch(`/api/clip?slot=${i}&name=${encodeURIComponent(name)}`,{method:'POST',body:d});
   clipShow(await r.json());post('/api/clip/play','slot='+i);
  }catch(e){st.textContent='This phone could not read that file as sound. Try another recording or file type.';}}
-$('cliphint').textContent=IOS?'On this iPhone or iPad, 🎥 opens the camera: record a short video and tap Use Video. Only the sound is kept, the first 5 seconds.':'🎙 opens this device\u2019s sound recorder. Only the first 5 seconds are kept.';
+$('cliphint').textContent=IOS?'Best on an iPhone or iPad: record in Voice Memos, trim it, tap Share, then Save to Files. Then tap 📁 here and pick it. (🎥 opens the camera instead: a short video works, and only its sound is kept.) The first 5 seconds are used.':'🎙 opens this device\u2019s sound recorder. Only the first 5 seconds are kept.';
 clipLoad();
 function fwup(){const f=$('fwfile').files[0],st=$('fwstat');if(!f){st.textContent='Choose the .bin file first.';return;}
  if(!confirm(`Update the crossing with ${f.name}? It restarts when done.`))return;
