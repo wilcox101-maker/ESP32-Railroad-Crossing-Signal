@@ -65,7 +65,9 @@ The idea is a bit of holiday magic that keeps on giving:
 
 ### The finished crossing
 
-A short video of it running is on the [release page](https://github.com/wilcox101-maker/ESP32-Railroad-Crossing-Signal/releases/latest)
+Two videos are on the [release page](https://github.com/wilcox101-maker/ESP32-Railroad-Crossing-Signal/releases/latest):
+[a two-minute tour driven from the SNES controller](https://github.com/wilcox101-maker/ESP32-Railroad-Crossing-Signal/releases/download/v1.0/railroad-crossing-controller-demo.mp4)
+(the eyes, the crossing number, flashing lamps, and the campfire), and a shorter clip of it running
 (`railroad-crossing-demo.mov`).
 
 | | |
