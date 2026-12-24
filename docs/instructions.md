@@ -315,14 +315,15 @@ Tap **Train Conductor Settings** to open:
 ## Idle eyes
 
 Leave the crossing alone for a minute and the two lamps come alive as a pair of **eyes**. A big
-bright spot on each ring is the pupil, on a faint eyeball, and the colour drifts through the whole
+pupil on each ring is three LEDs (colour, white, colour) on an otherwise dark ring, and the colour drifts through the whole
 rainbow every 45 seconds. What they do, at random:
 
 - look around, look up, look down;
-- the LED at the middle of each pupil is always white; the rest of the eye takes the rainbow
+- the middle LED of each pupil is always white, and the LED each side of it takes the rainbow
   colour;
 - blink, blink twice, or a slow sleepy blink: the lid comes down from the top of the ring to the
-  bottom and goes back up;
+  bottom, wiping the pupil out, and the closed eye shows as a lit arc along the bottom of the
+  ring (LEDs 1 to 3 and 10 to 12) before it opens again;
 - **wink** with one eye or the other, the same way;
 - now and then, for a moment, go cross-eyed, or roll right round;
 - open wide in surprise.

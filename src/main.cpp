@@ -393,19 +393,29 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
       lid = lid * lid * (3.0f - 2.0f * lid);        // eased: the lid starts and lands softly
     }
     const float edge = 1.1f - 1.3f * lid;           // the lid's lower edge, as a height (1 top, 0 bottom)
+    // The pupil is always three LEDs: the eye's colour, white, the eye's colour. The rest of the
+    // ring is unlit. It steps from LED to LED, and holds its LED until the gaze is clearly nearer
+    // the next one, so it never flickers between two.
+    static int ctr[2] = {0, 0};
+    if (fabsf(ringGap(at, (float)ctr[e])) > 0.62f) ctr[e] = ((int)lroundf(at) % LEFT_COUNT + LEFT_COUNT) % LEFT_COUNT;
+    // A closed eye is a lit arc in the eye's colour on LEDs 3, 2, 1, 12, 11 and 10 of its ring.
+    // It comes on as the lid arrives at the bottom and goes as the lid lifts.
+    const float shutAmt = lid > 0.72f ? (lid - 0.72f) / 0.28f : 0.0f;
     for (int k = 0; k < LEFT_COUNT; k++) {
-      const float d = ringGap((float)k, at);
-      // a big bright pupil (about 4 LEDs wide) on a faint eyeball; surprised eyes open wide
-      float lvl = wide ? 0.45f + 0.55f * expf(-d * d / 6.0f) : 0.12f + 0.88f * expf(-d * d / 2.2f);
-      if (lid > 0.0f) {                              // LEDs above the lid's edge go dark, top first
+      const int away = abs((int)lroundf(ringGap((float)k, (float)ctr[e])));
+      float lvl = away == 0 ? 1.0f : away == 1 ? (wide ? 0.95f : 0.6f) : 0.0f;
+      float open = 1.0f;
+      if (lid > 0.0f) {                              // the lid wipes the pupil out from the top down
         const float h = 0.5f - 0.5f * cosf(ringDir(e, k) * (3.14159265f / 6.0f));
-        float open = (edge - h) * 5.0f + 0.5f;
-        lvl *= open < 0.0f ? 0.0f : open > 1.0f ? 1.0f : open;
+        open = (edge - h) * 5.0f + 0.5f;
+        open = open < 0.0f ? 0.0f : open > 1.0f ? 1.0f : open;
+        lvl *= open;
       }
-      lvl *= 0.93f + 0.07f * sinf(ts * 1.15f + e * 0.6f);   // a slow, faint shimmer of life
-      target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = lvl;
-      // the LED at the middle of the pupil is white; between two LEDs it is shared, so it glides
-      eyeWhite[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = fabsf(d) < 1.0f ? 1.0f - fabsf(d) : 0.0f;
+      const bool lidLed = k <= 2 || k >= 9;          // LEDs 1-3 and 10-12
+      const float lidLvl = lidLed ? 0.6f * shutAmt : 0.0f;
+      target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = fmaxf(lvl, lidLvl);
+      // only the middle of the pupil is white, and not while the eye is shut
+      eyeWhite[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = away == 0 ? open * (1.0f - shutAmt) : 0.0f;
     }
   }
 }

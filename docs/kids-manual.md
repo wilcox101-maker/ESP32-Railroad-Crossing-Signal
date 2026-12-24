@@ -255,13 +255,13 @@ France · Germany · UK yodel · Russia · Poland · 🎵 Soft chime · 📢 Sir
 ### 👀 The eyes
 
 If nobody touches the crossing for one minute, look at the two lamps: they turn into **eyes**!
-They slowly change colour like a rainbow, with a bright white dot in the middle of each eye, and
+They slowly change colour like a rainbow, and each eye is three little lights: colour, white, colour. And
 they do all of this:
 
 | The eyes... | What you see |
 |---|---|
 | 👀 **look around** | the bright spot moves left, right, up and down |
-| 😌 **blink** | an eyelid comes down from the top of the lamp to the bottom, then opens again |
+| 😌 **blink** | an eyelid comes down from the top of the lamp, and the closed eye is a little smile of light at the bottom |
 | 😉 **wink** | just one eye closes, slowly |
 | 😴 **sleepy blink** | both eyes close very slowly |
 | 😵 **go cross-eyed** | just for a moment, both eyes look at their nose. It is rare, so watch for it! |
