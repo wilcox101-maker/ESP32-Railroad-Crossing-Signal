@@ -35,6 +35,7 @@ enum PadAction : uint8_t {
   PADA_CHIME,         // Select + L
   PADA_AIR,           // Select + R
   PADA_RESET,         // hold Select + Start for 5 s: everything back to the defaults
+  PADA_NIGHT,         // Select + Down: night sounds on, with no time limit; again to stop
   // Hold L + R together ("My sounds"), then: A B X Y = sounds 1-4, Up Right Down Left = 5-8,
   // Select = 9, Start = 10.
   PADA_CLIP_1, PADA_CLIP_10 = PADA_CLIP_1 + 9
@@ -78,6 +79,7 @@ struct GamePad {
       return PADA_NONE;
     }    const uint16_t both = PAD_SELECT | PAD_START;
     if ((b & both) == both && (down & both)) { combo = true; resetMs = now | 1; return PADA_NONE; }   // the reset hold
+    if ((b & PAD_SELECT) && (down & PAD_DOWN)) { combo = true; return PADA_NIGHT; }      // not volume down
     const uint16_t extra = PAD_A | PAD_B | PAD_X | PAD_Y | PAD_L | PAD_R;
     if ((b & PAD_SELECT) && (down & extra)) {
       combo = true;
@@ -112,6 +114,7 @@ struct GamePad {
       return PADA_NONE;
     }
     resetMs = 0;
+    if (stable & PAD_SELECT) return PADA_NONE;                      // Select + Down is night sounds: no volume repeat
     if (!(stable & (PAD_UP | PAD_DOWN)) || last != stable || (int32_t)(now - repeatMs) < 0) return PADA_NONE;
     repeatMs = now + 180;
     return (stable & PAD_UP) ? PADA_VOL_UP : PADA_VOL_DOWN;

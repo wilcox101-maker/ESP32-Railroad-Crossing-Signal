@@ -234,6 +234,10 @@ A printable, kid-friendly picture of these buttons: [Crossing Controller map](co
 **Hold Select for more sounds (SNES):** A diesel engine, B grinding brakes, X coupling cars,
 Y clickety-clack, L station chime, R air brakes.
 
+**Night sounds:** hold **Select** and press **Down**. Night sounds start with no time limit, with the
+sounds and campfire last chosen on the page. The same again, or Start, stops them. (This works on
+an NES controller too.)
+
 **My sounds (SNES):** hold **L + R** together, then A, B, X, Y play your own sounds 1-4, Up, Right, Down,
 Left play 5-8, and Select and Start play 9 and 10 (see [My sounds](#my-sounds)). Because of this, L
 or R alone acts 0.15 s after the press.

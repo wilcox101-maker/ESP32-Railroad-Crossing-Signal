@@ -87,6 +87,7 @@ can see it.
 | **Y** 🛤️ | Clickety-clack: wheels over the rails |
 | **L** 🚉 | A station chime |
 | **R** 🌬️ | Air brakes: pssshhh! |
+| **▼ Down** 🌙 | **Night sounds!** Crickets, owls and a campfire in the lamps, all night long. Press it again, or **START**, to stop. |
 
 ### 🎤 My sounds
 
@@ -316,6 +317,7 @@ controller for 5 seconds.
   The sound even changes pitch as it passes, just like a real train.
 - 🗣️ Play conductor: press **X** for "All aboard!", then **▶** for a train to come by.
 - 🤫 Find all six **secret sounds** with **SELECT**.
+- 🌙 Hold **SELECT** and press **▼** at bedtime for night sounds and a campfire.
 - 🎵 Play the **Signal box tune** and listen for the big moment in the middle. Can you march to it?
 - 😉 Wake up the **eyes** and count the winks. Watch the eyelid come down from the top!
 - ⛈️ Start **Night sounds** in a dark room and watch the campfire flare up when the thunder comes.

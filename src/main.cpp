@@ -889,6 +889,10 @@ static void updatePad(uint32_t now) {
     case PADA_CHIME:       fxReq = FX_CHIME; break;
     case PADA_AIR:         fxReq = FX_AIR; break;
     case PADA_RESET:       resetAllSettings(); break;
+    case PADA_NIGHT:       // night sounds until stopped; the same sounds and campfire as picked on the page
+      if (nightOn) stopNight();
+      else { if (mode != MODE_OFF || sceneActive) stopCrossing(); startNight(NIGHT_FOREVER); }
+      break;
     case PADA_CLIP_1 ... PADA_CLIP_10: clipReq = (int8_t)(a - PADA_CLIP_1); break;   // My sounds
     case PADA_ON_OFF:      if (mode == MODE_OFF) setMode(MODE_FLASH, SRC_PAD); else stopCrossing(); break;
     case PADA_CROSSING:    selectPreset(cfg.preset + 1 >= NUM_PRESETS ? 1 : cfg.preset + 1, now); break;

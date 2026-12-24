@@ -36,6 +36,7 @@ Hold **SELECT** down, then press:
 | **Y** | 🛤️ | Clickety-clack |
 | **L** | 🚉 | Station chime |
 | **R** | 🌬️ | Air brakes |
+| **▼ Down** | 🌙 | **Night sounds** and the campfire, all night. Press it again, or **START**, to stop. |
 
 ## 🎤 My sounds
 

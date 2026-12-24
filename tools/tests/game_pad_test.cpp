@@ -28,6 +28,10 @@ int main() {
     {"Select + A", PAD_A, PADA_DIESEL}, {"Select + B", PAD_B, PADA_BRAKES}, {"Select + X", PAD_X, PADA_COUPLE},
     {"Select + Y", PAD_Y, PADA_CLACK}, {"Select + L", PAD_L, PADA_CHIME}, {"Select + R", PAD_R, PADA_AIR}};
   for (auto &o : two) check(o.n, {{PAD_SELECT, 80}, {(uint16_t)(PAD_SELECT | o.b), 80}, {PAD_SELECT, 40}, {0, 50}}, {o.a});
+  check("Select + Down starts night sounds", {{PAD_SELECT, 80}, {PAD_SELECT | PAD_DOWN, 80}, {PAD_SELECT, 40}, {0, 50}}, {PADA_NIGHT});
+  check("Select + Down held does not turn the volume down", {{PAD_SELECT, 80}, {PAD_SELECT | PAD_DOWN, 1500}, {0, 50}}, {PADA_NIGHT});
+  check("Down alone is still volume down", {{PAD_DOWN, 100}, {0, 50}}, {PADA_VOL_DOWN});
+  check("NES Select + Down starts night sounds", {{NES | 4, 80}, {NES | 4 | 32, 80}, {NES, 50}}, {PADA_NIGHT});
   check("Select alone acts on release", {{PAD_SELECT, 200}}, {});
   check("Select tap changes the crossing", {{PAD_SELECT, 200}, {0, 50}}, {PADA_CROSSING});
   check("Select works again after a combo", {{PAD_SELECT, 80}, {PAD_SELECT | PAD_A, 80}, {0, 50}, {PAD_SELECT, 80}, {0, 50}}, {PADA_DIESEL, PADA_CROSSING});
