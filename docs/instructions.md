@@ -439,7 +439,7 @@ the board's 1.4 MB file area, so all ten fit. A settings reset keeps them.
   `dir=0..11` for the test spot, `match=1|-1` to dim the left or right ring 1 %, `done=1`).
 - `POST /api/night?min=N`: night sounds for N minutes (0 stops, 9999 has no limit).
   `layers=<bits>` picks the layers (1 insects, 2 frogs, 4 wind, 8 rain, 16 thunder, 32 animals,
-  64 far trains) and `light=0|1` the night-light.
+  64 far trains) and `light=0|1` the campfire in the lamps.
 - `GET /api/clips`: the ten My sounds slots (name, length) and free space.
   `POST /api/clip/play?slot=N` plays one, `POST /api/clip/delete?slot=N` deletes one, and
   `POST /api/clip?slot=N&name=...` saves an uploaded file of raw 16 kHz mu-law (5 s at most).
