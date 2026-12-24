@@ -14,7 +14,7 @@ The pictures are the same ones the phone page uses, so a button and its phone ti
 | **START** | 🚦 | The crossing turns **ON**, lights flash and the bell rings. Press again for **OFF**: everything goes quiet. |
 | **SELECT** | 🚧 | A **different crossing**: 1 USA bell, 2 USA beep, 3 Japan, 4 Australia, 5 France, 6 Germany, 7 Germany 2, 8 Poland, 9 UK, 10 Russia, 11 Old wig-wag, then 1 again. |
 | **▶ Right** | 🚂 | **A train comes by!** Each press brings the next train: 1 freight, 2 steam, 3 passenger, 4 bullet, 5 European, 6 trolley, then 1 again. |
-| **◀ Left** | 🚃 | The **last train** comes by again. |
+| **◀ Left** | 🚃 | **Go back:** the train *before* comes by. After 3 passenger, it brings 2 steam. |
 | **▲ Up** | 🔊 | **Louder.** Hold it to keep going. |
 | **▼ Down** | 🔈 | **Quieter.** Hold it to keep going. When the crossing is off, the bell rings once so you can hear how loud it is. |
 | **A** | 📣 | **Horn:** a diesel train blows for the crossing. |
@@ -47,6 +47,7 @@ Hold **L and R together**, then press a button to play one of your own recording
 | **A**, **B**, **X**, **Y** | My sounds 1, 2, 3, 4 |
 | **▲**, **▶**, **▼**, **◀** | My sounds 5, 6, 7, 8 |
 | **SELECT**, **START** | My sounds 9, 10 |
+
 An empty number does nothing. L or R by itself still plays its own sound, a blink later.
 
 ## 🔄 Reset
@@ -58,9 +59,8 @@ the normal volume. Then the voice says **"Reset!"** The Wi-Fi settings stay the 
 ## For grown-ups
 
 - The whole kids' guide, controller and phone page: [the Engineer's Handbook](kids-manual.md).
-
 - Wiring and parts: [Game controller](instructions.md#game-controller) in the instructions.
 - An original NES controller works too. It has fewer buttons: **Select + A** is "All aboard!" and
-  **Select + B** is the engine bell.
+  **Select + B** is the engine bell. The other secret sounds and My sounds need the SNES controller.
 - The picture is drawn from `tools/controller-map/controller-map.html`. To redraw it after a change,
   run `tools/controller-map/render.ps1` on Windows.

@@ -22,12 +22,14 @@ steam engine's chuffs and the rush of a bullet train. None of them are recording
 real-world ones are checked against recordings and published sources.
 
 The idea is a bit of holiday magic that keeps on giving:
-- **For the child:** press a button and the lamps flash and the bell rings. Pick a train
-  and hear it come down the line, blow its horn for the crossing and rumble past, then
-  wave at the caboose.
-- **No phone needed:** the two buttons on the base do everything that matters, and a game
-  controller puts every train and sound under a thumb. The phone page adds the picture
-  buttons, night sounds, your own recorded sounds and the Train Conductor Settings.
+- **For the child:** pick up the SNES controller and run the railroad. START sets the lamps
+  flashing and the bell ringing, and the right arrow brings the next of six trains down the
+  line, rumbling past and away. Other buttons blow the horn and whistle, ring the engine bell,
+  call "All aboard!" and change the crossing to another country's.
+- **No phone needed:** the controller has the trains, the crossings, the volume and the main
+  sounds, plus your own recordings once they are added. The two buttons on the base still work
+  the crossing and bring trains by without it. The phone page adds picture buttons, night
+  sounds, recording and the Train Conductor Settings.
 - **When nobody is playing:** the lamps become eyes after a quiet minute, and a night mode
   plays crickets, rain, owls and far-away trains under a soft amber night-light.
 - **For the grown-up who built it:** real crossing rules from ten countries, measured bell

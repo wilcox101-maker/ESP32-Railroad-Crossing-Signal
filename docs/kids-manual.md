@@ -3,10 +3,12 @@
 Welcome, engineer! This is your very own railroad crossing. It flashes its lights and rings its
 bell, just like a real one, and it can bring trains by, blow horns and whistles, and even talk.
 
-You can drive it two ways:
+You can drive it three ways:
 
 - 🎮 **The game controller**: no phone needed.
 - 📱 **A phone or tablet**: lots of big picture buttons.
+- 🔘 **The two buttons on the base**: tap button 1 for on and off, or hold it for 3 seconds to bring a
+  train by. Tap button 2 to change the crossing.
 
 > **A real-crossing rule:** when real crossing lights flash and the bell rings, a train is coming.
 > Stop, look both ways, and listen. Never go around the gates. Your crossing is the safe kind to
@@ -97,6 +99,7 @@ Did a grown-up add sounds of your own? **Hold L and R together**, then press a b
 | **A**, **B**, **X**, **Y** | My sounds 1, 2, 3, 4 |
 | **▲**, **▶**, **▼**, **◀** | My sounds 5, 6, 7, 8 |
 | **SELECT**, **START** | My sounds 9, 10 |
+
 ### Louder and quieter
 
 | Press | What happens |
@@ -188,7 +191,7 @@ the train is doing.
 |---|---|
 | 🚂 **The steam train is coming!** | You can hear it far away. The crossing turns on. |
 | 🚂 **Here it goes!** 🚂 | It's going past the crossing right now! |
-| 👋 **Wave at the caboose!** | The last car is going by. Wave! |
+| 👋 **Wave at the caboose!** | Freight train only: its last car, the caboose, is going by. Wave! |
 | **Bye-bye, steam train!** 👋 | It's going away. Soon the crossing turns off. |
 
 ![A train is coming](photos/ui-2_steam_coming.png) ![Wave at the caboose](photos/ui-3_wave_caboose.png)
@@ -271,7 +274,7 @@ eyes there too.
 ### 🌙 Night sounds
 
 Time for bed? Tap **15m**, **30m**, **1h**, **2h** or **∞** (all night) and listen to a sleepy night
-by the tracks. Tap the pictures to choose what you hear:
+by the tracks. This one starts on the phone page. Tap the pictures to choose what you hear:
 
 🦗 crickets · 🐸 frogs · 🌬️ wind · 🌧️ rain · ⛈️ far-away thunder · 🦉 owls, wolves, coyotes and
 crows · 🚂 a train far, far away · 💡 a little night-light

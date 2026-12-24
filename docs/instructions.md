@@ -210,8 +210,10 @@ The buttons work without any phone or Wi-Fi.
 
 ## Game controller
 
-An original SNES or NES controller plugs in as a sturdy remote. Everything works without a phone,
-and nothing changes if no controller is connected. The firmware tells the two apart by itself.
+An original SNES or NES controller plugs in as a sturdy remote. It runs the crossing, the trains, the
+volume and the main sounds without a phone. Night sounds, the other horn signals, the bell choice, the
+Signal box tune, adding My sounds and the settings are on the phone page only. Nothing changes if no
+controller is connected. The firmware tells the two apart by itself.
 
 **Keep the controller whole:** cut an extension cable instead, and wire the socket end to the ESP32.
 
@@ -250,13 +252,14 @@ A printable, kid-friendly picture of these buttons: [Crossing Controller map](co
 **Hold Select for more sounds (SNES):** A diesel engine, B grinding brakes, X coupling cars,
 Y clickety-clack, L station chime, R air brakes.
 
-**My sounds:** hold **L + R** together, then A, B, X, Y play your own sounds 1-4, Up, Right, Down,
+**My sounds (SNES):** hold **L + R** together, then A, B, X, Y play your own sounds 1-4, Up, Right, Down,
 Left play 5-8, and Select and Start play 9 and 10 (see [My sounds](#my-sounds)). Because of this, L
 or R alone acts 0.15 s after the press.
 
 **Reset:** hold **Select + Start** for 5 seconds. Everything goes back to the defaults, the same as
 *Reset all settings* on the web page: crossing off and quiet, style #1, default volume. The voice says
 "Reset!" when it is done. The Wi-Fi settings do not change.
+
 ## The web page
 
 A header stays at the top while you scroll. It shows the name, whether the crossing is active,
@@ -269,7 +272,7 @@ and a **task bar** about the board (swipe it sideways for the rest):
 | 🔊 60% | Volume |
 | 💾 126 KB free | Free memory |
 | ⏱ 2h 14m | Time since it was powered up |
-| Firmware Dec 23 2026 | The date its firmware was built |
+| Firmware 1.0 (Dec 23 2026) | Its firmware version and the date it was built |
 
 Under the header, the **two lamps** are drawn as rings of 12 LEDs, placed where the LEDs really
 sit (from the eye calibration). They follow the crossing's flashing, and when the eyes, the
@@ -277,7 +280,7 @@ night-light or the calibration spot are on, they show the real LEDs live.
 
 Below that, the page is for a young child:
 - **Status banner:** says what is happening, for example "The steam train is coming!",
-  "Here it goes!", "Wave at the caboose!" or "Bye-bye, freight train!"
+  "Here it goes!", "Wave at the caboose!" (freight train only) or "Bye-bye, freight train!"
 - **ON / OFF:** OFF stops everything at once: the crossing, any train, horns, whistles, bells
   and the voice.
 - **The eyes:** **Wake up the eyes** shows the [idle eyes](#idle-eyes) straight away, for two
@@ -377,8 +380,9 @@ A calm soundscape for bedtime, different every time, with a sleep timer.
 | 🚂 Far trains | Every few minutes a train a mile off: a horn, a whistle, an engine bell or clickety-clack, soft and muffled |
 | 💡 Night-light | A dim amber glow while the night sounds play. It is never still: a soft glow drifts once round each lamp's ring every 48 seconds, the lamps breathe slowly, and the colour wanders between deep amber and warm gold. Its brightness follows the sound: thunder swells it, quiet spells let it sink, and a lower volume setting dims it |
 
-The crossing still works: buttons and sounds play over the night sounds, and **OFF** (or Start on
-the controller) stops everything, night sounds included. All of it is synthesised; which numbers
+The crossing still works: buttons and sounds play over the night sounds, and **OFF** on the
+page stops everything, night sounds included. Start on the controller and Button 1 do too, but while the
+crossing is off the first press turns it on, so press twice. All of it is synthesised; which numbers
 come from published measurements and which are by ear is in
 [history and accuracy](history-and-accuracy.md#night-sounds).
 
