@@ -403,7 +403,9 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
     static int ctrDir[2] = {6, 6};
     if (fabsf(ringGap(gaze, (float)ctrDir[e])) > 0.62f) ctrDir[e] = (int)lroundf(gaze) % 12;
     const int ctr = ((int)lroundf(ringIndex(e, (float)ctrDir[e])) % LEFT_COUNT + LEFT_COUNT) % LEFT_COUNT;
-    // A closed eye is a lit arc in the eye's colour on LEDs 3, 2, 1, 12, 11 and 10 of its ring.
+    // A closed eye is a lit arc in the eye's colour: six LEDs, from the right-hand side round the
+    // bottom (directions 9, 10, 11, 0, 1, 2). With the rings calibrated as built that is LEDs 3, 2,
+    // 1, 12, 11 and 10 of each ring; it goes through the calibration, so both lids always match.
     // It comes on as the lid arrives at the bottom and goes as the lid lifts.
     const float shutAmt = lid > 0.72f ? (lid - 0.72f) / 0.28f : 0.0f;
     for (int k = 0; k < LEFT_COUNT; k++) {
@@ -416,7 +418,8 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
         open = open < 0.0f ? 0.0f : open > 1.0f ? 1.0f : open;
         lvl *= open;
       }
-      const bool lidLed = k <= 2 || k >= 9;          // LEDs 1-3 and 10-12
+      const int kd = (int)lroundf(ringDir(e, k)) % 12;
+      const bool lidLed = kd <= 2 || kd >= 9;
       const float lidLvl = lidLed ? 0.6f * shutAmt : 0.0f;
       target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = fmaxf(lvl, lidLvl);
       // only the middle of the pupil is white, and not while the eye is shut
