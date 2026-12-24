@@ -336,8 +336,7 @@ rainbow every 45 seconds. What they do, at random:
 - blink, blink twice, or a slow sleepy blink: the lid comes down from the top of the ring to the
   bottom and goes back up;
 - **wink** with one eye or the other, the same way;
-- go cross-eyed, or wall-eyed;
-- roll right round, or go dizzy with each eye spinning its own way;
+- now and then, for a moment, go cross-eyed, or roll right round;
 - open wide in surprise.
 
 Anything puts the lamps straight back to normal: a tap on the page, any controller button, either

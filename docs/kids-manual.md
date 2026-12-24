@@ -258,8 +258,8 @@ they do all of this:
 | 😌 **blink** | an eyelid comes down from the top of the lamp to the bottom, then opens again |
 | 😉 **wink** | just one eye closes, slowly |
 | 😴 **sleepy blink** | both eyes close very slowly |
-| 😵 **go cross-eyed** | both eyes look at their nose |
-| 🙄 **roll right round** | and sometimes get dizzy |
+| 😵 **go cross-eyed** | just for a moment, both eyes look at their nose. It is rare, so watch for it! |
+| 🙄 **roll right round** | once in a while |
 | 😲 **open wide** | a big surprise! |
 
 Press any button and they turn back into crossing lamps.

@@ -327,31 +327,37 @@ static float eyeWhite[LED_COUNT];
 static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
   static float pos[2] = {6, 6}, vel[2] = {0, 0}, to[2] = {6, 6}, roll = 0, rollDir[2] = {1, 1};
   // An eyelid: it comes down from the top of the ring to the bottom, rests, and goes back up.
-  static uint32_t nextActMs = 0, nextBlinkMs = 0, lidStartMs[2] = {0, 0}, lidDurMs[2] = {0, 0}, blinkAgainMs = 0, wideEndMs = 0;
+  static uint32_t nextActMs = 0, nextBlinkMs = 0, lidStartMs[2] = {0, 0}, lidDurMs[2] = {0, 0}, blinkAgainMs = 0, wideEndMs = 0, uncrossMs = 0;
   auto shut = [&](int e, uint32_t ms) { lidStartMs[e] = now; lidDurMs[e] = ms; };
   if ((int32_t)(now - nextActMs) >= 0) {
     const uint32_t r = esp_random();
     nextActMs = now + 1800 + (r >> 20) % 4200;       // unhurried: a look lasts 2 to 6 s
-    switch (r % 22) {
-      case 0: roll = 12.0f; rollDir[0] = rollDir[1] = 1; nextActMs = now + 3800; break;         // roll right round
-      case 1: roll = 24.0f; rollDir[0] = 1; rollDir[1] = -1; nextActMs = now + 6200; break;     // dizzy
-      case 2: to[0] = 9; to[1] = 3; nextActMs = now + 2400; break;                              // cross-eyed
-      case 3: to[0] = 3; to[1] = 9; nextActMs = now + 2200; break;                              // wall-eyed
-      case 4: shut(0, 1000); nextBlinkMs = now + 2600; break;                                    // wink, left eye
-      case 5: shut(1, 1000); nextBlinkMs = now + 2600; break;                                    // wink, right eye
-      case 6: shut(0, 1700); shut(1, 1700); nextBlinkMs = now + 4000; break;                    // slow, sleepy blink
-      case 7: shut(0, 380); shut(1, 380); blinkAgainMs = now + 560; break;                      // double blink
-      case 8: wideEndMs = now + 1400; to[0] = to[1] = 6; nextActMs = now + 2200; break;          // surprise!
-      case 9: case 10: to[0] = to[1] = 6; nextActMs = now + 2000 + (r >> 20) % 2200; break;     // look up
-      case 11: case 12: to[0] = to[1] = 0; nextActMs = now + 1800 + (r >> 20) % 2000; break;    // look down
-      default: {                                                                                // look around
-        static const float LOOK[8] = {3, 9, 3, 9, 4.5f, 7.5f, 1.5f, 10.5f};
-        float g = LOOK[(r >> 8) % 8] + ((int)((r >> 12) % 100) - 50) * 0.012f;
-        if (g < 0) g += 12.0f;
-        to[0] = to[1] = g;
+    // Mostly plain looks: left, right, down and around. The silly ones are rare treats.
+    auto look = [&](float dir) {                       // both eyes together, a little off the exact spot
+      float g = dir + ((int)((r >> 12) % 100) - 50) * 0.012f;
+      if (g < 0) g += 12.0f;
+      to[0] = to[1] = g; uncrossMs = 0;
+    };
+    switch (r % 44) {
+      case 0: look(to[0]); roll = 12.0f; rollDir[0] = rollDir[1] = 1; nextActMs = now + 3800; break;    // roll right round
+      case 1: to[0] = 9; to[1] = 3; uncrossMs = now + 1700; nextActMs = now + 3600; break;     // cross-eyed, briefly
+      case 2: shut(0, 1000); nextBlinkMs = now + 2600; break;                                   // wink, left eye
+      case 3: shut(1, 1000); nextBlinkMs = now + 2600; break;                                   // wink, right eye
+      case 4: shut(0, 1700); shut(1, 1700); nextBlinkMs = now + 4000; break;                    // slow, sleepy blink
+      case 5: shut(0, 380); shut(1, 380); blinkAgainMs = now + 560; break;                      // double blink
+      case 6: wideEndMs = now + 1400; look(6); nextActMs = now + 2200; break;                   // surprise!
+      case 7: case 8: case 9: look(6); break;                                                   // up
+      case 10: case 11: case 12: case 13: case 14: case 15: case 16: look(0); break;            // down
+      case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24: case 25: look(3); break;   // left
+      case 26: case 27: case 28: case 29: case 30: case 31: case 32: case 33: case 34: look(9); break;   // right
+      default: {                                                                                // around: the corners
+        static const float LOOK[6] = {1.5f, 10.5f, 4.5f, 7.5f, 2.2f, 9.8f};
+        look(LOOK[(r >> 8) % 6]);
       }
     }
   }
+  // crossed eyes do not stay: after a moment both look the same way again
+  if (uncrossMs && (int32_t)(now - uncrossMs) >= 0) { uncrossMs = 0; to[0] = to[1] = (esp_random() & 1) ? 3.0f : 9.0f; }
   if (roll > 0.0f) {                                    // turning: one lap in 2.8 s, slowing into the stop
     const float step = fminf(roll, dt * fminf(12.0f / 2.8f, 1.2f + roll * 1.6f));
     roll -= step;
@@ -360,15 +366,15 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
   for (int e = 0; e < 2; e++) {
     // The eye is a little mass on a spring: it starts gently, swings over and settles (about 0.8 s),
     // and the right eye is a touch slower than the left, as real eyes never move quite together.
-    const float w = e ? 5.2f : 5.8f, h = fminf(dt, 0.05f);
+    const float w = e ? 5.6f : 5.8f, h = fminf(dt, 0.05f);
     vel[e] += (w * w * ringGap(to[e], pos[e]) - 2.0f * 0.92f * w * vel[e]) * h;
     pos[e] += vel[e] * h;
     if (pos[e] < 0) pos[e] += 12.0f; else if (pos[e] >= 12.0f) pos[e] -= 12.0f;
   }
-  // never quite still: a slow drift of about a third of an LED, different for each eye
+  // never quite still: a slow drift of about a third of an LED
   const float ts = now * 0.001f;
-  const float drift[2] = {0.22f * sinf(ts * 0.71f) + 0.13f * sinf(ts * 1.9f + 1.0f),
-                          0.22f * sinf(ts * 0.63f + 0.8f) + 0.13f * sinf(ts * 2.3f)};
+  const float both = 0.22f * sinf(ts * 0.71f) + 0.11f * sinf(ts * 1.9f + 1.0f);     // shared, so the eyes stay parallel
+  const float drift[2] = {both + 0.04f * sinf(ts * 2.3f), both + 0.04f * sinf(ts * 2.7f + 0.8f)};
   if (blinkAgainMs && (int32_t)(now - blinkAgainMs) >= 0) { blinkAgainMs = 0; shut(0, 380); shut(1, 380); }
   if ((int32_t)(now - nextBlinkMs) >= 0) { shut(0, 440); shut(1, 440); nextBlinkMs = now + 3500 + esp_random() % 6000; }   // ordinary blink
   const bool wide = (int32_t)(now - wideEndMs) < 0;
