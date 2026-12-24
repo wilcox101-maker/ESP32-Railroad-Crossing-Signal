@@ -364,17 +364,19 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
     for (int e = 0; e < 2; e++) to[e] = fmodf(to[e] + rollDir[e] * step + 12.0f, 12.0f);
   }
   for (int e = 0; e < 2; e++) {
-    // The eye is a little mass on a spring: it starts gently, swings over and settles (about 0.8 s),
-    // and the right eye is a touch slower than the left, as real eyes never move quite together.
-    const float w = e ? 5.6f : 5.8f, h = fminf(dt, 0.05f);
+    // The eye is a little mass on a spring: it starts gently, swings over and settles (about 0.8 s).
+    // Both eyes use the same spring, so with the same target they move as one.
+    const float w = 5.8f, h = fminf(dt, 0.05f);
     vel[e] += (w * w * ringGap(to[e], pos[e]) - 2.0f * 0.92f * w * vel[e]) * h;
     pos[e] += vel[e] * h;
     if (pos[e] < 0) pos[e] += 12.0f; else if (pos[e] >= 12.0f) pos[e] -= 12.0f;
   }
+  // Looking the same way again (after crossed eyes, say): once the two are nearly together, lock them.
+  if (to[0] == to[1] && fabsf(ringGap(pos[0], pos[1])) < 0.08f && fabsf(vel[0] - vel[1]) < 0.4f) { pos[1] = pos[0]; vel[1] = vel[0]; }
   // never quite still: a slow drift of about a third of an LED
   const float ts = now * 0.001f;
-  const float both = 0.22f * sinf(ts * 0.71f) + 0.11f * sinf(ts * 1.9f + 1.0f);     // shared, so the eyes stay parallel
-  const float drift[2] = {both + 0.04f * sinf(ts * 2.3f), both + 0.04f * sinf(ts * 2.7f + 0.8f)};
+  const float both = 0.22f * sinf(ts * 0.71f) + 0.11f * sinf(ts * 1.9f + 1.0f);     // the same for both, so the eyes stay in step
+  const float drift[2] = {both, both};
   if (blinkAgainMs && (int32_t)(now - blinkAgainMs) >= 0) { blinkAgainMs = 0; shut(0, 380); shut(1, 380); }
   if ((int32_t)(now - nextBlinkMs) >= 0) { shut(0, 440); shut(1, 440); nextBlinkMs = now + 3500 + esp_random() % 6000; }   // ordinary blink
   const bool wide = (int32_t)(now - wideEndMs) < 0;
@@ -384,7 +386,7 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
   const float *c = rgb[(int)h % 6];
   col = ((uint32_t)(c[0] * 255) << 16) | ((uint32_t)(c[1] * 255) << 8) | (uint32_t)(c[2] * 255);
   for (int e = 0; e < 2; e++) {
-    const float at = ringIndex(e, fmodf(pos[e] + drift[e] + 12.0f, 12.0f));   // pos[] is a direction; the calibration finds the LED
+    const float gaze = fmodf(pos[e] + drift[e] + 12.0f, 12.0f);               // a direction: 0 down, 3 left, 6 up, 9 right
     // how far the lid is down: 0 open, 1 shut. Down in the first 40 % of the time, up in the last 40 %.
     float lid = 0.0f;
     if (lidDurMs[e] && now - lidStartMs[e] < lidDurMs[e]) {
@@ -396,13 +398,16 @@ static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
     // The pupil is always three LEDs: the eye's colour, white, the eye's colour. The rest of the
     // ring is unlit. It steps from LED to LED, and holds its LED until the gaze is clearly nearer
     // the next one, so it never flickers between two.
-    static int ctr[2] = {0, 0};
-    if (fabsf(ringGap(at, (float)ctr[e])) > 0.62f) ctr[e] = ((int)lroundf(at) % LEFT_COUNT + LEFT_COUNT) % LEFT_COUNT;
+    // The step is chosen as a direction, the same sum for both eyes, and only then turned into each
+    // ring's own LED by the calibration: so the two pupils always step together.
+    static int ctrDir[2] = {6, 6};
+    if (fabsf(ringGap(gaze, (float)ctrDir[e])) > 0.62f) ctrDir[e] = (int)lroundf(gaze) % 12;
+    const int ctr = ((int)lroundf(ringIndex(e, (float)ctrDir[e])) % LEFT_COUNT + LEFT_COUNT) % LEFT_COUNT;
     // A closed eye is a lit arc in the eye's colour on LEDs 3, 2, 1, 12, 11 and 10 of its ring.
     // It comes on as the lid arrives at the bottom and goes as the lid lifts.
     const float shutAmt = lid > 0.72f ? (lid - 0.72f) / 0.28f : 0.0f;
     for (int k = 0; k < LEFT_COUNT; k++) {
-      const int away = abs((int)lroundf(ringGap((float)k, (float)ctr[e])));
+      const int away = abs((int)lroundf(ringGap((float)k, (float)ctr)));
       float lvl = away == 0 ? 1.0f : away == 1 ? (wide ? 0.95f : 0.6f) : 0.0f;
       float open = 1.0f;
       if (lid > 0.0f) {                              // the lid wipes the pupil out from the top down
