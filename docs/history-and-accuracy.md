@@ -123,7 +123,7 @@ short 0.5-0.9 s in the model.
 
 ## What this model does not do
 
-- **Gate arms:** there are no gates, so no gate lights or gate motors.
+- **Gate arms:** the gate is a folding rule moved by hand, so there are no gate lights or gate motors.
 - **Bells after the gates are down:** real crossings in some countries stop the bell once the
   gates are down. The model can do this with "Silence bell after N seconds".
 

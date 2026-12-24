@@ -10,7 +10,7 @@ around and wink, and at bedtime it plays the sounds of a night by the tracks.
 **Status: complete and working.** Everything below is built, on the board and documented. The
 firmware fills about 79 % of the ESP32's program space and a third of its memory.
 
-![The crossbuck mast](docs/photos/06-crossbuck-mast-build.jpg)
+![The finished crossing, lamps flashing](docs/photos/11-finished-crossing-flashing.jpg)
 
 ## About
 
@@ -62,6 +62,32 @@ The idea is a bit of holiday magic that keeps on giving:
 - **[Crossing Controller map](docs/controller-map.md):** what every controller button does.
 
 ## Photos
+
+### The finished crossing
+
+A short video of it running is on the [release page](https://github.com/wilcox101-maker/ESP32-Railroad-Crossing-Signal/releases/latest)
+(`railroad-crossing-demo.mov`).
+
+| | |
+|---|---|
+| ![Lamps flashing](docs/photos/11-finished-crossing-flashing.jpg) Crossing active: the red lamps flash and the bell rings | ![With the advance sign](docs/photos/18-finished-crossing-and-advance-sign.jpg) The crossbuck, the bell on top and the round yellow advance sign beside it |
+| ![Eyes](docs/photos/12-finished-crossing-eyes.jpg) Left alone for a minute, the lamps turn into eyes | ![Eyes, another colour](docs/photos/19-finished-crossing-eyes-wide.jpg) The eyes drift through the rainbow |
+| ![Eyes, closer](docs/photos/13-eyes-blinking.jpg) Crossing number 789. Why was 6 afraid of 7? Because 7 ate 9 | ![Eyes close-up](docs/photos/14-eyes-close-up.jpg) The eyes close up, with the printed Engineer's Handbook at the foot of the mast |
+| ![Campfire](docs/photos/21-campfire-in-the-lamps.jpg) Night mode: a campfire in the lamps (taken before the left ring's fire was levelled) | ![SNES controller](docs/photos/15-snes-controller-mounted.jpg) The SNES controller parks on the back of the crossbuck |
+| ![ESP32 on the mast](docs/photos/16-esp32-in-case-on-mast.jpg) The ESP32 in its clear case on the back of the mast | ![Back of the mast](docs/photos/17-back-of-mast-and-base.jpg) The back: cable runs, the braced base, and the crossing arm folded away |
+
+### The crossing arm
+
+The gate is a folding carpenter's rule painted with red stripes. It hinges on the mast and folds
+out across the "road".
+
+| | |
+|---|---|
+| ![Arm folded out](docs/photos/22-crossing-arm-folded-out.jpg) Folded out across the road | ![Arm and lamp](docs/photos/20-lamp-and-folded-crossing-arm.jpg) From the front, under the lamps |
+| ![Arm raised](docs/photos/23-crossing-arm-raised.jpg) Folding up | ![Arm lowered](docs/photos/24-crossing-arm-lowered.jpg) Folded back along itself |
+| ![Arm folding](docs/photos/25-crossing-arm-folding.jpg) Another fold | |
+
+### The build
 
 | | |
 |---|---|
