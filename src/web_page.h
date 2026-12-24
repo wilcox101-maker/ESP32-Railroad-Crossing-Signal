@@ -313,6 +313,13 @@ details.grown>summary::-webkit-details-marker{display:none}
 </div>
 
 <div class="card">
+ <b>Restart</b>
+ <div class="hint">Turns the crossing off and on again, like pulling the plug. Nothing is lost: settings, Wi-Fi, My sounds and the name all stay. It is back in about 10 seconds.</div>
+ <div class="btns" style="margin-top:10px"><button class="small" onclick="restartNow()">Restart the crossing</button></div>
+ <p class="status" id="rsstat"></p>
+</div>
+
+<div class="card">
  <b>Firmware update</b>
  <label>New firmware file (.bin)</label>
  <input type="file" id="fwfile" accept=".bin">
@@ -503,6 +510,8 @@ function nightShow(s){NTILE.forEach((b,i)=>b.classList.toggle('sel',!!(s.nlay&NL
  $('nstat').textContent=s.night?(s.nmin>=9999?'Night sounds are on until you tap Stop':`Night sounds: ${Math.max(1,Math.ceil(s.nleft/60))} min left`):'Night sounds are off';}
 // My sounds (clip_player.h): the page turns any recording into 5 s of mono 16 kHz mu-law and
 // sends it to slot N. Names go in with textContent / value, never as HTML.
+function restartNow(){if(!confirm('Restart the crossing? It stops what it is doing and is back in about 10 seconds. Nothing is lost.'))return;
+ fetch('/api/restart',{method:'POST'}).then(()=>{$('rsstat').textContent='Restarting… this page carries on by itself when the crossing is back.';setTimeout(()=>{$('rsstat').textContent='';},20000);}).catch(()=>{$('rsstat').textContent='Could not reach the crossing.';});}
 let NAME='';
 function saveName(){post('/api/name','name='+encodeURIComponent($('nm').value)).then(()=>{$('nmstat').textContent='Saved.';});}
 const NCLIP=10;let CL=null;

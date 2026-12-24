@@ -312,6 +312,7 @@ Tap **Train Conductor Settings** to open:
 | Eye calibration | Line the two lamp rings up so the eyes and campfire agree. See [Eye calibration](#eye-calibration) |
 | My sounds | Add up to 10 of your own sounds, 5 seconds each. See [My sounds](#my-sounds) |
 | Name | The name at the top of the page and on the browser tab, up to 32 characters: for example a child's own railroad. It is saved on the board and a settings reset keeps it. Clear the box and save to go back to the built-in name |
+| Restart | Turns the crossing off and on again, like pulling the plug, after asking first. Nothing is lost, and it is back in about 10 seconds |
 | Firmware update | Send a new firmware `.bin` over Wi-Fi, with the update password |
 | Wi-Fi | Join your home Wi-Fi (find networks, name, password), or forget it. See [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi) |
 
@@ -440,6 +441,7 @@ the board's 1.4 MB file area, so all ten fit. A settings reset keeps them.
 - `POST /api/fx?type=0-6`: choo-choo, air brakes, grinding brakes, clickety-clack, coupling cars,
   diesel engine, station chime.
 - `POST /api/reset`: back to the defaults.
+- `POST /api/restart`: restart the board; everything saved is kept.
 - `POST /api/name` with `name=`: the page header name (up to 32 characters; `<`, `>`, `"`, `&` and `\` are
   dropped).
 - `POST /api/eyes`: wake the idle eyes now. `GET /api/leds`: what the 24 LEDs show right now, as

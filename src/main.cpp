@@ -863,6 +863,7 @@ static void sendClips() {
 
 // A firmware update is starting. Writing flash pauses everything else in short bursts, which
 // would break up a playing sound and freeze the lamps part-lit, so go quiet and dark first.
+static uint32_t restartAtMs = 0;     // set by /api/restart: when to restart (0 = not asked)
 static void quietDownForUpdate() {
   stopCrossing();
   quietForUpdate = true;
@@ -1146,6 +1147,13 @@ static void setupWeb() {
     sendState();
   });
   server.on("/api/locobell", HTTP_POST, [] { locoBellReq = true; sendState(); });
+  // Restart the board (the same as unplugging it and plugging it back in). Settings, Wi-Fi, My
+  // sounds and the calibration are all kept. The answer goes out first; loop() restarts a moment later.
+  server.on("/api/restart", HTTP_POST, [] {
+    stopCrossing();
+    server.send(200, "application/json", "{\"restarting\":true}");
+    restartAtMs = (millis() + 600) | 1;
+  });
   // The name on the page: up to 32 characters. Plain text only: control characters and the
   // characters that mean something to HTML or JSON are dropped, and the page shows it as text.
   server.on("/api/name", HTTP_POST, [] {
@@ -1425,6 +1433,7 @@ void setup() {
 void loop() {
   static uint32_t lastFrameUs = micros();
   server.handleClient();
+  if (restartAtMs && (int32_t)(millis() - restartAtMs) >= 0) { quietDownForUpdate(); delay(150); ESP.restart(); }
   wifimgr::loop(millis());
   ArduinoOTA.handle();
   clipService();
