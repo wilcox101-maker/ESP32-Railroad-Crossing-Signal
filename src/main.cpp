@@ -509,9 +509,9 @@ static void renderLights(float dt) {
   if (mode == MODE_OFF && nightOn && cfg.nightLight) {
     whiteAspect = false; show = 2;
     col = 0xFF5A00;
-    // A campfire on each ring: glowing embers along the bottom, flames that lick up both sides and
-    // flicker, and now and then a spark that climbs and dies. Colour goes with heat, as in a real
-    // fire: deep red where it is coolest, through orange, to yellow at the hottest.
+    // A campfire on each ring: a white-hot heart, flames that lick up both sides and flicker, and now
+    // and then a spark that climbs and dies. Colour goes with heat, as in a real fire: white at the
+    // heart, then yellow, orange, and deep red where it is coolest.
     // The fire follows the sound: thunder makes it flare, a quiet spell lets it sink, and turning the
     // volume down dims it too. (nightLevel is the loudness before the volume control.)
     static float glow = 0.0f, flick[LED_COUNT], flickTo[LED_COUNT], lick[4] = {0.5f, 0.5f, 0.5f, 0.5f}, lickTo[4] = {0.5f, 0.5f, 0.5f, 0.5f};
@@ -528,11 +528,14 @@ static void renderLights(float dt) {
     }
     if ((int32_t)(now - nextSparkMs) >= 0) {       // a spark every few seconds, on one ring
       const int e = esp_random() & 1;
-      sparkStartMs[e] = now | 1; sparkDir[e] = (esp_random() & 1) ? 3.2f : 8.8f;
+      sparkStartMs[e] = now | 1; sparkDir[e] = (esp_random() & 1) ? 3.0f : 9.0f;       // from LED 4 or LED 10, towards LED 7
       nextSparkMs = now + 2500 + esp_random() % 6000;
     }
+    // The fire is laid out by LED number, the same on both rings: LED 1 (13 on the right ring) is the
+    // white-hot heart of the fire, and the rest are pairs climbing each side from it:
+    // 2 and 12, 3 and 11, 4 and 10, 5 and 9, 6 and 8, with LED 7 at the tip.
     for (int e = 0; e < 2; e++) {
-      float sparkAt = -1.0f, sparkLvl = 0.0f;       // a spark climbs from the side to the top in 0.7 s
+      float sparkAt = -1.0f, sparkLvl = 0.0f;       // a spark climbs from half way to the tip in 0.7 s
       if (sparkStartMs[e]) {
         const float sp = (now - sparkStartMs[e]) / 700.0f;
         if (sp >= 1.0f) sparkStartMs[e] = 0;
@@ -542,17 +545,24 @@ static void renderLights(float dt) {
         const int i = (e ? RIGHT_FIRST : LEFT_FIRST) + k;
         if ((int32_t)(now - flickAtMs[i]) >= 0) { flickAtMs[i] = now + 50 + esp_random() % 110; flickTo[i] = (esp_random() % 1000) * 0.001f; }
         flick[i] += (flickTo[i] - flick[i]) * fminf(1.0f, dt * 16.0f);
-        const float dir = ringDir(e, k), hgt = 0.5f - 0.5f * cosf(dir * (3.14159265f / 6.0f));   // 0 bottom, 1 top
-        // how high the flame reaches on this side right now (half the ring to over the top), higher when the sound swells
-        const float reach = 0.50f + 0.60f * fminf(1.0f, lick[2 * e + (dir < 6.0f ? 0 : 1)] * (0.8f + 0.5f * glow));
-        const float up = hgt / reach;
-        float heat = up < 1.0f ? 1.0f - up * sqrtf(up) : 0.0f;               // hottest at the bottom, cooling to the tip
-        heat *= 0.55f + 0.45f * flick[i];
-        if (hgt < 0.12f) heat = fmaxf(heat, 0.55f + 0.2f * flick[i]);        // the ember bed never goes out
-        if (sparkLvl > 0.0f) { const float d = ringGap(dir, sparkAt); heat = fmaxf(heat, sparkLvl * 0.8f * expf(-d * d * 3.0f)); }
+        const int level = k <= 6 ? k : 12 - k;      // 0 at LED 1, 1 for LEDs 2 and 12, ... 6 at LED 7
+        if (level == 0) {                           // the heart: white, breathing a little with the flames
+          fireRgb[i][0] = fireRgb[i][1] = fireRgb[i][2] = 0.80f;
+          target[i] = fminf(1.0f, (0.62f + 0.12f * flick[i] + 0.10f * lick[2 * e]) * bright);
+          continue;
+        }
+        // How high the flame reaches right now: both sides of a ring rise and fall together, one a
+        // touch above the other, and higher when the sound swells.
+        const float side = k < 6 ? lick[2 * e + 1] : 1.0f - lick[2 * e + 1];
+        const float reach = 0.60f + 0.75f * fminf(1.0f, (0.8f * lick[2 * e] + 0.2f * side) * (0.8f + 0.5f * glow));
+        const float up = (level / 6.0f) / reach;
+        float heat = up < 1.0f ? 1.0f - up * sqrtf(up) : 0.0f;               // hottest next to the heart, cooling to the tip
+        // the dither: each LED flickers by itself, more towards the tip, so the flame's edge dances
+        heat *= 1.0f - (0.25f + 0.07f * level) * (1.0f - flick[i]);
+        if (sparkLvl > 0.0f) { const float d = (float)k - sparkAt; heat = fmaxf(heat, sparkLvl * 0.8f * expf(-d * d * 3.0f)); }
         fireRgb[i][0] = fminf(1.0f, heat * 2.4f);                            // red first,
-        fireRgb[i][1] = fminf(0.72f, fmaxf(0.0f, heat * 1.25f - 0.28f));     // then green makes orange, then yellow,
-        fireRgb[i][2] = fmaxf(0.0f, heat - 0.9f) * 0.6f;                     // and a touch of blue only at the very hottest
+        fireRgb[i][1] = fminf(0.72f, fmaxf(0.0f, heat * 1.25f - 0.28f));     // then green makes orange, then yellow
+        fireRgb[i][2] = 0.0f;
         target[i] = heat < 0.03f ? 0.0f : fminf(1.0f, (0.45f + 0.55f * heat) * bright);
       }
     }

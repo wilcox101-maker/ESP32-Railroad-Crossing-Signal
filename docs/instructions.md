@@ -372,7 +372,7 @@ A calm soundscape for bedtime, different every time, with a sleep timer.
 | ⛈️ Thunder | A far-off rumble every minute or two |
 | 🦉 Animals | One call at a time from far away: a great horned owl (sometimes a second owl answers), wolves howling, coyotes yipping, crows |
 | 🚂 Far trains | Every few minutes a train a mile off: a horn, a whistle, an engine bell or clickety-clack, soft and muffled |
-| 💡 Campfire | The lamps become a campfire while the night sounds play: glowing embers along the bottom of each ring, flames that lick up both sides and flicker from deep red through orange to yellow, and now and then a spark that climbs and dies. It follows the sound: thunder makes it flare, quiet spells let it sink, and a lower volume setting dims it |
+| 🔥 Campfire | The lamps become a campfire while the night sounds play. LED 1 of each ring (LED 13 on the second) is the white-hot heart. The other LEDs are pairs climbing each side from it (2 and 12, 3 and 11, 4 and 10, 5 and 9, 6 and 8, with 7 at the tip): yellow next to the heart, then orange, then deep red, each LED flickering by itself so the edge of the flame dances. Now and then a spark climbs to the tip. It follows the sound: thunder makes it flare, quiet spells let it sink, and a lower volume setting dims it |
 
 The crossing still works: buttons and sounds play over the night sounds, and **OFF** on the
 page stops everything, night sounds included. Start on the controller does too, but while the crossing is

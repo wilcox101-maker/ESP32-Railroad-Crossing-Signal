@@ -282,8 +282,8 @@ by the tracks. This one starts on the phone page. Tap the pictures to choose wha
 🦗 crickets · 🐸 frogs · 🌬️ wind · 🌧️ rain · ⛈️ far-away thunder · 🦉 owls, wolves, coyotes and
 crows · 🚂 a train far, far away · 🔥 a little campfire
 
-The 🔥 campfire burns in the two lamps: red embers at the bottom, and orange and yellow flames
-that flicker up the sides. Watch for a spark flying up! It listens to the night: when thunder
+The 🔥 campfire burns in the two lamps: a white-hot light at the bottom, and yellow, orange and
+red flames that flicker up both sides. Watch for a spark flying up! It listens to the night: when thunder
 rumbles the fire flares up, and in the quiet it burns low. Turn the volume down and the fire gets
 dimmer too.
 
