@@ -73,6 +73,9 @@ struct Settings {
   // Brightness match between the two rings, in percent: above 0 dims the left ring (the first on the
   // wire), below 0 dims the right. For a right ring that is a little dimmer at the end of a long lead.
   int8_t   ringMatch = 0;
+  // The name on the page header and browser tab. Set on the page (Train Conductor Settings, Name);
+  // SITE_NAME from the build is the starting value.
+  char     siteName[33] = SITE_NAME;
 };
 
 static const uint32_t AMBER = 0xFF6A00;
@@ -153,6 +156,8 @@ static void loadSettings() {
   cfg.nightLight = prefs.getUChar("nlite", cfg.nightLight) ? 1 : 0;
   cfg.idleEyes = prefs.getUChar("eyes", cfg.idleEyes) ? 1 : 0;
   cfg.ringRot[0] = prefs.getUChar("rrot0", cfg.ringRot[0]) % 24; cfg.ringRot[1] = prefs.getUChar("rrot1", cfg.ringRot[1]) % 24;
+  prefs.getString("name", String(SITE_NAME)).toCharArray(cfg.siteName, sizeof(cfg.siteName));
+  if (!cfg.siteName[0]) strlcpy(cfg.siteName, SITE_NAME, sizeof(cfg.siteName));
   cfg.ringMatch = (int8_t)constrain((int)prefs.getChar("rmatch", cfg.ringMatch), -20, 20);
   cfg.ringFlip[0] = prefs.getUChar("rflp0", cfg.ringFlip[0]) ? 1 : 0; cfg.ringFlip[1] = prefs.getUChar("rflp1", cfg.ringFlip[1]) ? 1 : 0;
   prefs.end();
@@ -198,6 +203,7 @@ static void saveSettings() {
   prefs.putUChar("nlite", cfg.nightLight);
   prefs.putUChar("eyes", cfg.idleEyes);
   prefs.putUChar("rrot0", cfg.ringRot[0]); prefs.putUChar("rrot1", cfg.ringRot[1]);
+  prefs.putString("name", cfg.siteName);
   prefs.putChar("rmatch", cfg.ringMatch);
   prefs.putUChar("rflp0", cfg.ringFlip[0]); prefs.putUChar("rflp1", cfg.ringFlip[1]);
   prefs.end();
@@ -775,7 +781,7 @@ static void resetAllSettings() {
   const Settings old = cfg;
   cfg = Settings();
   for (int e = 0; e < 2; e++) { cfg.ringRot[e] = old.ringRot[e]; cfg.ringFlip[e] = old.ringFlip[e]; }
-  cfg.ringMatch = old.ringMatch;   // how it was built stays
+  cfg.ringMatch = old.ringMatch; strlcpy(cfg.siteName, old.siteName, sizeof(cfg.siteName));   // how it was built stays
   applyPreset(1);
   saveSettings();
   setMode(MODE_OFF, SRC_NONE);
@@ -997,7 +1003,7 @@ static void sendState() {
     "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
     "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u,"
     "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" FW_VERSION " (" __DATE__ ")\","
-    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u],\"match\":%d,\"rst\":%d,\"lamps\":%u}",
+    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u],\"match\":%d,\"rst\":%d,\"name\":\"%s\",\"lamps\":%u}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
     cfg.fpm, cfg.brightness, cfg.style, cfg.pattern, (unsigned long)(cfg.color & 0xFFFFFF),
@@ -1011,7 +1017,7 @@ static void sendState() {
     nightOn ? 1u : 0u, (unsigned long)(nightOn && nightEndMs ? (nightEndMs - now) / 1000 : 0), (unsigned)nightMinutes,
     (unsigned)cfg.nightLayers, (unsigned)cfg.nightLight, (unsigned)cfg.idleEyes,
     (unsigned)cfg.ringRot[0], (unsigned)cfg.ringFlip[0], (unsigned)cfg.ringRot[1], (unsigned)cfg.ringFlip[1],
-    (int)cfg.ringMatch, (int)esp_reset_reason(), (unsigned)lampShow);
+    (int)cfg.ringMatch, (int)esp_reset_reason(), wifimgr::jsonEsc(String(cfg.siteName)).c_str(), (unsigned)lampShow);
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
@@ -1140,6 +1146,23 @@ static void setupWeb() {
     sendState();
   });
   server.on("/api/locobell", HTTP_POST, [] { locoBellReq = true; sendState(); });
+  // The name on the page: up to 32 characters. Plain text only: control characters and the
+  // characters that mean something to HTML or JSON are dropped, and the page shows it as text.
+  server.on("/api/name", HTTP_POST, [] {
+    String in = server.arg("name"), out;
+    in.trim();
+    for (size_t i = 0; i < in.length() && out.length() < sizeof(cfg.siteName) - 1; i++) {
+      const char ch = in[i];
+      if ((uint8_t)ch < 0x20 || ch == '<' || ch == '>' || ch == '"' || ch == '\\' || ch == '&') continue;
+      out += ch;
+    }
+    // do not cut a multi-byte character in half at the end
+    while (out.length() && ((uint8_t)out[out.length() - 1] & 0xC0) == 0x80 && out.length() >= sizeof(cfg.siteName) - 1) out.remove(out.length() - 1);
+    if (!out.length()) out = SITE_NAME;                 // empty: back to the build's name
+    out.toCharArray(cfg.siteName, sizeof(cfg.siteName));
+    saveSettings();
+    sendState();
+  });
   // What the lamps show right now: 24 LEDs x RRGGBB, as hex. The page draws its rings from this
   // while the eyes, the night-light or the calibration spot are on.
   server.on("/api/leds", HTTP_GET, [] {

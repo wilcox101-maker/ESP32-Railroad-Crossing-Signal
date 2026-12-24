@@ -112,8 +112,9 @@ An original SNES controller, hardwired to the ESP32, runs the crossing. Print th
 ## Quick start
 
 1. Build it as shown in [the instructions](docs/instructions.md#wiring).
-2. Copy `src/local_config.example.h` to `src/local_config.h` and, if you like, set a name for the
-   page header.
+2. Copy `src/local_config.example.h` to `src/local_config.h` if you want to change any build
+   settings. (The name at the top of the page is set on the page itself: Train Conductor Settings,
+   **Name**.)
 3. Flash it with PlatformIO (`pio run -t upload`), or run `flash.ps1` on Windows.
 4. Power it from a 5 V 2 A USB supply. Join the Wi-Fi **RR_Crossing** (password **RR123456**) and
    open http://192.168.4.1, or use the game controller. A phone that joins is offered your home
@@ -132,7 +133,8 @@ has two files.
 - **`railroad-crossing-vX.Y-update.bin`** for a board already running this firmware: upload it in
   the page's **Firmware update** card.
 
-They are built with the default settings: the header says "Railroad Crossing" and the controller
+They are built with the default settings: the header says "Railroad Crossing" until you change it
+under Train Conductor Settings, **Name**, and the controller
 uses the pins in [the instructions](docs/instructions.md#game-controller). For other settings,
 build from source (`pio run -e release` makes the same binary).
 

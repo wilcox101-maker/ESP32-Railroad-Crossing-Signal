@@ -302,7 +302,8 @@ other phones 🎙 opens the sound recorder. 📁 picks a sound you already have.
 
 ### Train Conductor Settings
 
-At the bottom of the page is a section for grown-ups. It changes how the lights and bell work. If
+At the bottom of the page is a section for grown-ups. It changes how the lights and bell work. A grown-up
+can also give your railroad its **own name** there: it shows at the top of the page. If
 something gets mixed up, tap **Reset** at the top of the page, or hold **SELECT + START** on the
 controller for 5 seconds.
 

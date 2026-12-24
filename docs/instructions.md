@@ -71,7 +71,8 @@
 1. **Install** [PlatformIO](https://platformio.org/) (in VS Code, or the command-line tool).
 2. **Clone** this repository.
 3. **Local settings:** copy `src/local_config.example.h` to `src/local_config.h`, then set:
-   - `SITE_NAME`: the header on the web page, for example the name of your railroad.
+   - `SITE_NAME`: the starting name in the web page header. You can change the name later on the
+     page itself (Train Conductor Settings, **Name**).
    - Optional: `AP_SSID` / `AP_PASSWORD` for a private Wi-Fi name and password (8-63 characters).
      Without them the crossing uses **RR_Crossing** / **RR123456**.
    - Optional: `STA_SSID` / `STA_PASSWORD`: a home Wi-Fi to try on the very first start. It's easier
@@ -310,6 +311,7 @@ Tap **Train Conductor Settings** to open:
 | Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (the same as **Reset** in the header) |
 | Eye calibration | Line the two lamp rings up so the eyes and campfire agree. See [Eye calibration](#eye-calibration) |
 | My sounds | Add up to 10 of your own sounds, 5 seconds each. See [My sounds](#my-sounds) |
+| Name | The name at the top of the page and on the browser tab, up to 32 characters: for example a child's own railroad. It is saved on the board and a settings reset keeps it. Clear the box and save to go back to the built-in name |
 | Firmware update | Send a new firmware `.bin` over Wi-Fi, with the update password |
 | Wi-Fi | Join your home Wi-Fi (find networks, name, password), or forget it. See [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi) |
 
@@ -438,6 +440,8 @@ the board's 1.4 MB file area, so all ten fit. A settings reset keeps them.
 - `POST /api/fx?type=0-6`: choo-choo, air brakes, grinding brakes, clickety-clack, coupling cars,
   diesel engine, station chime.
 - `POST /api/reset`: back to the defaults.
+- `POST /api/name` with `name=`: the page header name (up to 32 characters; `<`, `>`, `"`, `&` and `\` are
+  dropped).
 - `POST /api/eyes`: wake the idle eyes now. `GET /api/leds`: what the 24 LEDs show right now, as
   `RRGGBB` hex. `POST /api/eyecal`: eye calibration (`eye=0|1` with `turn=-1|1` or `flip=1`,
   `dir=0..11` for the test spot, `match=1|-1` to dim the left or right ring 1 %, `done=1`).

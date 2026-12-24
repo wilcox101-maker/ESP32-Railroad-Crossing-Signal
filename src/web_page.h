@@ -109,7 +109,7 @@ details.grown>summary::-webkit-details-marker{display:none}
 <rect x="-19" y="-4" width="38" height="8" rx="1" fill="#f4f1e8" stroke="#111" stroke-width="1.5" transform="rotate(35)"/>
 <rect x="-19" y="-4" width="38" height="8" rx="1" fill="#f4f1e8" stroke="#111" stroke-width="1.5" transform="rotate(-35)"/>
 <circle r="2" fill="#111"/></g></svg>
-<h1>)HTML" SITE_NAME R"HTML(</h1></div><span id="pill" class="pill">idle</span></header>
+<h1 id="sitename">)HTML" SITE_NAME R"HTML(</h1></div><span id="pill" class="pill">idle</span></header>
 <div class="bar" id="bar" aria-label="Board status"><span id="b_net">&mdash;</span><span id="b_ip"></span><span id="b_vol"></span><span id="b_mem"></span><span id="b_up"></span><span id="b_fw"></span></div>
 <div class="ctl">
  <div class="btns">
@@ -285,6 +285,13 @@ details.grown>summary::-webkit-details-marker{display:none}
 </div>
 
 <div class="card">
+ <b>Name</b>
+ <div class="hint">The name at the top of this page, for example a child's own railroad. Up to 32 letters.</div>
+ <div class="btns" style="margin-top:10px"><input type="text" id="nm" maxlength="32" style="flex:3" aria-label="Name"><button class="small" onclick="saveName()">Save</button></div>
+ <p class="status" id="nmstat"></p>
+</div>
+
+<div class="card">
  <b>Wi-Fi</b>
  <p class="status" id="wstat">&mdash;</p>
  <div class="btns" style="margin-top:8px"><button class="small" onclick="wscan()">Find Wi-Fi networks</button></div>
@@ -415,6 +422,7 @@ function apply(s){
  $('pill').textContent=m;$('pill').className='pill'+(s.mode?' live':'');
  $('status').textContent=(s.mode?(`Active ${Math.floor(s.elapsed_ms/1000)}s · source: ${s.src}`+(s.ringing?' · bell ringing':'')+` · LEDs ~${s.led_ma} mA`+(s.plim?' (power-capped)':'')):'Crossing clear')+` · memory ${s.heap} KB free (lowest ${s.minheap})`;
  nightShow(s);
+ if(s.name&&s.name!==NAME){NAME=s.name;$('sitename').textContent=NAME;document.title=NAME;if(document.activeElement!==$('nm'))$('nm').value=NAME;}
  if(s.cal)placeLeds(s.cal);
  if(s.cal)$('calstat').textContent=`Left lamp: turned ${s.cal[0]/2} LEDs${s.cal[1]?', flipped':''} · Right lamp: turned ${s.cal[2]/2} LEDs${s.cal[3]?', flipped':''}`+(s.match?` · ${s.match>0?'Left':'Right'} lamp dimmed ${Math.abs(s.match)} %`:'');
  // Task bar: which Wi-Fi, address, volume, memory, time since power-up, firmware build
@@ -495,6 +503,8 @@ function nightShow(s){NTILE.forEach((b,i)=>b.classList.toggle('sel',!!(s.nlay&NL
  $('nstat').textContent=s.night?(s.nmin>=9999?'Night sounds are on until you tap Stop':`Night sounds: ${Math.max(1,Math.ceil(s.nleft/60))} min left`):'Night sounds are off';}
 // My sounds (clip_player.h): the page turns any recording into 5 s of mono 16 kHz mu-law and
 // sends it to slot N. Names go in with textContent / value, never as HTML.
+let NAME='';
+function saveName(){post('/api/name','name='+encodeURIComponent($('nm').value)).then(()=>{$('nmstat').textContent='Saved.';});}
 const NCLIP=10;let CL=null;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function ulaw(x){let s=Math.max(-32635,Math.min(32635,Math.round(x*32767))),sg=s<0?0x80:0;if(s<0)s=-s;s+=0x84;
