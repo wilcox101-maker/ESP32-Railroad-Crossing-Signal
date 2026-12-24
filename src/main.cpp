@@ -920,7 +920,7 @@ static void sendState() {
     "\"bstop\":%u,\"auto\":%u,\"tclr\":%u,\"amber\":%u,\"led_ma\":%u,\"plim\":%s,"
     "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
     "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u,"
-    "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" __DATE__ "\","
+    "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" FW_VERSION " (" __DATE__ ")\","
     "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u],\"lamps\":%u}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",

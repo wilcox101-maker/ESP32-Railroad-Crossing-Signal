@@ -1,7 +1,10 @@
 #pragma once
 // Per-build private settings (site name, Wi-Fi passwords) live in src/local_config.h, which is
 // not committed. Copy src/local_config.example.h to src/local_config.h and edit it.
-#if __has_include("local_config.h")
+#define FW_VERSION "1.0"
+// The release build (pio run -e release) leaves local_config.h out, so a published binary
+// carries only the defaults below.
+#if __has_include("local_config.h") && !defined(NO_LOCAL_CONFIG)
 #include "local_config.h"
 #endif
 #ifndef SITE_NAME

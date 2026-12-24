@@ -94,6 +94,21 @@ An original SNES or NES controller runs the crossing too. Print the map and keep
    (see [where to find the crossing's page](docs/instructions.md#where-to-find-the-crossings-page)). Step by step for phones and computers:
    [Connecting a phone or computer](docs/instructions.md#connecting-a-phone-or-computer).
 
+### Ready-made firmware
+
+No toolchain needed: [the latest release](https://github.com/wilcox101-maker/ESP32-Railroad-Crossing-Signal/releases/latest)
+has two files.
+
+- **`railroad-crossing-vX.Y-full.bin`** for a new board: write it at address `0x0` with
+  [esptool](https://github.com/espressif/esptool), for example
+  `esptool.py --chip esp32 write_flash 0x0 railroad-crossing-v1.0-full.bin`.
+- **`railroad-crossing-vX.Y-update.bin`** for a board already running this firmware: upload it in
+  the page's **Firmware update** card.
+
+They are built with the default settings: the header says "Railroad Crossing" and the controller
+uses the pins in [the instructions](docs/instructions.md#game-controller). For other settings,
+build from source (`pio run -e release` makes the same binary).
+
 Toolchain: PlatformIO, `espressif32@6.9.0` (Arduino-ESP32 2.0.17 / ESP-IDF 4.4), Adafruit
 NeoPixel 1.12.x. It uses the legacy `driver/i2s.h` API.
 
