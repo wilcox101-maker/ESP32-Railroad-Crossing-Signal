@@ -348,8 +348,8 @@ way) decides which LED is "up". If the two eyes don't look the same way, line th
 
 **Match the brightness:** if one lamp looks a little brighter than the other, tap **Left dimmer**
 or **Right dimmer** to turn the brighter one down 1 % at a time (up to 20 %). This happens when
-the second ring sits at the end of a long, thin lead: its supply voltage is a little lower, and
-below about 4.5 V the LEDs start to lose brightness, blue and green first. The proper cure is a
+the second ring sits at the end of a long, thin lead: its supply voltage is a little lower, which can
+leave it slightly dimmer. The proper cure is a
 thicker 5 V and ground lead to the second ring, or a second feed straight from the supply; the
 trim only hides a small difference. At very dim levels a 1 % step is smaller than the LEDs can
 show.
