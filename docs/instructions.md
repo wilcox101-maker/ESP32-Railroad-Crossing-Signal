@@ -260,7 +260,7 @@ The header also shows the name, whether the crossing is active, and a **task bar
 | 🔊 60% | Volume |
 | 💾 126 KB free | Free memory |
 | ⏱ 2h 14m | Time since it was powered up |
-| Firmware 1.0 (Dec 23 2026) | Its firmware version and the date it was built |
+| v1.0 | Its firmware version |
 
 Under the header, the **two lamps** are drawn as rings of 12 LEDs, placed where the LEDs really
 sit (from the eye calibration). They follow the crossing's flashing, and when the eyes, the

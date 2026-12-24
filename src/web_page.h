@@ -17,9 +17,9 @@ body{margin:0;font-family:system-ui,sans-serif;color:var(--fg);background-color:
 /* Stays at the top while the page scrolls: name, state, a task bar about the board, and the
    controls that must always be in reach: ON, OFF, Reset and the volume */
 .top{position:sticky;top:0;z-index:9;box-shadow:0 3px 8px #000a}
-.bar{display:flex;gap:6px;overflow-x:auto;padding:0 10px 7px;background:#0e0c0a;font-size:.74rem;color:var(--mut);white-space:nowrap;scrollbar-width:none}
-.bar::-webkit-scrollbar{display:none}
-.bar span{background:#1d1915;border:1px solid #352e27;border-radius:6px;padding:2px 7px}
+/* The info chips wrap onto a second line on a narrow phone, so none is ever cut off */
+.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 5px;padding:0 8px 6px;background:#0e0c0a;font-size:.7rem;color:var(--mut);white-space:nowrap}
+.bar span{background:#1d1915;border:1px solid #352e27;border-radius:6px;padding:1px 6px}
 .bar b{color:var(--fg);font-weight:600}
 header{padding:12px 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0e0c0a}
 .brand{display:flex;align-items:center;gap:10px}
@@ -424,7 +424,7 @@ function apply(s){
  $('b_vol').textContent=`🔊 ${s.vol}%`;
  $('b_mem').textContent=`💾 ${s.heap} KB free`;
  $('b_up').textContent=`⏱ ${ut}`;
- $('b_fw').textContent=`Firmware ${s.fw}`;
+ $('b_fw').textContent=`v${String(s.fw).split(' ')[0]}`;$('b_fw').title=`Firmware ${s.fw}`;
  $('net').textContent=(s.ap?`Own Wi-Fi ${s.ap} (${s.apip})`:'')+(s.ap&&s.staip?' · ':'')+(s.staip?`Home Wi-Fi ${s.staip} · crossing.local`:'');
 }
 // Preview mirrors the firmware patterns (approximate; the strip is the reference).
