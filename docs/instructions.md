@@ -264,7 +264,7 @@ The header also shows the name, whether the crossing is active, and a **task bar
 
 Under the header, the **two lamps** are drawn as rings of 12 LEDs, placed where the LEDs really
 sit (from the eye calibration). They follow the crossing's flashing, and when the eyes, the
-night-light or the calibration spot are on, they show the real LEDs live.
+campfire or the calibration spot are on, they show the real LEDs live.
 
 Below that, the page is for a young child:
 - **Status banner:** says what is happening, for example "The steam train is coming!",
@@ -304,7 +304,7 @@ Tap **Train Conductor Settings** to open:
 | Lights | Pattern (alternating, alternating with gap, unison, double-flash, wig-wag sweep, UK amber-then-red, German amber-then-red), colour, speed, brightness, LED or incandescent fade, white "safe" lamp, amber time |
 | Bell | Bell on/off, volume, strike rate, tune, strike in time with the lamps, silence after N seconds |
 | Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (the same as **Reset** in the header) |
-| Eye calibration | Line the two lamp rings up so the eyes and night-light agree. See [Eye calibration](#eye-calibration) |
+| Eye calibration | Line the two lamp rings up so the eyes and campfire agree. See [Eye calibration](#eye-calibration) |
 | My sounds | Add up to 10 of your own sounds, 5 seconds each. See [My sounds](#my-sounds) |
 | Firmware update | Send a new firmware `.bin` over Wi-Fi, with the update password |
 | Wi-Fi | Join your home Wi-Fi (find networks, name, password), or forget it. See [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi) |
@@ -330,7 +330,7 @@ rainbow every 45 seconds. What they do, at random:
 
 Anything puts the lamps straight back to normal: a tap on the page, any controller button,
 a train, or the crossing turning on. The eyes come back after another quiet minute.
-They don't appear while night sounds play (the night-light is on then).
+They don't appear while night sounds play (the campfire is on then).
 
 To switch them off: **Train Conductor Settings**, **Lights**, untick **Idle eyes**.
 
@@ -346,7 +346,7 @@ way) decides which LED is "up". If the two eyes don't look the same way, line th
 4. If one lamp's spot goes the wrong way, tap **Flip** for that lamp, then repeat steps 1 and 2 for it.
 5. Tap **Done**.
 
-It is saved on the board as you go, and a settings reset keeps it. The eyes and the night-light
+It is saved on the board as you go, and a settings reset keeps it. The eyes and the campfire
 both use it. The defaults suit the first build (seen from the front, the right ring has LED 1 at 6 o'clock and
 runs clockwise; the left ring runs anticlockwise from 5 o'clock).
 ## Night sounds
@@ -364,7 +364,7 @@ A calm soundscape for bedtime, different every time, with a sleep timer.
 | ⛈️ Thunder | A far-off rumble every minute or two |
 | 🦉 Animals | One call at a time from far away: a great horned owl (sometimes a second owl answers), wolves howling, coyotes yipping, crows |
 | 🚂 Far trains | Every few minutes a train a mile off: a horn, a whistle, an engine bell or clickety-clack, soft and muffled |
-| 💡 Night-light | A dim amber glow while the night sounds play. It is never still: a soft glow drifts once round each lamp's ring every 48 seconds, the lamps breathe slowly, and the colour wanders between deep amber and warm gold. Its brightness follows the sound: thunder swells it, quiet spells let it sink, and a lower volume setting dims it |
+| 💡 Campfire | The lamps become a campfire while the night sounds play: glowing embers along the bottom of each ring, flames that lick up both sides and flicker from deep red through orange to yellow, and now and then a spark that climbs and dies. It follows the sound: thunder makes it flare, quiet spells let it sink, and a lower volume setting dims it |
 
 The crossing still works: buttons and sounds play over the night sounds, and **OFF** on the
 page stops everything, night sounds included. Start on the controller does too, but while the crossing is

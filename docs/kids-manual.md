@@ -280,11 +280,12 @@ Time for bed? Tap **15m**, **30m**, **1h**, **2h** or **∞** (all night) and li
 by the tracks. This one starts on the phone page. Tap the pictures to choose what you hear:
 
 🦗 crickets · 🐸 frogs · 🌬️ wind · 🌧️ rain · ⛈️ far-away thunder · 🦉 owls, wolves, coyotes and
-crows · 🚂 a train far, far away · 💡 a little night-light
+crows · 🚂 a train far, far away · 🔥 a little campfire
 
-The 💡 night-light is a soft orange glow that drifts round the lamps. It listens to the night: when
-thunder rumbles it glows brighter, and in the quiet it sinks low. Turn the volume down and the
-glow gets dimmer too.
+The 🔥 campfire burns in the two lamps: red embers at the bottom, and orange and yellow flames
+that flicker up the sides. Watch for a spark flying up! It listens to the night: when thunder
+rumbles the fire flares up, and in the quiet it burns low. Turn the volume down and the fire gets
+dimmer too.
 
 It is different every night. When the time is up, it gets quieter and quieter and stops by
 itself. Sweet dreams, engineer!
@@ -317,7 +318,7 @@ controller for 5 seconds.
 - 🤫 Find all six **secret sounds** with **SELECT**.
 - 🎵 Play the **Signal box tune** and listen for the big moment in the middle. Can you march to it?
 - 😉 Wake up the **eyes** and count the winks. Watch the eyelid come down from the top!
-- ⛈️ Start **Night sounds** in a dark room and watch the lamps glow when the thunder comes.
+- ⛈️ Start **Night sounds** in a dark room and watch the campfire flare up when the thunder comes.
 - 📣 Learn train talk: press **A** for a horn, then try **━ ━ ● ━** on the phone page. That's what
   trains blow at every crossing!
 

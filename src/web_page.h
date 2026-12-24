@@ -256,7 +256,7 @@ details.grown>summary::-webkit-details-marker{display:none}
 
 <div class="card">
  <b>Eye calibration</b>
- <div class="hint">Lines the two lamp rings up, so the eyes and the night-light point the same way on both. Tap <b>Start</b>: each lamp shows one green spot, which should point straight <b>up</b>. Turn a lamp's spot until it does. Then tap Left and Right: both spots should go to the same side. If one goes the wrong way, tap <b>Flip</b> for that lamp and line it up again.</div>
+ <div class="hint">Lines the two lamp rings up, so the eyes and the campfire sit the same way up on both. Tap <b>Start</b>: each lamp shows one green spot, which should point straight <b>up</b>. Turn a lamp's spot until it does. Then tap Left and Right: both spots should go to the same side. If one goes the wrong way, tap <b>Flip</b> for that lamp and line it up again.</div>
  <div class="btns" style="margin-top:10px"><button class="small" onclick="ecal('dir=6')">Start (up)</button><button class="small" onclick="ecal('dir=3')">&#9664; Left</button><button class="small" onclick="ecal('dir=9')">Right &#9654;</button><button class="small" onclick="ecal('dir=0')">Down</button></div>
  <label>Left lamp</label>
  <div class="btns"><button class="small" onclick="ecal('eye=0&turn=-1')">&#8634; Turn</button><button class="small" onclick="ecal('eye=0&turn=1')">Turn &#8635;</button><button class="small" onclick="ecal('eye=0&flip=1')">Flip</button></div>
@@ -442,7 +442,7 @@ function levels(){
   case 5:if(e<S.amber*1000){l=r=1;col='#ff6a00';}else{const p2=((e-S.amber*1000)%T)/T;l=p2<.5;r=!l;}break;
   default:l=p<.5;r=!l;}
  for(let i=0;i<12;i++){out[i]=+l;out[i+12]=+r;}return[out,col];}
-// While the eyes, the night-light or the calibration spot are on, the rings show the real LEDs
+// While the eyes, the campfire or the calibration spot are on, the rings show the real LEDs
 // (/api/leds, four times a second); otherwise they follow the crossing pattern above.
 let LIVE=null,liveBusy=false;
 setInterval(()=>{if(!S||!S.lamps){LIVE=null;return;}if(liveBusy)return;liveBusy=true;
@@ -484,7 +484,7 @@ function ecal(q){post('/api/eyecal',q);}
 // Night sounds (night_fx.h): layer bits as in NightLayer
 const NLAY=[[1,'🦗','Insects'],[2,'🐸','Frogs'],[4,'🌬️','Wind'],[8,'🌧️','Rain'],[16,'⛈️','Thunder'],[32,'🦉','Animals'],[64,'🚂','Far trains']];
 const NTILE=NLAY.map(([bit,e,n])=>tile('nlay',e,n,'',()=>post('/api/night','layers='+((S?S.nlay:127)^bit))));
-const NLITE=tile('nlay','💡','Night-light','',()=>post('/api/night','light='+(S&&S.nlite?0:1)));
+const NLITE=tile('nlay','🔥','Campfire','',()=>post('/api/night','light='+(S&&S.nlite?0:1)));
 const NMIN=[[15,'15m'],[30,'30m'],[60,'1h'],[120,'2h'],[9999,'∞'],[0,'Stop']].map(([m,t])=>{const b=document.createElement('button');b.className='small';
  b.textContent=t;b.onclick=()=>post('/api/night','min='+m);$('nmins').appendChild(b);return [m,b];});
 function nightShow(s){NTILE.forEach((b,i)=>b.classList.toggle('sel',!!(s.nlay&NLAY[i][0])));NLITE.classList.toggle('sel',!!s.nlite);

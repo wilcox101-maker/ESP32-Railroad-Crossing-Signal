@@ -322,6 +322,8 @@ static void eyeCalFrame(float *target, uint32_t &col) {
 // What the eyes do, picked at random: look around (mostly), look up, look down, a wink with either
 // eye, a blink, a slow sleepy blink, a double blink, cross-eyed, wall-eyed, a roll right round, a
 // dizzy spin (each eye its own way) and a wide-eyed surprise.
+// The campfire's colour for each LED (0..1 red, green, blue), while the night-light shows.
+static float fireRgb[LED_COUNT][3];
 // How white each LED is while the eyes show (0 the eye's colour, 1 white): the middle of the pupil.
 static float eyeWhite[LED_COUNT];
 static void eyesFrame(float *target, uint32_t &col, uint32_t now, float dt) {
@@ -497,30 +499,56 @@ static void renderLights(float dt) {
     for (int i = 0; i < LED_COUNT; i++) target[i] = (on && isWhiteLed(i)) ? 0.55f : 0.0f;
   }
 
-  // Night soundscape: a dim amber night-light that is never still. Each lamp is a ring of 12
-  // LEDs, LED 1 at 6 o'clock and numbered clockwise (config.h). A soft glow travels once round
-  // the ring every 48 s over a faint base, the whole lamp "breathes" every 9 s, and the colour
-  // drifts between deep amber and warm gold about once a minute. The right lamp mirrors the left.
+  // Night soundscape: the night-light is a campfire on each ring (below).
   uint8_t show = 0;
   if (mode == MODE_OFF && nightOn && cfg.nightLight) {
     whiteAspect = false; show = 2;
-    const float t = now * 0.001f, c = 0.5f + 0.5f * sinf(t * (6.2831853f / 63.0f));
-    col = 0xFF0000 | ((uint32_t)(0x3A + c * (0x86 - 0x3A)) << 8) | (uint32_t)(c * 0x10);
-    // The glow follows the sound: thunder swells it, a quiet spell lets it sink, and turning the
+    col = 0xFF5A00;
+    // A campfire on each ring: glowing embers along the bottom, flames that lick up both sides and
+    // flicker, and now and then a spark that climbs and dies. Colour goes with heat, as in a real
+    // fire: deep red where it is coolest, through orange, to yellow at the hottest.
+    // The fire follows the sound: thunder makes it flare, a quiet spell lets it sink, and turning the
     // volume down dims it too. (nightLevel is the loudness before the volume control.)
-    static float glow = 0.0f;
+    static float glow = 0.0f, flick[LED_COUNT], flickTo[LED_COUNT], lick[4] = {0.5f, 0.5f, 0.5f, 0.5f}, lickTo[4] = {0.5f, 0.5f, 0.5f, 0.5f};
+    static uint32_t flickAtMs[LED_COUNT], lickAtMs[4], sparkStartMs[2] = {0, 0}, nextSparkMs = 0;
+    static float sparkDir[2] = {0, 0};
     // measured on the PC over 3 minutes: usually 0.24-0.45, thunder up to 0.93
     const float want = fminf(1.0f, fmaxf(0.0f, (nightLevel - 0.15f) * 1.5f));
     glow += (want - glow) * fminf(1.0f, dt * (want > glow ? 14.0f : 2.5f));
-    const float vol = 0.35f + 0.65f * (cfg.volume / 100.0f);
-    const float breathe = (0.80f + 0.20f * sinf(t * (6.2831853f / 9.0f))) * vol * (0.62f + 1.15f * glow);
-    const float pos = fmodf(t / 48.0f, 1.0f) * LEFT_COUNT;
-    for (int e = 0; e < 2; e++) {                  // the right lamp is the mirror image of the left
-      const float at = ringIndex(e, e ? 12.0f - pos : pos);
+    const float vol = 0.55f + 0.45f * (cfg.volume / 100.0f);
+    const float bright = vol * (0.85f + 0.45f * glow);
+    for (int j = 0; j < 4; j++) {                  // four tongues of flame: left and right side of each ring
+      if ((int32_t)(now - lickAtMs[j]) >= 0) { lickAtMs[j] = now + 180 + esp_random() % 520; lickTo[j] = 0.15f + 0.85f * (esp_random() % 1000) * 0.001f; }
+      lick[j] += (lickTo[j] - lick[j]) * fminf(1.0f, dt * 5.0f);
+    }
+    if ((int32_t)(now - nextSparkMs) >= 0) {       // a spark every few seconds, on one ring
+      const int e = esp_random() & 1;
+      sparkStartMs[e] = now | 1; sparkDir[e] = (esp_random() & 1) ? 3.2f : 8.8f;
+      nextSparkMs = now + 2500 + esp_random() % 6000;
+    }
+    for (int e = 0; e < 2; e++) {
+      float sparkAt = -1.0f, sparkLvl = 0.0f;       // a spark climbs from the side to the top in 0.7 s
+      if (sparkStartMs[e]) {
+        const float sp = (now - sparkStartMs[e]) / 700.0f;
+        if (sp >= 1.0f) sparkStartMs[e] = 0;
+        else { sparkAt = sparkDir[e] + (6.0f - sparkDir[e]) * sp; sparkLvl = (1.0f - sp) * (1.0f - sp); }
+      }
       for (int k = 0; k < LEFT_COUNT; k++) {
-        const float d = ringGap((float)k, at);
-        // The base is just bright enough that the LEDs can still show amber, not plain red.
-        target[(e ? RIGHT_FIRST : LEFT_FIRST) + k] = fminf(1.0f, (0.24f + 0.18f * expf(-d * d / 3.2f)) * breathe);
+        const int i = (e ? RIGHT_FIRST : LEFT_FIRST) + k;
+        if ((int32_t)(now - flickAtMs[i]) >= 0) { flickAtMs[i] = now + 50 + esp_random() % 110; flickTo[i] = (esp_random() % 1000) * 0.001f; }
+        flick[i] += (flickTo[i] - flick[i]) * fminf(1.0f, dt * 16.0f);
+        const float dir = ringDir(e, k), hgt = 0.5f - 0.5f * cosf(dir * (3.14159265f / 6.0f));   // 0 bottom, 1 top
+        // how high the flame reaches on this side right now (half the ring to over the top), higher when the sound swells
+        const float reach = 0.50f + 0.60f * fminf(1.0f, lick[2 * e + (dir < 6.0f ? 0 : 1)] * (0.8f + 0.5f * glow));
+        const float up = hgt / reach;
+        float heat = up < 1.0f ? 1.0f - up * sqrtf(up) : 0.0f;               // hottest at the bottom, cooling to the tip
+        heat *= 0.55f + 0.45f * flick[i];
+        if (hgt < 0.12f) heat = fmaxf(heat, 0.55f + 0.2f * flick[i]);        // the ember bed never goes out
+        if (sparkLvl > 0.0f) { const float d = ringGap(dir, sparkAt); heat = fmaxf(heat, sparkLvl * 0.8f * expf(-d * d * 3.0f)); }
+        fireRgb[i][0] = fminf(1.0f, heat * 2.4f);                            // red first,
+        fireRgb[i][1] = fminf(0.72f, fmaxf(0.0f, heat * 1.25f - 0.28f));     // then green makes orange, then yellow,
+        fireRgb[i][2] = fmaxf(0.0f, heat - 0.9f) * 0.6f;                     // and a touch of blue only at the very hottest
+        target[i] = heat < 0.03f ? 0.0f : fminf(1.0f, (0.45f + 0.55f * heat) * bright);
       }
     }
   }
@@ -540,8 +568,8 @@ static void renderLights(float dt) {
 
   // LED style is instant (except the sweep, which needs a short tail); incandescent
   // models a filament: faster warm-up than cool-down.
-  const float tauRise = eyes ? 0.035f : cfg.style ? 0.045f : (perLed ? 0.010f : 0.0f);
-  const float tauFall = eyes ? 0.050f : cfg.style ? 0.110f : (perLed ? 0.060f : 0.0f);
+  const float tauRise = show == 2 ? 0.030f : eyes ? 0.035f : cfg.style ? 0.045f : (perLed ? 0.010f : 0.0f);
+  const float tauFall = show == 2 ? 0.080f : eyes ? 0.050f : cfg.style ? 0.110f : (perLed ? 0.060f : 0.0f);
   const float kR = tauRise > 0 ? 1.0f - expf(-dt / tauRise) : 1.0f;
   const float kF = tauFall > 0 ? 1.0f - expf(-dt / tauFall) : 1.0f;
 
@@ -558,6 +586,8 @@ static void renderLights(float dt) {
     if (whiteAspect && isWhiteLed(i)) {
       const float wr = (MOON_WHITE >> 16) & 0xFF, wg = (MOON_WHITE >> 8) & 0xFF, wb = MOON_WHITE & 0xFF;
       pr[i] = wr * lv; pg[i] = wg * lv; pb[i] = wb * lv;
+    } else if (show == 2) {                              // night-light: the campfire's own colours
+      pr[i] = 255.0f * fireRgb[i][0] * lv; pg[i] = 255.0f * fireRgb[i][1] * lv; pb[i] = 255.0f * fireRgb[i][2] * lv;
     } else if (show == 1 && eyeWhite[i] > 0.0f) {        // idle eyes: the white middle of the pupil
       const float wmix = eyeWhite[i], wv = 200.0f;      // a little under full white, so it does not glare
       pr[i] = (cr + (wv - cr) * wmix) * lv; pg[i] = (cg + (wv - cg) * wmix) * lv; pb[i] = (cb + (wv - cb) * wmix) * lv;
