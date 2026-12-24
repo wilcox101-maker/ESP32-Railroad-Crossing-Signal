@@ -170,8 +170,9 @@ You'll see this page:
 
 ### The bar at the top
 
-The top of the page always stays in view. It shows the crossing's name, and a little bar that tells
-grown-ups about the board: its Wi-Fi, its address, the volume and more.
+The top of the page always stays in view, even when you scroll. **ON**, **OFF**, **Reset** and the
+volume are always there. It also shows the crossing's name, and a little bar that tells grown-ups
+about the board: its Wi-Fi, its address and more.
 
 ### ON and OFF
 
@@ -181,6 +182,10 @@ stops every sound.
 ### 🔈 ━━●━━ 🔊 Volume
 
 Slide it left for quieter and right for louder.
+
+### ↻ Reset
+
+Tap **Reset** to put everything back to the start. It asks if you're sure first.
 
 ### Pick a train!
 
@@ -298,8 +303,8 @@ other phones 🎙 opens the sound recorder. 📁 picks a sound you already have.
 ### Train Conductor Settings
 
 At the bottom of the page is a section for grown-ups. It changes how the lights and bell work. If
-something gets mixed up, a grown-up can tap **Reset all settings**, or you can hold
-**SELECT + START** on the controller for 5 seconds.
+something gets mixed up, tap **Reset** at the top of the page, or hold **SELECT + START** on the
+controller for 5 seconds.
 
 ---
 

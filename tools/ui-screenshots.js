@@ -17,12 +17,12 @@ const calls = [...fx.matchAll(/^\s*\{"([^"]+)",\s*\{/gm)].map(m => m[1]);
 
 const base = { mode: 0, src: 'none', elapsed_ms: 0, ringing: false, fpm: 45, bri: 180, style: 1, pat: 0,
   col: '#FF0A00', bell: 1, btype: 0, vol: 60, brate: 150, tune: 100, bstop: 0, auto: 0, tclr: 5, amber: 3,
-  led_ma: 24, plim: false, idle: 0, sync: 0, preset: 1, demo: 0, train: false, ttype: -1, tphase: 0, ap: 'RR_Crossing', apip: '192.168.4.1', staip: '', heap: 126, minheap: 118, ssid: '', rssi: 0, up: 8040, fw: 'Dec 23 2026', night: 0, nleft: 0, nmin: 0, nlay: 127, nlite: 1, eyes: 1, cal: [22, 1, 0, 0], lamps: 0 };
+  led_ma: 24, plim: false, idle: 0, sync: 0, preset: 1, demo: 0, train: false, ttype: -1, tphase: 0, ap: 'RR_Crossing', apip: '192.168.4.1', staip: '', heap: 126, minheap: 118, ssid: '', rssi: 0, up: 8040, fw: '1.0 (Dec 24 2026)', night: 0, nleft: 0, nmin: 0, nlay: 127, nlite: 1, eyes: 1, cal: [22, 1, 0, 0], lamps: 0 };
 const scenes = [
-  ['ui-1_idle_full', 3780, {}],
+  ['ui-1_idle_full', 3979, {}],
   ['ui-2_steam_coming', 900, { mode: 1, src: 'train', train: true, ttype: 1, tphase: 0, elapsed_ms: 200, ringing: true, led_ma: 192 }],
   ['ui-3_wave_caboose', 900, { mode: 1, src: 'train', train: true, ttype: 0, tphase: 2, elapsed_ms: 700, ringing: true, led_ma: 192 }],
-  ['ui-4_conductor_settings', 7300, { open: true }],
+  ['ui-4_conductor_settings', 7657, { open: true }],
 ];
 fs.mkdirSync(out, { recursive: true });
 for (const [name, h, over] of scenes) {

@@ -14,7 +14,8 @@ static const char INDEX_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
 body{margin:0;font-family:system-ui,sans-serif;color:var(--fg);background-color:var(--bg);
  background-image:radial-gradient(#2a241e 1px,transparent 1.5px),radial-gradient(#1d1915 1px,transparent 1.5px);
  background-size:9px 9px,13px 13px;background-position:0 0,4px 6px}
-/* Stays at the top while the page scrolls: name, state, and a task bar about the board */
+/* Stays at the top while the page scrolls: name, state, a task bar about the board, and the
+   controls that must always be in reach: ON, OFF, Reset and the volume */
 .top{position:sticky;top:0;z-index:9;box-shadow:0 3px 8px #000a}
 .bar{display:flex;gap:6px;overflow-x:auto;padding:0 10px 7px;background:#0e0c0a;font-size:.74rem;color:var(--mut);white-space:nowrap;scrollbar-width:none}
 .bar::-webkit-scrollbar{display:none}
@@ -67,7 +68,13 @@ input[type=color]{width:56px;height:34px;border:0;background:none;padding:0}
 .banner{text-align:center;font-size:1.25rem;font-weight:800;padding:12px 10px;margin:0 0 14px;border-radius:10px;
  background:#2a241e;border:2px dashed #4a4036}
 .banner.live{background:#3a1410;border-color:#b3160a}
-.btns.big{margin-bottom:14px}.btns.big button{font-size:1.6rem;padding:20px;font-weight:900;letter-spacing:.08em}
+.ctl{background:#0e0c0a;padding:2px 12px 4px}
+.ctl .btns,.ctl .kidvol{max-width:512px;margin:auto}
+.ctl button{flex:2;padding:11px 4px;font-size:1.3rem;font-weight:900;letter-spacing:.08em;white-space:nowrap}
+.ctl button.rst{flex:1 0 auto;padding:11px 10px;font-size:.9rem;font-weight:700;letter-spacing:0;background:#3a332c}
+/* A phone on its side is short: controls on one line, no track */
+@media(max-height:480px) and (orientation:landscape){.top header{padding:5px 16px 4px}.top svg{width:26px;height:26px}.top .track{display:none}
+ .ctl{display:flex;gap:14px;align-items:center;padding-bottom:6px}.ctl .btns,.ctl .kidvol{flex:1;margin:0;max-width:none}.ctl button,.ctl button.rst{padding-top:8px;padding-bottom:8px}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;font-size:1.05rem;font-weight:800;
  background:#3a332c;border:2px solid #4f463c}
@@ -104,6 +111,19 @@ details.grown>summary::-webkit-details-marker{display:none}
 <circle r="2" fill="#111"/></g></svg>
 <h1>)HTML" SITE_NAME R"HTML(</h1></div><span id="pill" class="pill">idle</span></header>
 <div class="bar" id="bar" aria-label="Board status"><span id="b_net">&mdash;</span><span id="b_ip"></span><span id="b_vol"></span><span id="b_mem"></span><span id="b_up"></span><span id="b_fw"></span></div>
+<div class="ctl">
+ <div class="btns">
+  <button class="on" onclick="setv({mode:1})">ON</button>
+  <button class="off" onclick="stopAll()">OFF</button>
+  <button class="rst" onclick="resetAll()">&#8635; Reset</button>
+ </div>
+ <div class="kidvol">
+  <span>&#128264;</span>
+  <input type="range" id="vol2" min="0" max="100" step="5" aria-label="Volume">
+  <span>&#128266;</span>
+  <span class="val" id="vol2_v"></span>
+ </div>
+</div>
 <div class="track"></div></div>
 <main>
 <div class="card mast">
@@ -112,18 +132,6 @@ details.grown>summary::-webkit-details-marker{display:none}
 </div>
 
 <div class="banner" id="banner">Crossing is quiet</div>
-
-<div class="btns big">
- <button class="on" onclick="setv({mode:1})">ON</button>
- <button class="off" onclick="stopAll()">OFF</button>
-</div>
-
-<div class="card kidvol">
- <span>&#128264;</span>
- <input type="range" id="vol2" min="0" max="100" step="5" aria-label="Volume">
- <span>&#128266;</span>
- <span class="val" id="vol2_v"></span>
-</div>
 
 <div class="card">
  <b>Pick a train!</b>
@@ -311,7 +319,7 @@ details.grown>summary::-webkit-details-marker{display:none}
  <input type="number" id="auto" min="0" max="3600">
  <label>Trigger input clear delay (s)</label>
  <input type="number" id="tclr" min="0" max="600">
- <button class="danger" onclick="if(confirm('Reset all settings to the defaults (preset 1, USA / Canada classic gong)?'))post('/api/reset')">Reset all settings</button>
+ <button class="danger" onclick="resetAll()">Reset all settings</button>
  <div class="hint">Puts every setting back to the defaults and clears the crossing. The Wi-Fi settings don't change.</div>
 </div>
 <p class="status" id="net"></p>
@@ -345,6 +353,7 @@ const XINGS=[[1,'\u{1F1FA}\u{1F1F8}','USA bell'],[2,'\u{1F1FA}\u{1F1F8}','USA be
 XINGS.forEach(([p,e,n])=>{const b=document.createElement('button');b.className='xtile';b.dataset.p=p;
  b.innerHTML=`<span>${e}</span>${n}`;b.onclick=()=>setv({preset:p,mode:1});$('xtiles').appendChild(b);});
 function stopAll(){post('/api/scene','stop=1');}
+function resetAll(){if(confirm('Reset? This stops everything and puts all settings back to the start. Wi-Fi, My sounds and the eye calibration stay.'))post('/api/reset');}
 function tile(box,e,n,extra,go){const b=document.createElement('button');b.className='xtile';
  b.innerHTML=`<span>${e}</span>${n}${extra||''}`;b.onclick=go;$(box).appendChild(b);return b;}
 // Train talk: index = horn signal in HORN_CALLS (train_fx.h). - is long, . is short.

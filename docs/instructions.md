@@ -262,8 +262,14 @@ or R alone acts 0.15 s after the press.
 
 ## The web page
 
-A header stays at the top while you scroll. It shows the name, whether the crossing is active,
-and a **task bar** about the board (swipe it sideways for the rest):
+A header stays at the top while you scroll, so its controls are always in reach:
+- **ON / OFF:** OFF stops everything at once: the crossing, any train, horns, whistles, bells
+  and the voice.
+- **Reset:** puts every setting back to the defaults. It asks first. Wi-Fi, My sounds and the eye
+  calibration stay.
+- **Volume:** a big slider for all sounds. It is saved.
+
+The header also shows the name, whether the crossing is active, and a **task bar** about the board (swipe it sideways for the rest):
 
 | On the task bar | Meaning |
 |---|---|
@@ -281,8 +287,6 @@ night-light or the calibration spot are on, they show the real LEDs live.
 Below that, the page is for a young child:
 - **Status banner:** says what is happening, for example "The steam train is coming!",
   "Here it goes!", "Wave at the caboose!" (freight train only) or "Bye-bye, freight train!"
-- **ON / OFF:** OFF stops everything at once: the crossing, any train, horns, whistles, bells
-  and the voice.
 - **The eyes:** **Wake up the eyes** shows the [idle eyes](#idle-eyes) straight away, for two
   minutes or until anything is pressed.
 - **Night sounds:** a sleepy night by the tracks, with a sleep timer. See [Night sounds](#night-sounds).
@@ -295,7 +299,6 @@ Below that, the page is for a young child:
   4. It leaves, and the crossing clears.
 - **Pick a crossing!:** 11 flag buttons. One tap switches the lights and bell to that country
   and turns the crossing on. The current one is outlined in yellow.
-- **Volume:** a big slider near the top, for all sounds. It is saved.
 - **Train talk!:** the 11 horn signals engineers really use, from "Look out!" to "Backing up".
   Pick one of 4 horns first (diesel, steam, passenger, Europe). The dots and dashes on each
   button show the short and long blasts.
@@ -318,7 +321,7 @@ Tap **Train Conductor Settings** to open:
 | Country preset | The 11 crossing styles, the same as the flag buttons |
 | Lights | Pattern (alternating, alternating with gap, unison, double-flash, wig-wag sweep, UK amber-then-red, German amber-then-red), colour, speed, brightness, LED or incandescent fade, white "safe" lamp, amber time |
 | Bell | Bell on/off, volume, strike rate, tune, strike in time with the lamps, silence after N seconds |
-| Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (asks first; Wi-Fi settings don't change) |
+| Timing & settings | Auto-clear after N seconds, trigger clear delay, **Reset all settings** (the same as **Reset** in the header) |
 | Eye calibration | Line the two lamp rings up so the eyes and night-light agree. See [Eye calibration](#eye-calibration) |
 | My sounds | Add up to 10 of your own sounds, 5 seconds each. See [My sounds](#my-sounds) |
 | Firmware update | Send a new firmware `.bin` over Wi-Fi, with the update password |
