@@ -393,22 +393,21 @@ a real train you recorded, anything. They get their own **My sounds!** buttons o
 they take turns with the other sounds.
 
 1. Open **Train Conductor Settings**, then **My sounds**, and type a short name in a free row.
-2. **On an iPhone or iPad, the best way is a voice memo** (tried on an iPhone, and it works):
-   record it in **Voice Memos**, trim it so the part you want comes first, tap **Share**, then
-   **Save to Files**. On the page tap **📁** and pick it from Files. Voice memos live inside the
-   Voice Memos app, so the page cannot see one until it is saved to Files.
+2. **On an iPhone or iPad:** tap **🎙**, which opens the **Voice Memos** app. Record, trim it so the
+   part you want comes first, tap **Share**, then **Save to Files**. Come back to the page, tap
+   **📁** and pick it from Files. (Tried on an iPhone.) Voice memos live inside the Voice Memos app,
+   so the page cannot see one until it is saved to Files. If Voice Memos does not open, the page
+   says so: open it yourself and carry on the same way.
    **On other phones:** tap **🎙** to record, or **📁** to pick a sound file already on the device
-   (m4a, mp3, wav; a video with sound works too). On an iPhone or iPad the record button shows as
-   **🎥** and opens the camera: a short video works, and only its sound is kept.
+   (m4a, mp3, wav; a video with sound works too).
 3. The page keeps the first 5 seconds, makes it as loud as it can be without distortion, converts
    it, and sends it. The crossing plays it once so you can check.
 4. **▶** plays a sound, **✕** deletes it, and 🎙 or 📁 on a used row replaces it.
 
-What **🎙** does depends on the phone. The page can only ask the phone to record (a file input
-with the `capture` hint): Android opens a recorder app, and some iPhones offer a recorder or the
-camera's video recorder (a video's sound works), while others show only the file picker. If yours
-does, record with the phone's own recorder first (Voice Memos on iPhone, then **Share**, then
-**Save to Files**) and use **📁**.
+What **🎙** does depends on the phone. On an iPhone or iPad it follows the Voice Memos app's own
+link (`voicememos://`). On other phones the page can only ask the phone to record (a file input with
+the `capture` hint): Android opens a recorder app, and a phone that ignores the hint shows its file
+picker, where a recording made earlier can be chosen.
 
 Why not record inside the page? Browsers only let a page listen to the microphone on a secure
 (https) page, and the crossing's page is plain http on your own network.

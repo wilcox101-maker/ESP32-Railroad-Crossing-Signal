@@ -512,6 +512,13 @@ function nightShow(s){NTILE.forEach((b,i)=>b.classList.toggle('sel',!!(s.nlay&NL
 // sends it to slot N. Names go in with textContent / value, never as HTML.
 function restartNow(){if(!confirm('Restart the crossing? It stops what it is doing and is back in about 10 seconds. Nothing is lost.'))return;
  fetch('/api/restart',{method:'POST'}).then(()=>{$('rsstat').textContent='Restarting… this page carries on by itself when the crossing is back.';setTimeout(()=>{$('rsstat').textContent='';},20000);}).catch(()=>{$('rsstat').textContent='Could not reach the crossing.';});}
+// iPhone and iPad: the record button opens the Voice Memos app (its own link, voicememos://).
+// A page cannot tell whether the phone followed the link, so if this page is still in front a
+// moment later it says what to do by hand.
+function voiceMemo(){const st=$('clipstat'),how='Record in Voice Memos, tap Share, then Save to Files. Then come back and tap 📁.';
+ st.textContent='Opening Voice Memos… '+how;
+ const t=Date.now();window.location.href='voicememos://';
+ setTimeout(()=>{if(document.visibilityState==='visible'&&Date.now()-t<2500)st.textContent='Voice Memos did not open from here. Open it yourself: '+how;},1500);}
 let NAME='';
 function saveName(){post('/api/name','name='+encodeURIComponent($('nm').value)).then(()=>{$('nmstat').textContent='Saved.';});}
 const NCLIP=10;let CL=null;
@@ -540,9 +547,9 @@ function clipShow(j){if(!j||j.error){if(j)$('clipstat').textContent=j.error;retu
  const R=$('cliprows');if(!R.children.length)for(let i=0;i<NCLIP;i++){const d=document.createElement('div');d.className='cliprow';
   // Two ways in: 🎙 asks the phone to record now (the "capture" hint; a phone that ignores it shows
   // its file picker instead), 📁 picks a file already on the device.
-  d.innerHTML=`<b>${i+1}</b><input type="text" maxlength="20" placeholder="Name"><input type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg"><input type="file" accept="audio/*" capture><button title="Record now">${IOS?"🎥":"🎙"}</button><button title="Upload a file">📁</button><button title="Play">▶</button><button title="Delete">✕</button>`;
+  d.innerHTML=`<b>${i+1}</b><input type="text" maxlength="20" placeholder="Name"><input type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg"><input type="file" accept="audio/*" capture><button title="Record now">🎙</button><button title="Upload a file">📁</button><button title="Play">▶</button><button title="Delete">✕</button>`;
   const [,nm,fi,rec,recb,add,pl,del]=d.children;add.onclick=()=>fi.click();fi.onchange=()=>clipSend(i,fi,nm);
-  recb.onclick=()=>rec.click();rec.onchange=()=>clipSend(i,rec,nm);
+  recb.onclick=()=>{if(IOS)voiceMemo();else rec.click();};rec.onchange=()=>clipSend(i,rec,nm);
   pl.onclick=()=>post('/api/clip/play','slot='+i);
   del.onclick=()=>{if(confirm(`Delete sound ${i+1}?`))fetch('/api/clip/delete?slot='+i,{method:'POST'}).then(r=>r.json()).then(clipShow);};
   R.appendChild(d);}
@@ -556,7 +563,7 @@ async function clipSend(i,fi,nm){const f=fi.files[0],st=$('clipstat');if(!f)retu
   const r=await fetch(`/api/clip?slot=${i}&name=${encodeURIComponent(name)}`,{method:'POST',body:d});
   clipShow(await r.json());post('/api/clip/play','slot='+i);
  }catch(e){st.textContent='This phone could not read that file as sound. Try another recording or file type.';}}
-$('cliphint').textContent=IOS?'Best on an iPhone or iPad: record in Voice Memos, trim it, tap Share, then Save to Files. Then tap 📁 here and pick it. (🎥 opens the camera instead: a short video works, and only its sound is kept.) The first 5 seconds are used.':'🎙 opens this device\u2019s sound recorder. Only the first 5 seconds are kept.';
+$('cliphint').textContent=IOS?'On an iPhone or iPad: 🎙 opens Voice Memos. Record, trim it, tap Share, then Save to Files. Then come back, tap 📁 and pick it. The first 5 seconds are used.':'🎙 opens this device\u2019s sound recorder. Only the first 5 seconds are kept.';
 clipLoad();
 function fwup(){const f=$('fwfile').files[0],st=$('fwstat');if(!f){st.textContent='Choose the .bin file first.';return;}
  if(!confirm(`Update the crossing with ${f.name}? It restarts when done.`))return;
