@@ -4,7 +4,7 @@
 //   SNES: B Y Select Start Up Down Left Right A X L R, then four bits that are never pressed
 //   NES:  A B Select Start Up Down Left Right, then an original pad reads "pressed" for ever
 // (nesdev.org, "SNES controller" and "Standard controller".) Those last four bits tell the two
-// apart, so either can be plugged in.
+// apart, so either can be wired up.
 // This file is only the button logic, so it can be tested on a PC (tools/tests/game_pad_test.cpp);
 // main.cpp reads the pins and acts on the events.
 #include <stdint.h>

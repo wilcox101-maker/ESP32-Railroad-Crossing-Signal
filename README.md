@@ -3,8 +3,8 @@
 A working model railroad crossing, made as a holiday gift for a young train fan: two flashing
 red lamps on a crossbuck mast of reclaimed wood, a ringing crossing bell, and trains you can
 hear coming, passing and rolling away. It runs on an ESP32 and two rings of 12 LEDs, plays all
-its sounds through a small speaker, and is controlled by two big buttons on the base, an old
-SNES game controller, or a phone. Left alone, its lamps turn into a pair of eyes that look
+its sounds through a small speaker, and is controlled by a hardwired
+SNES game controller or a phone. Left alone, its lamps turn into a pair of eyes that look
 around and wink, and at bedtime it plays the sounds of a night by the tracks.
 
 **Status: complete and working.** Everything below is built, on the board and documented. The
@@ -27,9 +27,8 @@ The idea is a bit of holiday magic that keeps on giving:
   line, rumbling past and away. Other buttons blow the horn and whistle, ring the engine bell,
   call "All aboard!" and change the crossing to another country's.
 - **No phone needed:** the controller has the trains, the crossings, the volume and the main
-  sounds, plus your own recordings once they are added. The two buttons on the base still work
-  the crossing and bring trains by without it. The phone page adds picture buttons, night
-  sounds, recording and the Train Conductor Settings.
+  sounds, plus your own recordings once they are added. The phone page adds
+  picture buttons, night sounds, recording and the Train Conductor Settings.
 - **When nobody is playing:** the lamps become eyes after a quiet minute, and a night mode
   plays crickets, rain, owls and far-away trains under a soft amber night-light.
 - **For the grown-up who built it:** real crossing rules from ten countries, measured bell
@@ -46,7 +45,7 @@ The idea is a bit of holiday magic that keeps on giving:
 | **Night sounds** | A sleepy night by the tracks for 15 minutes to all night: crickets, frogs, wind, rain, thunder, owls, wolves, coyotes, crows and far-away trains, different every time, with an amber night-light that glows with the sound |
 | **Idle eyes** | After a quiet minute the two lamp rings turn into eyes: they look around, blink with an eyelid from top to bottom, wink, go cross-eyed and roll, in slowly changing colours with a white pupil. A calibration on the page lines the rings up |
 | **Wi-Fi** | Joins your home network, or makes its own when there is none; firmware updates over Wi-Fi |
-| **Controls** | Button 1: on/off, hold for a train. Button 2: next crossing style, hold to go back to the first. Optional: an [original SNES or NES controller](docs/instructions.md#game-controller) ([kid's button map](docs/controller-map.md)). Phone: a kid page with big picture buttons, and Train Conductor Settings |
+| **Controls** | A hardwired [original SNES controller](docs/instructions.md#game-controller) ([kid's button map](docs/controller-map.md)). Phone: a kid page with ON, OFF, Reset and volume always in view, big picture buttons, and Train Conductor Settings |
 
 ![Kid page](docs/photos/ui-1_idle_full.png)
 
@@ -80,7 +79,7 @@ The idea is a bit of holiday magic that keeps on giving:
 
 ### Game controller
 
-An original SNES or NES controller runs the crossing too. Print the map and keep it with the signal: [Crossing Controller map](docs/controller-map.md). For the young engineer: [the Engineer's Handbook](docs/kids-manual.md) ([printable PDF](docs/kids-manual.pdf)), a kids' guide to every button and feature.
+An original SNES controller, hardwired to the ESP32, runs the crossing. Print the map and keep it with the signal: [Crossing Controller map](docs/controller-map.md). For the young engineer: [the Engineer's Handbook](docs/kids-manual.md) ([printable PDF](docs/kids-manual.pdf)), a kids' guide to every button and feature.
 
 ![Crossing Controller map: what every button does](docs/photos/controller-map.png)
 

@@ -42,17 +42,18 @@
 // Active LOW, internal pull-up. Set to -1 to disable (nothing is wired to it on this build).
 #define TRIGGER_PIN      -1
 
-// Momentary push buttons, wired from the GPIO to GND (active LOW, internal pull-up).
+// Optional push buttons. This build has none: the SNES controller does it all, so both are -1 (off).
+// To add them, set 33 and 27 and wire each GPIO to GND (active LOW, internal pull-up).
 // GPIO27 and GPIO33 are general I/O with internal pull-ups; they are not strapping pins
 // (0, 2, 5, 12, 15) and not the input-only pins 34-39, which have no internal pull-ups
-// (ESP-IDF GPIO reference). Set either to -1 to disable it.
-#define BUTTON_POWER_PIN    33   // Button1: toggle the crossing on/off
-#define BUTTON_PATTERN_PIN  27   // Button2: cycle to the next country signal (preset)
+// (ESP-IDF GPIO reference).
+#define BUTTON_POWER_PIN    -1   // Button1: toggle the crossing on/off
+#define BUTTON_PATTERN_PIN  -1   // Button2: cycle to the next country signal (preset)
 #define BUTTON_DEBOUNCE_MS  30   // input must hold steady this long to count (same as trigger)
 #define BUTTON_LONG_MS    3000   // hold Button2 this long to go back to signal #1
 
-// Original SNES or NES controller (optional): 5 wires, powered from 3.3 V so its data line is safe for
-// the ESP32. Nothing happens if no controller is plugged in. Set PAD_CLOCK_PIN to -1 to disable.
+// Original SNES controller (an NES one works too), hardwired: 5 wires, powered from 3.3 V so its data line is safe for
+// the ESP32. Nothing happens if no controller is connected. Set PAD_CLOCK_PIN to -1 to disable.
 // To match wires soldered the other way round, set these in local_config.h instead.
 #ifndef PAD_CLOCK_PIN
 #define PAD_CLOCK_PIN      18

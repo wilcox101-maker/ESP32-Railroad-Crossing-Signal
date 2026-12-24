@@ -3,12 +3,10 @@
 Welcome, engineer! This is your very own railroad crossing. It flashes its lights and rings its
 bell, just like a real one, and it can bring trains by, blow horns and whistles, and even talk.
 
-You can drive it three ways:
+You can drive it two ways:
 
 - 🎮 **The game controller**: no phone needed.
 - 📱 **A phone or tablet**: lots of big picture buttons.
-- 🔘 **The two buttons on the base**: tap button 1 for on and off, or hold it for 3 seconds to bring a
-  train by. Tap button 2 to change the crossing.
 
 > **A real-crossing rule:** when real crossing lights flash and the bell rings, a train is coming.
 > Stop, look both ways, and listen. Never go around the gates. Your crossing is the safe kind to

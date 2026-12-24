@@ -60,7 +60,7 @@ the normal volume. Then the voice says **"Reset!"** The Wi-Fi settings stay the 
 
 - The whole kids' guide, controller and phone page: [the Engineer's Handbook](kids-manual.md).
 - Wiring and parts: [Game controller](instructions.md#game-controller) in the instructions.
-- An original NES controller works too. It has fewer buttons: **Select + A** is "All aboard!" and
+- The firmware also knows an original NES controller. It has fewer buttons: **Select + A** is "All aboard!" and
   **Select + B** is the engine bell. The other secret sounds and My sounds need the SNES controller.
 - The picture is drawn from `tools/controller-map/controller-map.html`. To redraw it after a change,
   run `tools/controller-map/render.ps1` on Windows.

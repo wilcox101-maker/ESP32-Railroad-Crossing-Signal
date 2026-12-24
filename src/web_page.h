@@ -207,7 +207,7 @@ details.grown>summary::-webkit-details-marker{display:none}
 <div class="card">
  <b>Status</b>
  <p class="status" id="status">—</p>
- <div class="hint">Output limited to ~2.5 W peak for the 3 W / 4 Ω speaker. On the board: Button1 tap = on/off, hold 3 s = the next train; Button2 = next signal, hold 3 s = signal 1.</div>
+ <div class="hint">Output limited to ~2.5 W peak for the 3 W / 4 Ω speaker.</div>
  <div class="btns" style="margin-top:10px">
   <button class="small" onclick="setv({mode:2})">Lamp test (steady)</button>
  </div>

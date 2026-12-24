@@ -9,8 +9,7 @@
    - [Connecting a phone or computer](#connecting-a-phone-or-computer)
    - [Where to find the crossing's page](#where-to-find-the-crossings-page)
    - [Putting it on your home Wi-Fi](#putting-it-on-your-home-wi-fi)
-6. [The two buttons](#the-two-buttons)
-   - [Game controller (optional)](#game-controller)
+6. [Game controller](#game-controller)
 7. [The web page](#the-web-page)
 8. [Train Conductor Settings](#train-conductor-settings)
    - [Idle eyes](#idle-eyes)
@@ -27,7 +26,7 @@
 | LEDs | 24 × WS2812B (two 12-LED rings or strip lengths) | LED 1-12 = left lamp, LED 13-24 = right lamp |
 | Amplifier | NS4168 I2S mono class-D module (pins G / V / BCL / LRC / DIN) | CTRL is tied on this module |
 | Speaker | 4 Ω, 3 W | The firmware limits output to about 2.5 W peak |
-| Buttons | 2 momentary push buttons | Wired to ground; no resistors needed |
+| Controller | Original SNES controller | Hardwired to the ESP32, 5 wires. See [Game controller](#game-controller) |
 | Power | 5 V 2 A USB supply | Shared by the ESP32, LEDs and amplifier |
 | Small parts | 330 Ω resistor (LED data line), 1000 µF capacitor (across the LED supply), lever connectors | A 74AHCT125 level shifter on the LED data line is recommended |
 | Mast and base | Reclaimed wood, crossbuck sign, optional round yellow advance-warning sign | |
@@ -40,10 +39,8 @@
 | NS4168 BCLK | 26 | |
 | NS4168 LRCLK | 25 | |
 | NS4168 DIN (data) | 22 | |
-| NS4168 CTRL | – | Tied on this module (`AMP_CTRL_PIN -1`). To drive it, use a free GPIO other than 27/33 |
-| Button 1 (on/off) | 33 | Momentary, from the pin to GND |
-| Button 2 (crossing style) | 27 | Momentary, from the pin to GND |
-| SNES or NES controller (optional) | 18, 19, 21 | Clock, latch, data. See [Game controller](#game-controller) |
+| NS4168 CTRL | – | Tied on this module (`AMP_CTRL_PIN -1`). To drive it, use a free GPIO |
+| SNES controller | 18, 19, 21 | Clock, latch, data; powered from 3V3. See [Game controller](#game-controller) |
 | Trigger input | – | Off in this build (`TRIGGER_PIN -1`). Set a GPIO in `src/config.h` to use a track detector or relay contact |
 
 **Power:**
@@ -54,16 +51,16 @@
   brightness draw about 0.3 A.
 
 **Pin choice:**
-- **Why GPIO27 and GPIO33:** both have internal pull-ups, and neither is a strapping pin
-  (0, 2, 5, 12, 15) or input-only (34-39) (ESP-IDF GPIO reference).
-- **Other pins:** the LED and I2S pins also avoid the strapping pins and the flash pins (6-11).
+- **Safe pins:** none of the pins used is a strapping pin (0, 2, 5, 12, 15) or a flash pin (6-11)
+  (ESP-IDF GPIO reference).
+- **Controller data (21):** it has an internal pull-up, so it reads "no buttons" if a wire comes loose.
 
 ## Building the mast
 
 - **Lamps:** the two 12-LED lamps go side by side under the crossbuck, left lamp = LEDs 1-12.
 - **Bell and speaker:** in this build the speaker is mounted beside a real bell at the top of a metal
   tube, so the ringing comes from the right place ([photo](photos/10-speaker-and-bell.jpg)).
-- **Buttons:** on the front of the base.
+- **Controller:** its cable runs to the ESP32 and is wired to it directly.
 - **Electronics:** the ESP32 and the amplifier, here in a clear case ([photo](photos/07-built-assembly.jpg)), with the USB socket reachable for power
   and updates.
 - **White "safe" lamp:** some country styles use a white lamp, made from the centre four
@@ -100,7 +97,7 @@
 
 1. Power the board. The crossing always starts **off** (clear). Settings from last time are
    kept.
-2. Press **Button 1**: the lamps flash and the bell rings. Press it again to stop.
+2. Press **START** on the controller: the lamps flash and the bell rings. Press it again to stop.
 3. **For the phone page:** see [Connecting a phone or computer](#connecting-a-phone-or-computer).
 
 ## Connecting a phone or computer
@@ -194,28 +191,13 @@ To go back to RR_Crossing only, tap **Forget it** on the Wi-Fi card. The home Wi
 password are kept on the board only. A settings reset (on the page, or SELECT + START on the
 controller) keeps them.
 
-## The two buttons
-
-The buttons work without any phone or Wi-Fi.
-
-| | Tap | Hold 3 seconds |
-|---|---|---|
-| **Button 1** | Crossing on / off. Off also stops every sound | A train comes by: the next type each time (freight, steam, passenger, bullet, European, trolley) |
-| **Button 2** | When off: turns the crossing on. When on: the next crossing style | Back to style 1 (US classic gong) |
-
-- **When taps count:** a tap counts when the button is released, so a 3-second hold is never
-  also a tap.
-- **Crossing styles:** Button 2 cycles through 11 of them (10 countries and the wig-wag).
-- **Memory:** the chosen style is saved.
-
 ## Game controller
 
-An original SNES or NES controller plugs in as a sturdy remote. It runs the crossing, the trains, the
+The original SNES controller is hardwired: the five wires in its cable go straight to the ESP32. It runs the crossing, the trains, the
 volume and the main sounds without a phone. Night sounds, the other horn signals, the bell choice, the
-Signal box tune, adding My sounds and the settings are on the phone page only. Nothing changes if no
-controller is connected. The firmware tells the two apart by itself.
+Signal box tune, adding My sounds and the settings are on the phone page only.
 
-**Keep the controller whole:** cut an extension cable instead, and wire the socket end to the ESP32.
+The firmware also knows an original NES controller and tells the two apart by itself.
 
 | Wire | SNES pin | SNES usual colour | NES usual colour | ESP32 |
 |---|---|---|---|---|
@@ -345,8 +327,8 @@ rainbow every 45 seconds. What they do, at random:
 - now and then, for a moment, go cross-eyed, or roll right round;
 - open wide in surprise.
 
-Anything puts the lamps straight back to normal: a tap on the page, any controller button, either
-push button, a train, or the crossing turning on. The eyes come back after another quiet minute.
+Anything puts the lamps straight back to normal: a tap on the page, any controller button,
+a train, or the crossing turning on. The eyes come back after another quiet minute.
 They don't appear while night sounds play (the night-light is on then).
 
 To switch them off: **Train Conductor Settings**, **Lights**, untick **Idle eyes**.
@@ -384,8 +366,8 @@ A calm soundscape for bedtime, different every time, with a sleep timer.
 | 💡 Night-light | A dim amber glow while the night sounds play. It is never still: a soft glow drifts once round each lamp's ring every 48 seconds, the lamps breathe slowly, and the colour wanders between deep amber and warm gold. Its brightness follows the sound: thunder swells it, quiet spells let it sink, and a lower volume setting dims it |
 
 The crossing still works: buttons and sounds play over the night sounds, and **OFF** on the
-page stops everything, night sounds included. Start on the controller and Button 1 do too, but while the
-crossing is off the first press turns it on, so press twice. All of it is synthesised; which numbers
+page stops everything, night sounds included. Start on the controller does too, but while the crossing is
+off the first press turns it on, so press twice. All of it is synthesised; which numbers
 come from published measurements and which are by ear is in
 [history and accuracy](history-and-accuracy.md#night-sounds).
 

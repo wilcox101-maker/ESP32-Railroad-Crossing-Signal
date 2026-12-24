@@ -22,7 +22,7 @@ const scenes = [
   ['ui-1_idle_full', 3979, {}],
   ['ui-2_steam_coming', 900, { mode: 1, src: 'train', train: true, ttype: 1, tphase: 0, elapsed_ms: 200, ringing: true, led_ma: 192 }],
   ['ui-3_wave_caboose', 900, { mode: 1, src: 'train', train: true, ttype: 0, tphase: 2, elapsed_ms: 700, ringing: true, led_ma: 192 }],
-  ['ui-4_conductor_settings', 7657, { open: true }],
+  ['ui-4_conductor_settings', 7627, { open: true }],
 ];
 fs.mkdirSync(out, { recursive: true });
 for (const [name, h, over] of scenes) {
