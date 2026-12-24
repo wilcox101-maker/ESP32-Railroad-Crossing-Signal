@@ -262,6 +262,9 @@ details.grown>summary::-webkit-details-marker{display:none}
  <div class="btns"><button class="small" onclick="ecal('eye=0&turn=-1')">&#8634; Turn</button><button class="small" onclick="ecal('eye=0&turn=1')">Turn &#8635;</button><button class="small" onclick="ecal('eye=0&flip=1')">Flip</button></div>
  <label>Right lamp</label>
  <div class="btns"><button class="small" onclick="ecal('eye=1&turn=-1')">&#8634; Turn</button><button class="small" onclick="ecal('eye=1&turn=1')">Turn &#8635;</button><button class="small" onclick="ecal('eye=1&flip=1')">Flip</button></div>
+ <label>Match the brightness</label>
+ <div class="btns"><button class="small" onclick="ecal('match=1')">Left dimmer</button><button class="small" onclick="ecal('match=-1')">Right dimmer</button></div>
+ <div class="hint">If one lamp looks a little brighter than the other (a long wire to the second ring can do that), turn the brighter one down 1 % at a time.</div>
  <div class="btns" style="margin-top:10px"><button class="small" onclick="ecal('done=1')">Done</button></div>
  <p class="status" id="calstat"></p>
  <div class="hint">Each Turn moves the spot half an LED. It is saved as you go, and a settings reset keeps it.</div>
@@ -413,7 +416,7 @@ function apply(s){
  $('status').textContent=(s.mode?(`Active ${Math.floor(s.elapsed_ms/1000)}s · source: ${s.src}`+(s.ringing?' · bell ringing':'')+` · LEDs ~${s.led_ma} mA`+(s.plim?' (power-capped)':'')):'Crossing clear')+` · memory ${s.heap} KB free (lowest ${s.minheap})`;
  nightShow(s);
  if(s.cal)placeLeds(s.cal);
- if(s.cal)$('calstat').textContent=`Left lamp: turned ${s.cal[0]/2} LEDs${s.cal[1]?', flipped':''} · Right lamp: turned ${s.cal[2]/2} LEDs${s.cal[3]?', flipped':''}`;
+ if(s.cal)$('calstat').textContent=`Left lamp: turned ${s.cal[0]/2} LEDs${s.cal[1]?', flipped':''} · Right lamp: turned ${s.cal[2]/2} LEDs${s.cal[3]?', flipped':''}`+(s.match?` · ${s.match>0?'Left':'Right'} lamp dimmed ${Math.abs(s.match)} %`:'');
  // Task bar: which Wi-Fi, address, volume, memory, time since power-up, firmware build
  const up=s.up,ut=up<60?`${up}s`:up<3600?`${Math.floor(up/60)}m`:up<86400?`${Math.floor(up/3600)}h ${Math.floor(up%3600/60)}m`:`${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h`;
  $('b_net').textContent=s.staip?`📶 ${s.ssid} ${bars(s.rssi)}`:`📡 ${s.ap||'no Wi-Fi'}`;

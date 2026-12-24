@@ -346,6 +346,14 @@ way) decides which LED is "up". If the two eyes don't look the same way, line th
 4. If one lamp's spot goes the wrong way, tap **Flip** for that lamp, then repeat steps 1 and 2 for it.
 5. Tap **Done**.
 
+**Match the brightness:** if one lamp looks a little brighter than the other, tap **Left dimmer**
+or **Right dimmer** to turn the brighter one down 1 % at a time (up to 20 %). This happens when
+the second ring sits at the end of a long, thin lead: its supply voltage is a little lower, and
+below about 4.5 V the LEDs start to lose brightness, blue and green first. The proper cure is a
+thicker 5 V and ground lead to the second ring, or a second feed straight from the supply; the
+trim only hides a small difference. At very dim levels a 1 % step is smaller than the LEDs can
+show.
+
 It is saved on the board as you go, and a settings reset keeps it. The eyes and the campfire
 both use it. The defaults suit the first build (seen from the front, the right ring has LED 1 at 6 o'clock and
 runs clockwise; the left ring runs anticlockwise from 5 o'clock).
@@ -428,7 +436,7 @@ the board's 1.4 MB file area, so all ten fit. A settings reset keeps them.
 - `POST /api/reset`: back to the defaults.
 - `POST /api/eyes`: wake the idle eyes now. `GET /api/leds`: what the 24 LEDs show right now, as
   `RRGGBB` hex. `POST /api/eyecal`: eye calibration (`eye=0|1` with `turn=-1|1` or `flip=1`,
-  `dir=0..11` for the test spot, `done=1`).
+  `dir=0..11` for the test spot, `match=1|-1` to dim the left or right ring 1 %, `done=1`).
 - `POST /api/night?min=N`: night sounds for N minutes (0 stops, 9999 has no limit).
   `layers=<bits>` picks the layers (1 insects, 2 frogs, 4 wind, 8 rain, 16 thunder, 32 animals,
   64 far trains) and `light=0|1` the night-light.

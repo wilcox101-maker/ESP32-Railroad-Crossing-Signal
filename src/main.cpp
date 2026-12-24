@@ -70,6 +70,9 @@ struct Settings {
   // ring has LED 1 at 6 o'clock and runs clockwise; the left ring runs anticlockwise from 5 o'clock.
   uint8_t  ringRot[2]  = {22, 0};
   uint8_t  ringFlip[2] = {1, 0};
+  // Brightness match between the two rings, in percent: above 0 dims the left ring (the first on the
+  // wire), below 0 dims the right. For a right ring that is a little dimmer at the end of a long lead.
+  int8_t   ringMatch = 0;
 };
 
 static const uint32_t AMBER = 0xFF6A00;
@@ -150,6 +153,7 @@ static void loadSettings() {
   cfg.nightLight = prefs.getUChar("nlite", cfg.nightLight) ? 1 : 0;
   cfg.idleEyes = prefs.getUChar("eyes", cfg.idleEyes) ? 1 : 0;
   cfg.ringRot[0] = prefs.getUChar("rrot0", cfg.ringRot[0]) % 24; cfg.ringRot[1] = prefs.getUChar("rrot1", cfg.ringRot[1]) % 24;
+  cfg.ringMatch = (int8_t)constrain((int)prefs.getChar("rmatch", cfg.ringMatch), -20, 20);
   cfg.ringFlip[0] = prefs.getUChar("rflp0", cfg.ringFlip[0]) ? 1 : 0; cfg.ringFlip[1] = prefs.getUChar("rflp1", cfg.ringFlip[1]) ? 1 : 0;
   prefs.end();
   if (cfg.preset >= NUM_PRESETS) cfg.preset = 0;
@@ -194,6 +198,7 @@ static void saveSettings() {
   prefs.putUChar("nlite", cfg.nightLight);
   prefs.putUChar("eyes", cfg.idleEyes);
   prefs.putUChar("rrot0", cfg.ringRot[0]); prefs.putUChar("rrot1", cfg.ringRot[1]);
+  prefs.putChar("rmatch", cfg.ringMatch);
   prefs.putUChar("rflp0", cfg.ringFlip[0]); prefs.putUChar("rflp1", cfg.ringFlip[1]);
   prefs.end();
 }
@@ -604,7 +609,11 @@ static void renderLights(float dt) {
   ledPowerLimited = scale < 0.999f;
   ledEstMa = LED_COUNT * LED_IDLE_MA + dutySum * LED_MA_PER_CHANNEL * scale;
 
+  // Brightness match: the brighter ring is turned down a few percent to meet the other.
+  const float trimL = cfg.ringMatch > 0 ? 1.0f - cfg.ringMatch * 0.01f : 1.0f, trimR = cfg.ringMatch < 0 ? 1.0f + cfg.ringMatch * 0.01f : 1.0f;
   for (int i = 0; i < LED_COUNT; i++) {
+    const float trim = i >= RIGHT_FIRST ? trimR : trimL;
+    pr[i] *= trim; pg[i] *= trim; pb[i] *= trim;
     lastRgb[i][0] = (uint8_t)lroundf(pr[i] * scale); lastRgb[i][1] = (uint8_t)lroundf(pg[i] * scale); lastRgb[i][2] = (uint8_t)lroundf(pb[i] * scale);
     strip.setPixelColor(i, lastRgb[i][0], lastRgb[i][1], lastRgb[i][2]);
   }
@@ -751,7 +760,8 @@ static void resetAllSettings() {
   stopCrossing();
   const Settings old = cfg;
   cfg = Settings();
-  for (int e = 0; e < 2; e++) { cfg.ringRot[e] = old.ringRot[e]; cfg.ringFlip[e] = old.ringFlip[e]; }   // how it was built stays
+  for (int e = 0; e < 2; e++) { cfg.ringRot[e] = old.ringRot[e]; cfg.ringFlip[e] = old.ringFlip[e]; }
+  cfg.ringMatch = old.ringMatch;   // how it was built stays
   applyPreset(1);
   saveSettings();
   setMode(MODE_OFF, SRC_NONE);
@@ -969,7 +979,7 @@ static void sendState() {
     "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
     "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u,"
     "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" FW_VERSION " (" __DATE__ ")\","
-    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u],\"lamps\":%u}",
+    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u],\"match\":%d,\"lamps\":%u}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
     cfg.fpm, cfg.brightness, cfg.style, cfg.pattern, (unsigned long)(cfg.color & 0xFFFFFF),
@@ -983,7 +993,7 @@ static void sendState() {
     nightOn ? 1u : 0u, (unsigned long)(nightOn && nightEndMs ? (nightEndMs - now) / 1000 : 0), (unsigned)nightMinutes,
     (unsigned)cfg.nightLayers, (unsigned)cfg.nightLight, (unsigned)cfg.idleEyes,
     (unsigned)cfg.ringRot[0], (unsigned)cfg.ringFlip[0], (unsigned)cfg.ringRot[1], (unsigned)cfg.ringFlip[1],
-    (unsigned)lampShow);
+    (int)cfg.ringMatch, (unsigned)lampShow);
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
@@ -1133,6 +1143,7 @@ static void setupWeb() {
     bool changed = false;
     if (server.hasArg("turn")) { cfg.ringRot[e] = (uint8_t)((cfg.ringRot[e] + 24 + argClamp("turn", -1, 1, 0)) % 24); changed = true; }
     if (server.hasArg("flip")) { cfg.ringFlip[e] ^= 1; changed = true; }
+    if (server.hasArg("match")) { cfg.ringMatch = (int8_t)constrain(cfg.ringMatch + (int)argClamp("match", -1, 1, 0), -20, 20); changed = true; }
     if (server.hasArg("dir")) eyeCalDir = (uint8_t)argClamp("dir", 0, 11, 6);
     if (changed) saveSettings();
     if (server.hasArg("done")) eyeCalUntilMs = 0;
