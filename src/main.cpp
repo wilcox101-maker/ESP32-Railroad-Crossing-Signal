@@ -518,10 +518,12 @@ static void renderLights(float dt) {
     static uint32_t flickAtMs[LED_COUNT], lickAtMs[4], sparkStartMs[2] = {0, 0}, nextSparkMs = 0;
     static float sparkDir[2] = {0, 0};
     // measured on the PC over 3 minutes: usually 0.24-0.45, thunder up to 0.93
-    const float want = fminf(1.0f, fmaxf(0.0f, (nightLevel - 0.15f) * 1.5f));
+    const float want = fminf(1.0f, fmaxf(0.0f, (nightLevel - 0.15f) * 1.8f));
     glow += (want - glow) * fminf(1.0f, dt * (want > glow ? 14.0f : 2.5f));
-    const float vol = 0.55f + 0.45f * (cfg.volume / 100.0f);
-    const float bright = vol * (0.85f + 0.45f * glow);
+    // Brightness follows the volume: the volume setting sets the fire's overall level (a quarter at
+    // 0, full at 100), and the sound of the moment moves it from about half of that up to full.
+    const float vol = 0.25f + 0.75f * (cfg.volume / 100.0f);
+    const float bright = vol * (0.50f + 0.80f * glow);
     for (int j = 0; j < 4; j++) {                  // four tongues of flame: left and right side of each ring
       if ((int32_t)(now - lickAtMs[j]) >= 0) { lickAtMs[j] = now + 180 + esp_random() % 520; lickTo[j] = 0.15f + 0.85f * (esp_random() % 1000) * 0.001f; }
       lick[j] += (lickTo[j] - lick[j]) * fminf(1.0f, dt * 5.0f);
@@ -991,7 +993,7 @@ static void sendState() {
     "\"idle\":%u,\"sync\":%u,\"preset\":%u,\"demo\":%u,\"train\":%s,\"ttype\":%d,\"tphase\":%u,"
     "\"ap\":\"%s\",\"apip\":\"%s\",\"staip\":\"%s\",\"heap\":%u,\"minheap\":%u,"
     "\"ssid\":\"%s\",\"rssi\":%d,\"up\":%lu,\"fw\":\"" FW_VERSION " (" __DATE__ ")\","
-    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u],\"match\":%d,\"lamps\":%u}",
+    "\"night\":%u,\"nleft\":%lu,\"nmin\":%u,\"nlay\":%u,\"nlite\":%u,\"eyes\":%u,\"cal\":[%u,%u,%u,%u],\"match\":%d,\"rst\":%d,\"lamps\":%u}",
     (unsigned)mode, srcName(source),
     (unsigned long)(mode ? now - activeSinceMs : 0), bellRinging ? "true" : "false",
     cfg.fpm, cfg.brightness, cfg.style, cfg.pattern, (unsigned long)(cfg.color & 0xFFFFFF),
@@ -1005,7 +1007,7 @@ static void sendState() {
     nightOn ? 1u : 0u, (unsigned long)(nightOn && nightEndMs ? (nightEndMs - now) / 1000 : 0), (unsigned)nightMinutes,
     (unsigned)cfg.nightLayers, (unsigned)cfg.nightLight, (unsigned)cfg.idleEyes,
     (unsigned)cfg.ringRot[0], (unsigned)cfg.ringFlip[0], (unsigned)cfg.ringRot[1], (unsigned)cfg.ringFlip[1],
-    (int)cfg.ringMatch, (unsigned)lampShow);
+    (int)cfg.ringMatch, (int)esp_reset_reason(), (unsigned)lampShow);
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
